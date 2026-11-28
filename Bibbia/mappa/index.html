@@ -14,13 +14,9 @@ if(t!=='light'&&t!=='dark'&&t!=='pergamena'&&t!=='custom')t=matchMedia('(prefers
 <link rel="icon" type="image/png" sizes="192x192" href="globo-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="globo-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&display=swap" rel="stylesheet">
 <style>
 :root{
   --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --serif:"Literata",Charter,Georgia,"Times New Roman",serif;
 }
 /* temi dell'app + tavolozza cartografica (--m-*) */
 :root,:root[data-theme="light"]{
@@ -66,7 +62,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .phead{display:flex;align-items:center;gap:6px;padding:12px 12px 4px 10px}
 .pback{display:inline-flex;align-items:center;gap:4px;padding:6px 10px 6px 6px;border-radius:10px;color:var(--ink2);font-size:13px;font-weight:600;text-decoration:none}
 .pback:hover{background:var(--accent-soft);color:var(--accent)}
-.ptitle{font-family:var(--serif);font-weight:650;font-size:19px;letter-spacing:-.01em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptitle{font-family:var(--ui);font-weight:650;font-size:19px;letter-spacing:-.01em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ptitle b{color:var(--accent);font-weight:650}
 .grab{display:none;height:26px;align-items:center;justify-content:center;cursor:grab;touch-action:none;flex:none}
 .grab i{width:38px;height:4.5px;border-radius:9px;background:var(--ink3);opacity:.55}
@@ -91,6 +87,12 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
     -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
   #attr,#scale{display:none!important}
   body[data-sheet="full"] #ctl{display:none}
+}
+
+/* PC (mouse): la sfocatura sopra la mappa in movimento costa molto, si usa uno sfondo pieno */
+@media (hover:hover) and (pointer:fine){
+  #panel,#fback,.cb,.cg,#layers{-webkit-backdrop-filter:none;backdrop-filter:none}
+  #panel,#fback,.cg,#ctl>.cb:not([aria-pressed="true"]),#layers{background:var(--bg)}
 }
 
 /* ricerca e filtri */
@@ -118,7 +120,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .pi .ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--bg2);flex:none}
 .pi .ico svg{width:17px;height:17px}
 .pi .tx{flex:1;min-width:0}
-.pi .nm{font-family:var(--serif);font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi .nm{font-family:var(--ui);font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pi .sb{font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pi .ct{font-size:11.5px;color:var(--ink3);font-variant-numeric:tabular-nums;flex:none;text-align:right}
 .more{display:block;margin:8px auto 0;padding:8px 16px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--accent)}
@@ -127,9 +129,9 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 /* scheda del luogo */
 .back{display:inline-flex;align-items:center;gap:4px;margin:2px 0 6px -4px;padding:5px 10px 5px 4px;border-radius:10px;color:var(--accent);font-size:13px;font-weight:650}
 .back:hover{background:var(--accent-soft)}
-.pname{font-family:var(--serif);font-size:29px;line-height:1.1;font-weight:650;letter-spacing:-.015em;margin:2px 0 2px;text-wrap:balance}
+.pname{font-family:var(--ui);font-size:29px;line-height:1.1;font-weight:650;letter-spacing:-.015em;margin:2px 0 2px;text-wrap:balance}
 .psub{color:var(--ink2);font-size:14px;margin-bottom:10px}
-.psub i{font-family:var(--serif)}
+.psub i{font-family:var(--ui)}
 .badge{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:99px;background:var(--bg2);font-size:12.5px;font-weight:650}
 .badge .d{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink);flex:none}
 .badge.k3 .d{background:var(--ink)}
@@ -154,7 +156,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .bk.open .vs{display:flex}
 .vchip{padding:3px 9px;border-radius:99px;background:var(--bg2);font-size:12.5px;font-variant-numeric:tabular-nums}
 .vchip:hover,.vchip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-.vq{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--bg2);font-family:var(--serif);font-size:15.5px;line-height:1.55}
+.vq{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--bg2);font-family:var(--ui);font-size:15.5px;line-height:1.55}
 .vq .r{display:flex;gap:8px;align-items:center;font-family:var(--ui);font-size:12.5px;font-weight:650;color:var(--accent);margin-bottom:5px}
 .vq .r a{margin-left:auto;text-decoration:none;font-weight:600}
 .vq mark{background:var(--accent-soft);color:inherit;border-radius:4px;padding:0 2px}
@@ -165,7 +167,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .jcard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 12px;border-radius:14px;margin:0 0 6px;border:1px solid var(--line);background:var(--card)}
 .jcard:hover{border-color:var(--accent)}
 .jcard .sw{width:5px;align-self:stretch;border-radius:4px;flex:none}
-.jcard .t{font-family:var(--serif);font-weight:650;font-size:16px}
+.jcard .t{font-family:var(--ui);font-weight:650;font-size:16px}
 .jcard .s{font-size:12.5px;color:var(--ink2)}
 .jcard .r{margin-left:auto;font-size:11.5px;color:var(--ink3);white-space:nowrap}
 .jhead{display:flex;gap:10px;align-items:center;margin:0 0 4px}
@@ -179,7 +181,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .stop{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:8px 6px;border-radius:12px;position:relative}
 .stop:hover,.stop.on{background:var(--accent-soft)}
 .stop .num{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;z-index:1}
-.stop .nm{font-family:var(--serif);font-weight:600;font-size:15.5px;line-height:1.25}
+.stop .nm{font-family:var(--ui);font-weight:600;font-size:15.5px;line-height:1.25}
 .stop .rf{font-size:12px;color:var(--accent);font-weight:600}
 .stop .nt{font-size:13px;color:var(--ink2)}
 .stops::before{content:"";position:absolute;left:18px;top:14px;bottom:14px;width:2px;background:var(--line)}
@@ -224,7 +226,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #boot{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:var(--m-sea);transition:opacity .45s}
 #boot.off{opacity:0;pointer-events:none}
-#boot div{text-align:center;color:var(--m-ink2);font-family:var(--serif);font-size:15px}
+#boot div{text-align:center;color:var(--m-ink2);font-family:var(--ui);font-size:15px}
 #boot .sp{width:26px;height:26px;margin:0 auto 12px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#panel,#toast{transition:none}.sp{animation:none}}
@@ -234,7 +236,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 <div id="app">
   <canvas id="map" tabindex="0" role="application" aria-label="Mappa biblica interattiva. Trascina per spostarti, usa i pulsanti + e − o la rotella per ingrandire."></canvas>
 
-  <a id="fback" href="../beta.html" aria-label="Torna alla Bibbia"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <a id="fback" href="../index.html" aria-label="Torna alla Bibbia"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
 
   <div id="ctl">
     <div class="cg">
@@ -265,7 +267,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
   <aside id="panel" aria-label="Luoghi e itinerari">
     <div class="grab" id="grab" role="separator" aria-label="Trascina per ridimensionare"><i></i></div>
     <div class="phead">
-      <a class="pback" href="../beta.html" id="pback"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M15 5l-7 7 7 7"/></svg>Bibbia</a>
+      <a class="pback" href="../index.html" id="pback"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M15 5l-7 7 7 7"/></svg>Bibbia</a>
       <div class="ptitle">Mappa <b>biblica</b></div>
     </div>
     <div class="tabs" id="tabs" role="tablist">
@@ -510,10 +512,10 @@ function smooth(pts) {            // Catmull-Rom
 /* =====================================================================
    Canvas e vista
    ===================================================================== */
-const cv = $('#map'), ctx = cv.getContext('2d');
-const SERIF = () => getComputedStyle(document.documentElement).getPropertyValue('--serif').trim() || 'Georgia, serif';
+const cv = $('#map'); let ctx = cv.getContext('2d');
+const DESK = matchMedia('(hover:hover) and (pointer:fine)').matches;   // PC con mouse o trackpad
 const UIF = () => getComputedStyle(document.documentElement).getPropertyValue('--ui').trim() || 'system-ui, sans-serif';
-let SERIF_F = 'Georgia, serif', UI_F = 'system-ui, sans-serif';
+let UI_F = 'system-ui, sans-serif';
 const sz = () => 256 * Math.pow(2, S.z);
 const wide = () => innerWidth >= 820;
 
@@ -527,7 +529,7 @@ function resize() {
   S.W = r.width; S.H = r.height; S.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   cv.width = Math.round(S.W * S.dpr); cv.height = Math.round(S.H * S.dpr);
   S.minZ = minZoom(); if (S.z < S.minZ) S.z = S.minZ;
-  clampView(); S.dirty = true;
+  clampView(); S.dirty = true; snap.ok = false;
 }
 function minZoom() {
   if (!BASE) return 3.5;
@@ -587,12 +589,54 @@ function kick() { if (!raf) raf = requestAnimationFrame(frame); }
 function frame(now) {
   raf = 0;
   let more = false;
-  if (S.anim) { if (S.anim.step(now)) more = true; else S.anim = null; }
-  if (S.inertia) { more = inertiaStep(now) || more; }
+  if (S.anim) { const an = S.anim; if (an.step(now)) more = true; else if (S.anim === an) S.anim = null; if (DESK) lastMove = now; }
+  if (S.inertia) { if (DESK) lastMove = now; more = inertiaStep(now) || more; }
   if (S.jplay) { more = journeyStep(now) || more; }
-  if (S.bloom > 0) { S.bloom = Math.max(0, S.bloom - 1 / 38); S.dirty = true; more = true; }
-  if (S.dirty) { S.dirty = false; draw(); }
+  if (DESK && drag && moved && S.dirty) lastMove = now;
+  const moving = DESK && !S.jplay && now - lastMove < SETTLE;
+  if (S.bloom > 0 && !moving) { S.bloom = Math.max(0, S.bloom - 1 / 38); S.dirty = true; more = true; }
+  if (S.dirty) {
+    S.dirty = false;
+    if (moving) drawMoving(); else { draw(); if (DESK && !S.jplay && !(S.bloom > 0)) planSnap(); }
+  }
+  if (moving) { clearTimeout(settleT); settleT = setTimeout(() => { S.dirty = true; kick(); }, SETTLE + 10); }
   if (more || S.dirty) kick();
+}
+/* --- PC: durante spostamento e zoom si muove un'immagine gia' pronta (con un margine
+   attorno allo schermo); il disegno completo e nitido torna appena ci si ferma. --- */
+const SETTLE = 140;
+const snap = { c: null, g: null, ok: false, u: 0, v: 0, z: 0, W: 0, H: 0, sig: '', at: 0 };
+let lastMove = -1e9, settleT = 0, snapT = 0;
+const snapSig = () => [S.sel && S.sel.id, S.journey && S.journey.j.c, S.jstop, S.jprog, S.chapter && [...S.chapter.set].join(), pal.sea, pal.accent, JSON.stringify(prefs)].join('|');
+function renderSnap() {
+  if (!BASE || !S.W) return;
+  if (!snap.c) { snap.c = document.createElement('canvas'); snap.g = snap.c.getContext('2d', { alpha: false }); }
+  const W = S.W, H = S.H, dpr = S.dpr, main = ctx, keep = hits, bloom = S.bloom;
+  const sw = Math.round(W * 1.36), sh = Math.round(H * 1.36), d = Math.min(dpr, 1.25);
+  const cw = Math.round(sw * d), ch = Math.round(sh * d);
+  if (snap.c.width !== cw || snap.c.height !== ch) { snap.c.width = cw; snap.c.height = ch; }
+  try { ctx = snap.g; S.W = sw; S.H = sh; S.dpr = d; S.bloom = 0; draw(true); }
+  finally { ctx = main; S.W = W; S.H = H; S.dpr = dpr; S.bloom = bloom; hits = keep; }
+  Object.assign(snap, { ok: true, u: S.u, v: S.v, z: S.z, W: sw, H: sh, sig: snapSig(), at: performance.now() });
+}
+function planSnap() {      // prepara l'immagine a mappa ferma, cosi' il prossimo movimento parte subito
+  clearTimeout(snapT);
+  snapT = setTimeout(() => { if (performance.now() - lastMove >= SETTLE && !S.anim && !S.inertia && !drag && !S.jplay) renderSnap(); }, 220);
+}
+function snapPlace() {
+  const s = sz(), k = s / (256 * Math.pow(2, snap.z)), w = snap.W * k, h2 = snap.H * k;
+  const x = (snap.u - S.u) * s + S.W / 2 - w / 2, y = (snap.v - S.v) * s + S.H / 2 - h2 / 2;
+  return { k, x, y, w, h: h2, covers: x <= 0 && y <= 0 && x + w >= S.W && y + h2 >= S.H };
+}
+function drawMoving() {
+  let q = snap.ok ? snapPlace() : null;
+  if (!q || snap.sig !== snapSig() || ((!q.covers || q.k > 1.5 || q.k < .74) && performance.now() - snap.at > 180)) { renderSnap(); q = snapPlace(); }
+  ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+  if (!q.covers) { ctx.fillStyle = pal.sea; ctx.fillRect(0, 0, S.W, S.H); }
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
+  ctx.drawImage(snap.c, q.x, q.y, q.w, q.h);
+  drawVignette();
+  updateScale();
 }
 const dirty = () => { S.dirty = true; kick(); };
 
@@ -760,7 +804,7 @@ function forced(p) {
   return S.sel === p || (S.journey && S.journey.set.has(p.id)) || (S.chapter && S.chapter.set.has(p.id));
 }
 
-function draw() {
+function draw(offscreen) {
   if (!BASE) return;
   const W = S.W, H = S.H, s = sz(), vb = viewBounds(40);
   ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
@@ -875,8 +919,7 @@ function draw() {
   if (S.sel) drawSelection();
   if (S.journey) drawJourneyStops(grid);
 
-  drawVignette();
-  updateScale();
+  if (!offscreen) { drawVignette(); updateScale(); }
 }
 
 /* griglia di collisione per le etichette */
@@ -968,7 +1011,7 @@ function drawSeaLabels(grid) {
     const size = clamp((sl.sz === 3 ? 22 : sl.sz === 2 ? 15 : 12.5) * Math.pow(2, (z - 5) * .42), 11, sl.sz === 3 ? 46 : 28);
     const x = toX(sl.u), y = toY(sl.v);
     if (x < -200 || x > S.W + 200 || y < -80 || y > S.H + 80) continue;
-    const font = `italic 500 ${size}px ${SERIF_F}`; ctx.font = font;
+    const font = `italic 500 ${size}px ${UI_F}`; ctx.font = font;
     const sp = size * .28, w = spacedWidth(font, sl.n.toUpperCase(), sp);
     const r = [x - w / 2, y - size / 2, x + w / 2, y + size / 2];
     if (grid.hit(r)) continue; grid.add(r);
@@ -1006,7 +1049,7 @@ function drawRegionLabels(vb, grid) {
     if (g && z < p.z0 - 1.2) continue;
     if (S.chapter && !S.chapter.set.has(p.id)) continue;
     const size = clamp(10.2 + (z - 5) * 1.8 + p.tier, 10.5, 25);
-    const font = `${p.tier === 3 ? 600 : 500} ${size}px ${SERIF_F}`;
+    const font = `${p.tier === 3 ? 600 : 500} ${size}px ${UI_F}`;
     const text = p.n.toUpperCase(), sp = size * .2 + 1.5, w = spacedWidth(font, text, sp);
     if (g && w > maxW * 1.05) continue;
     const r = [x - w / 2 - 4, y - size / 2 - 2, x + w / 2 + 4, y + size / 2 + 2];
@@ -1068,7 +1111,7 @@ function drawPlaces(vb, grid) {
     const tier = p.tier, size = tier === 3 ? 15 : tier === 2 ? 13.2 : 12;
     const weight = tier === 3 ? 650 : tier === 2 ? 600 : 500;
     const ital = p.c === 'm' || p.c === 'w' || p.c === 'o';
-    const font = `${ital ? 'italic ' : ''}${weight} ${size}px ${SERIF_F}`;
+    const font = `${ital ? 'italic ' : ''}${weight} ${size}px ${UI_F}`;
     const text = p.n, w = tw(font, text);
     const cands = [
       [x + r + 4, y - 1, 'left'], [x - r - 4, y - 1, 'right'],
@@ -1126,7 +1169,7 @@ function drawSymbol(p, x, y, r, sel) {
 }
 function drawWaterLabel(p, x, y, grid, sel) {
   // fiumi: nome lungo il corso; mari e laghi: nome corsivo spaziato
-  const g = GEO[p.id], size = p.tier === 3 ? 14 : 12.5, font = `italic 500 ${size}px ${SERIF_F}`;
+  const g = GEO[p.id], size = p.tier === 3 ? 14 : 12.5, font = `italic 500 ${size}px ${UI_F}`;
   let lx = x, ly = y, ang = 0;
   if (g && g.t === 'L') {
     const vb = viewBounds(-30); let best = 1e18, bi = null, bp = null;
@@ -1170,7 +1213,7 @@ function drawSelection() {
       const ax = toX(mu(a.ll[0])), ay = toY(mv(a.ll[1]));
       ctx.setLineDash([3, 4]); ctx.strokeStyle = alpha(pal.accent, .55); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ax, ay); ctx.stroke(); ctx.setLineDash([]);
       ctx.beginPath(); ctx.arc(ax, ay, 5, 0, 7); ctx.fillStyle = alpha(pal.halo, .95); ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = pal.accent; ctx.setLineDash([2, 2]); ctx.stroke(); ctx.setLineDash([]);
-      const font = `italic 500 12px ${SERIF_F}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      const font = `italic 500 12px ${UI_F}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       labelText(ctx, a.m, ax + 9, ay, font, pal.accent, alpha(pal.halo, .92), 3.4);
       hits.push({ p, alt: a, x: ax, y: ay, r: 14 });
     }
@@ -1260,7 +1303,7 @@ function drawJourneyStops(grid) {
     grid.add([x - w / 2, y - 12, x + w / 2, y + 12]);
     hits.push({ p, x, y, r: 16, jidx: idxs[0] });
     // nome
-    const font = `600 13.5px ${SERIF_F}`, tx = p.n, tww = tw(font, tx);
+    const font = `600 13.5px ${UI_F}`, tx = p.n, tww = tw(font, tx);
     const cands = [[x + w / 2 + 5, y, 'left'], [x - w / 2 - 5, y, 'right'], [x, y - 22, 'center'], [x, y + 22, 'center']];
     for (const [lx, ly, al] of cands) {
       const rect = al === 'left' ? [lx, ly - 9, lx + tww, ly + 9] : al === 'right' ? [lx - tww, ly - 9, lx, ly + 9] : [lx - tww / 2, ly - 9, lx + tww / 2, ly + 9];
@@ -1347,11 +1390,27 @@ const endPtr = e => {
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('dblclick', e => { const r = cv.getBoundingClientRect(); zoomAnimated(S.z + 1, e.clientX - r.left, e.clientY - r.top); });
 cv.addEventListener('wheel', e => {
-  e.preventDefault(); cancelAnim(); S.inertia = null;
+  e.preventDefault(); S.inertia = null;
   const r = cv.getBoundingClientRect();
   const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-  zoomAt(S.z - dy * (e.ctrlKey ? .012 : .0019), e.clientX - r.left, e.clientY - r.top, true);
+  const x = e.clientX - r.left, y = e.clientY - r.top, step = -dy * (e.ctrlKey ? .012 : .0019);
+  if (!DESK || reduceMotion) { cancelAnim(); zoomAt(S.z + step, x, y, true); return; }
+  wheelZoom(step, x, y);
 }, { passive: false });
+/* PC: gli scatti della rotella diventano uno zoom continuo verso il puntatore */
+function wheelZoom(step, x, y) {
+  const prev = S.anim && S.anim.wheel ? S.anim : null;
+  const a = prev || { wheel: true, to: S.z, last: 0 };
+  a.to = clamp(a.to + step, S.minZ, S.maxZ); a.x = x; a.y = y;
+  if (prev) return;
+  a.step = now => {
+    const dt = a.last ? Math.min(100, now - a.last) : 16; a.last = now;
+    const left = a.to - S.z, done = Math.abs(left) < .004;
+    zoomAt(done ? a.to : S.z + left * (1 - Math.exp(-dt / 60)), a.x, a.y, true);
+    return !done;
+  };
+  cancelAnim(); S.anim = a; lastMove = performance.now(); kick();
+}
 cv.addEventListener('keydown', e => {
   const k = e.key, st = 80;
   if (k === '+' || k === '=') zoomAnimated(S.z + .8);
@@ -1584,9 +1643,9 @@ function renderDetail(root, p) {
       const c = h('button', { class: 'vchip', text: `${vCh(n)}:${vVs(n)}`, 'aria-pressed': 'false' });
       c.onclick = async () => {
         $$('.vchip[aria-pressed="true"]', wrap).forEach(x => x.setAttribute('aria-pressed', 'false')); c.setAttribute('aria-pressed', 'true');
-        quote.hidden = false; quote.replaceChildren(h('div', { class: 'r' }, refText(n), h('a', { href: `../beta.html#${hashOf(n)}` }, 'Apri nel testo →')), h('span', { text: '…' }));
+        quote.hidden = false; quote.replaceChildren(h('div', { class: 'r' }, refText(n), h('a', { href: `../index.html#${hashOf(n)}` }, 'Apri nel testo →')), h('span', { text: '…' }));
         const t = await verseText(n);
-        quote.replaceChildren(h('div', { class: 'r' }, refText(n), h('a', { href: `../beta.html#${hashOf(n)}` }, 'Apri nel testo →')), h('span', { html: highlight(t || 'Testo non disponibile.', p) }));
+        quote.replaceChildren(h('div', { class: 'r' }, refText(n), h('a', { href: `../index.html#${hashOf(n)}` }, 'Apri nel testo →')), h('span', { html: highlight(t || 'Testo non disponibile.', p) }));
         quote.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
       };
       chips.append(c);
@@ -1779,7 +1838,7 @@ $('#zin').onclick = () => zoomAnimated(S.z + 1); $('#zout').onclick = () => zoom
 $('#home').onclick = () => { homeView(); };
 $$('#pback,#fback').forEach(a => a.addEventListener('click', e => {
   const from = new URLSearchParams(location.search).get('from');
-  if (from) { e.preventDefault(); location.href = '../beta.html#' + from; }
+  if (from) { e.preventDefault(); location.href = '../index.html#' + from; }
 }));
 addEventListener('resize', () => { resize(); });
 addEventListener('storage', e => { if (e.key === LS) { applyTheme(); dirty(); } });
@@ -1789,7 +1848,7 @@ addEventListener('popstate', () => applyHash());
 
 async function boot() {
   applyTheme();
-  SERIF_F = SERIF(); UI_F = UIF();
+  UI_F = UIF();
   try { await loadAll(); } catch (e) {
     $('#boot div').innerHTML = 'Non riesco a caricare i dati della mappa.<br><small>Controlla la connessione e riprova.</small>'; console.error(e); return;
   }
@@ -1798,7 +1857,7 @@ async function boot() {
   bindLayers();
   setSheet('mid');
   resize();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { SERIF_F = SERIF(); UI_F = UIF(); textW.clear(); dirty(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { UI_F = UIF(); textW.clear(); dirty(); });
   renderPlaces(); renderJourneys();
   // vista iniziale
   const pd = pad(); S.z = clamp(7.0, S.minZ, S.maxZ);
