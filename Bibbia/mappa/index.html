@@ -41,6 +41,11 @@ if(t!=='light'&&t!=='dark'&&t!=='pergamena'&&t!=='custom')t=matchMedia('(prefers
   --m-border:#a8946b; --m-ink:#3b2e1d; --m-ink2:#7b684a; --m-water:#46717c; --m-halo:#f1e5c9; --m-mount:#80512f;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bar:calc(58px + max(env(safe-area-inset-bottom) - 12px,0px))}
+/* iPhone, app salvata sulla Home: il viewport puo' risultare piu' corto dello schermo (rettangolo vuoto in basso).
+   Stesso rimedio usato nella pagina principale. */
+html{background:var(--bg)}
+html.ios-sa,html.ios-sa body{min-height:var(--full)}
 html,body{height:100%;margin:0}
 body{background:var(--m-sea);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -77,10 +82,26 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
   #panel{left:12px;top:12px;bottom:12px;width:396px;border-radius:20px}
   #fback{display:none}
 }
+#mbar{display:none}
 @media(max-width:819.98px){
-  #panel{left:0;right:0;bottom:0;height:var(--sh,48vh);border-radius:22px 22px 0 0;transition:height .3s cubic-bezier(.2,.8,.2,1);padding-bottom:env(safe-area-inset-bottom)}
-  #panel.dragging{transition:none}
-  #panel .phead{display:none}
+  body{background:var(--bg)}
+  /* tendina: altezza fissa, si muove solo con transform (scorre fluida) */
+  #panel{left:0;right:0;top:calc(env(safe-area-inset-top) + 62px);bottom:var(--bar);border-radius:22px 22px 0 0;border-bottom:0;
+    background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;
+    transform:translate3d(0,110%,0);transition:transform .38s cubic-bezier(.22,1,.36,1),visibility 0s;will-change:transform}
+  body[data-sheet="hidden"] #panel{visibility:hidden;transition:transform .38s cubic-bezier(.22,1,.36,1),visibility 0s .38s}
+  #panel.dragging{transition:none!important}
+  #panel .phead,#panel .tabs{display:none}
+  #panel .grab,#panel .pbody{touch-action:none}
+  body[data-sheet="full"] #panel .pbody{touch-action:pan-y}
+  .pbody{padding-top:2px}
+  /* barra in basso */
+  #mbar{position:absolute;z-index:8;left:0;right:0;bottom:0;height:var(--bar);display:grid;grid-template-columns:1fr 1fr;align-content:start;
+    padding:6px 0 0;background:var(--card);border-top:1px solid var(--line)}
+  #mbar button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--ink2);touch-action:manipulation}
+  #mbar button span{display:grid;place-items:center;width:60px;height:30px;border-radius:99px;transition:background .2s,color .2s}
+  #mbar button[aria-pressed="true"]{color:var(--ink)}
+  #mbar button[aria-pressed="true"] span{background:var(--accent-soft);color:var(--accent)}
   .grab{display:flex}
   #fback{position:absolute;z-index:6;left:12px;top:calc(env(safe-area-inset-top) + 12px);width:42px;height:42px;border-radius:50%;
     display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink);
@@ -277,6 +298,11 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
     <div class="pbody" id="b-places"></div>
     <div class="pbody" id="b-journeys" hidden></div>
   </aside>
+
+  <nav id="mbar" aria-label="Sezioni della mappa">
+    <button type="button" data-t="places" aria-pressed="false"><span><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span>Luoghi</button>
+    <button type="button" data-t="journeys" aria-pressed="false"><span><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.500 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.500"/></svg></span>Itinerari</button>
+  </nav>
 
   <div id="scale"><span id="scaletx"></span><i id="scalebar"></i></div>
   <div id="attr">© <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> CC BY 4.0 · Natural Earth</div>
@@ -521,8 +547,8 @@ const wide = () => innerWidth >= 820;
 
 function pad() {         // area coperta dal pannello
   if (wide()) return { l: 396 + 24, r: 64, t: 12, b: 28 };
-  const ph = $('#panel').getBoundingClientRect().height;
-  return { l: 8, r: 58, t: 60, b: ph + 8 };
+  const bar = $('#mbar').offsetHeight, vis = sheetState === 'hidden' ? 0 : Math.min(sheetHeight(sheetState), sheetHeight('mid'));
+  return { l: 8, r: 58, t: 60, b: bar + vis + 8 };
 }
 function resize() {
   const r = cv.getBoundingClientRect();
@@ -1580,7 +1606,7 @@ function setChapter(ch, fit) {
 /* scheda di un luogo */
 function selectPlace(p, o = {}) {
   S.sel = p; S.detail = p; S.bloom = 1;
-  S.q && 0;
+  if (!wide()) setSheet('mid');
   if (o.fly !== false && p.ll) {
     let z = Math.max(S.z, p.c === 'r' ? 6.4 : p.c === 'w' && p.t === 'river' ? 7 : 8.2);
     if (p.c === 'r' && GEO[p.id]) { fitBounds(GEO[p.id].b, 900); }
@@ -1588,7 +1614,7 @@ function selectPlace(p, o = {}) {
     else if (p.c === 'r') flyTo(p.x, p.y, Math.min(z, 6.6)); else flyTo(p.x, p.y, z);
   }
   setTab('places', true);
-  renderPlaces(); if (!wide()) setSheet('mid');
+  renderPlaces();
   setHash('p=' + p.id);
   dirty();
   $('#b-places').scrollTop = 0;
@@ -1646,7 +1672,7 @@ function renderDetail(root, p) {
         quote.hidden = false; quote.replaceChildren(h('div', { class: 'r' }, refText(n), h('a', { href: `../index.html#${hashOf(n)}` }, 'Apri nel testo →')), h('span', { text: '…' }));
         const t = await verseText(n);
         quote.replaceChildren(h('div', { class: 'r' }, refText(n), h('a', { href: `../index.html#${hashOf(n)}` }, 'Apri nel testo →')), h('span', { html: highlight(t || 'Testo non disponibile.', p) }));
-        quote.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+        reveal(quote);
       };
       chips.append(c);
     });
@@ -1678,9 +1704,9 @@ function openJourney(j, noFit) {
   S.jprog = 0; S.jplay = false; S.jstop = -1; S.jfocus = false;
   S.sel = null; S.detail = null; S.chapter = null;
   setTab('journeys', true); renderJourneys(); renderPlaces();
+  if (!wide()) setSheet('mid');
   if (!noFit) fitBounds(j.b, 1000, 40);
   setHash('j=' + j.id); dirty();
-  if (!wide()) setSheet('mid');
 }
 function closeJourney() {
   S.journey = null; S.jplay = false; S.jprog = 0; S.jstop = -1;
@@ -1689,7 +1715,7 @@ function closeJourney() {
 function setJStop(i, focus) {
   S.jstop = i;
   const li = $$('.stop', elJ); li.forEach((x, k) => x.classList.toggle('on', k === i));
-  const on = li[i]; if (on && S.tab === 'journeys' && !focus) on.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+  const on = li[i]; if (on && S.tab === 'journeys' && !focus) reveal(on);
   const cnt = $('#jcnt'); if (cnt) cnt.textContent = `${Math.max(0, i) + 1} / ${S.journey.j.stops.length}`;
   S.dirty = true;
 }
@@ -1749,27 +1775,120 @@ function setTab(t, silent) {
   $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
   $('#b-places').hidden = t !== 'places'; $('#b-journeys').hidden = t !== 'journeys';
   if (!silent) { if (t === 'journeys') renderJourneys(); }
+  syncBar();
 }
-$$('#tabs button').forEach(b => b.onclick = () => {
-  setTab(b.dataset.t);
-  if (b.dataset.t === 'journeys' && !wide()) setSheet('mid');
-});
-let sheetState = 'mid';
+$$('#tabs button').forEach(b => b.onclick = () => { setTab(b.dataset.t); });
+
+/* telefono: la tendina ha tre posizioni: nascosta, a meta', tutta aperta */
+let sheetState = 'hidden', sheetY = 0;
+const sheetEl = $('#panel');
+function sheetHeight(s) {
+  const H = sheetEl.offsetHeight;
+  return s === 'full' ? H : s === 'mid' ? Math.min(H, Math.round(innerHeight * .42)) : 0;
+}
+const sheetPos = s => s === 'hidden' ? sheetEl.offsetHeight + 24 : sheetEl.offsetHeight - sheetHeight(s);
+function moveSheet(y) { sheetY = y; sheetEl.style.transform = `translate3d(0,${y}px,0)`; }
+function syncBar() { $$('#mbar button').forEach(b => b.setAttribute('aria-pressed', sheetState !== 'hidden' && b.dataset.t === S.tab)); }
 function setSheet(s) {
-  if (wide()) return; sheetState = s; document.body.dataset.sheet = s;
-  const H = innerHeight, px = s === 'peek' ? 150 : s === 'mid' ? H * .46 : H - 70;
-  $('#panel').style.setProperty('--sh', px + 'px'); S.dirty = true; kick();
-  setTimeout(() => { S.dirty = true; kick(); }, 320);
+  if (wide()) return;
+  sheetState = s; document.body.dataset.sheet = s;
+  const a = document.activeElement;
+  if (s !== 'full' && a && sheetEl.contains(a) && a.tagName === 'INPUT') a.blur();
+  moveSheet(sheetPos(s));
+  // la parte fuori schermo diventa spazio in fondo, cosi' si arriva sempre all'ultima riga
+  const hidden = s === 'hidden' ? 0 : sheetEl.offsetHeight - sheetHeight(s);
+  $$('.pbody').forEach(p => { p.style.paddingBottom = (hidden + 18) + 'px'; });
+  document.documentElement.style.setProperty('--toast-b', ($('#mbar').offsetHeight + (s === 'full' ? 0 : sheetHeight(s)) + 12) + 'px');
+  syncBar();
 }
+$$('#mbar button').forEach(b => b.onclick = () => {
+  const t = b.dataset.t;
+  if (sheetState !== 'hidden' && S.tab === t) { setSheet('hidden'); return; }
+  setTab(t); setSheet(sheetState === 'hidden' ? 'mid' : sheetState);
+});
 (() => {
-  const g = $('#grab'), pn = $('#panel'); let y0 = 0, h0 = 0, on = false, vy = 0, ly = 0, lt = 0;
-  g.addEventListener('pointerdown', e => { g.setPointerCapture(e.pointerId); on = true; y0 = e.clientY; h0 = pn.getBoundingClientRect().height; pn.classList.add('dragging'); ly = e.clientY; lt = performance.now(); vy = 0; });
-  g.addEventListener('pointermove', e => { if (!on) return; const hh = clamp(h0 + (y0 - e.clientY), 120, innerHeight - 70); pn.style.setProperty('--sh', hh + 'px'); const now = performance.now(); vy = (e.clientY - ly) / Math.max(1, now - lt); ly = e.clientY; lt = now; S.dirty = true; kick(); });
-  const up = () => { if (!on) return; on = false; pn.classList.remove('dragging'); const hh = pn.getBoundingClientRect().height, H = innerHeight;
-    const pts = { peek: 150, mid: H * .46, full: H - 70 }; let best = 'mid', bd = 1e9;
-    const proj = hh - vy * 180; for (const k in pts) { const d = Math.abs(pts[k] - proj); if (d < bd) { bd = d; best = k; } } setSheet(best); };
-  g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
-  g.addEventListener('click', () => { if (Math.abs(ly - y0) < 4) setSheet(sheetState === 'peek' ? 'mid' : sheetState === 'mid' ? 'full' : 'peek'); });
+  const grab = $('#grab'); let d = null, swallow = 0;
+  const start = (x, y, target) => { d = { x, y, target, mode: null, base: 0, from: 0, pts: [] }; };
+  const move = (x, y, e) => {
+    if (!d || d.mode === 'no') return;
+    const dx = x - d.x, dy = y - d.y;
+    if (!d.mode) {
+      if (!dx && !dy) return;
+      if (Math.abs(dx) > Math.abs(dy)) { d.mode = 'no'; return; }
+      const body = d.target.closest('.pbody');
+      // a tendina tutta aperta il contenuto scorre; si trascina solo dalla maniglia o tirando giu' dall'inizio
+      if (sheetState === 'full' && body && !(body.scrollTop <= 0 && dy > 0)) { d.mode = 'no'; return; }
+      if (e.cancelable) e.preventDefault();
+      if (Math.abs(dy) < 5) return;
+      d.mode = 'sheet'; d.base = y;
+      d.from = new DOMMatrixReadOnly(getComputedStyle(sheetEl).transform).m42;
+      sheetEl.classList.add('dragging');
+    }
+    if (e.cancelable) e.preventDefault();
+    let ny = d.from + (y - d.base);
+    if (ny < 0) ny *= .2;
+    moveSheet(Math.min(ny, sheetEl.offsetHeight));
+    const now = e.timeStamp; d.pts.push([now, y]); while (d.pts.length > 2 && now - d.pts[0][0] > 90) d.pts.shift();
+  };
+  const end = e => {
+    if (!d) return; const g = d; d = null;
+    if (g.mode !== 'sheet') return;
+    swallow = performance.now() + 350;
+    const a = g.pts[0], b = g.pts[g.pts.length - 1];
+    const v = a && b && b[0] > a[0] && e.timeStamp - b[0] < 80 ? (b[1] - a[1]) / (b[0] - a[0]) : 0;   // px/ms, positivo = verso il basso
+    const proj = sheetY + v * 220, mid = sheetPos('mid');
+    // partendo dall'alto un colpo secco si ferma a meta'; scompare solo se la si porta piu' in basso
+    const opts = sheetY < mid - 20 ? ['full', 'mid'] : ['full', 'mid', 'hidden'];
+    const best = opts.reduce((m, k) => Math.abs(sheetPos(k) - proj) < Math.abs(sheetPos(m) - proj) ? k : m);
+    sheetEl.classList.remove('dragging');
+    setSheet(best);
+  };
+  sheetEl.addEventListener('touchstart', e => { if (wide() || e.touches.length !== 1) return; const t = e.touches[0]; start(t.clientX, t.clientY, e.target); }, { passive: true });
+  sheetEl.addEventListener('touchmove', e => { const t = e.touches[0]; move(t.clientX, t.clientY, e); }, { passive: false });
+  sheetEl.addEventListener('touchend', end); sheetEl.addEventListener('touchcancel', end);
+  // mouse (finestra stretta su PC): si trascina dalla maniglia
+  grab.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; grab.setPointerCapture(e.pointerId); start(e.clientX, e.clientY, grab); });
+  grab.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') move(e.clientX, e.clientY, e); });
+  grab.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') end(e); });
+  sheetEl.addEventListener('click', e => { if (performance.now() < swallow) { e.preventDefault(); e.stopPropagation(); } }, true);
+  grab.addEventListener('click', () => setSheet(sheetState === 'full' ? 'mid' : 'full'));
+})();
+/* scorre solo l'elenco della tendina, senza spostare la pagina */
+function reveal(el) {
+  const box = el.closest('.pbody'); if (!box) return;
+  const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+  const bottom = wide() ? b.bottom : Math.min(b.bottom, innerHeight - $('#mbar').offsetHeight);
+  const d = r.top < b.top ? r.top - b.top : r.bottom > bottom ? Math.min(r.bottom - bottom, r.top - b.top) : 0;
+  if (d) box.scrollBy({ top: d, behavior: reduceMotion ? 'auto' : 'smooth' });
+}
+/* iPhone con app salvata sulla Home: porta la pagina all'altezza piena dello schermo */
+(() => {
+  const de = document.documentElement, ios = /iPhone|iPod/.test(navigator.userAgent);
+  const stand = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  if (!ios) return;
+  let probe = null, fell = false;
+  const full = () => Math.max(screen.width, screen.height), portrait = () => innerHeight > innerWidth;
+  const typing = () => document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'search';
+  function run() {
+    if (!stand() || !portrait()) { de.classList.remove('ios-sa'); return; }
+    if (typing()) return;
+    de.style.setProperty('--full', full() + 'px'); de.classList.add('ios-sa');
+    setTimeout(() => {
+      if (fell || typing() || !portrait()) return;
+      if (!probe) { probe = h('div', { style: 'position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none' }); document.body.append(probe); }
+      if (full() - probe.offsetHeight > 8) {     // ripiego: il layout parte sotto la barra di stato e arriva in fondo
+        fell = true; const m = $('meta[name=viewport]'); m.setAttribute('content', m.getAttribute('content').replace('viewport-fit=cover', 'viewport-fit=auto'));
+      }
+    }, 350);
+  }
+  run();
+  ['orientationchange', 'pageshow', 'focus', 'resize'].forEach(ev => addEventListener(ev, () => setTimeout(run, 100)));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(run, 100); });
+  // dopo la tastiera iOS puo' lasciare il viewport corto: si fa ricalcolare
+  document.addEventListener('focusout', e => { if (e.target.tagName !== 'INPUT') return; setTimeout(() => {
+    if (!stand() || !portrait() || typing() || full() - innerHeight <= 4) return;
+    const app = $('#app'), box = $('#b-places'), top = box.scrollTop; app.style.display = 'none'; void app.offsetHeight; app.style.display = ''; box.scrollTop = top; run(); resize(); dirty();
+  }, 250); });
 })();
 
 function setHash(s) { try { history.replaceState(null, '', s ? '#' + s : location.pathname + location.search); } catch (e) {} }
@@ -1782,7 +1901,7 @@ function applyHash() {
     const bi = books.findIndex(b => b.id.toLowerCase() === m[1].toLowerCase());
     if (bi >= 0) {
       const ps = placesInChapter(bi + 1, +m[2]);
-      if (ps.length) { setChapter({ set: new Set(ps.map(p => p.id)), label: `${books[bi].n} ${+m[2]}`, b: bi + 1, c: +m[2] }, true); return true; }
+      if (ps.length) { setTab('places', true); if (!wide()) setSheet('mid'); setChapter({ set: new Set(ps.map(p => p.id)), label: `${books[bi].n} ${+m[2]}`, b: bi + 1, c: +m[2] }, true); return true; }
       toast(`Nessun luogo localizzato in ${books[bi].n} ${+m[2]}`);
     }
   }
@@ -1840,7 +1959,11 @@ $$('#pback,#fback').forEach(a => a.addEventListener('click', e => {
   const from = new URLSearchParams(location.search).get('from');
   if (from) { e.preventDefault(); location.href = '../index.html#' + from; }
 }));
-addEventListener('resize', () => { resize(); });
+addEventListener('resize', () => {
+  if (wide()) { sheetEl.style.transform = ''; $$('.pbody').forEach(p => { p.style.paddingBottom = ''; }); delete document.body.dataset.sheet; }
+  else setSheet(sheetState);
+  resize();
+});
 addEventListener('storage', e => { if (e.key === LS) { applyTheme(); dirty(); } });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); dirty(); });
 addEventListener('online', () => { prefs.relief_failed = false; atlasFail = false; terrOff = false; terrFail = 0; failedBy.shade = failedBy.atlas = 0; dirty(); });
@@ -1855,7 +1978,7 @@ async function boot() {
   P.forEach(p => { if (p.t === 'river' || p.t === 'wadi') riverNames.add(norm(p.e.replace(/\s+\d+$/, ''))); });
   riverNames.add('jordan'); riverNames.add('nile'); riverNames.add('euphrates'); riverNames.add('tigris');
   bindLayers();
-  setSheet('mid');
+  setSheet('hidden');
   resize();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { UI_F = UIF(); textW.clear(); dirty(); });
   renderPlaces(); renderJourneys();
