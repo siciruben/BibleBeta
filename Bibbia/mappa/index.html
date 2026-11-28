@@ -11,9 +11,9 @@ if(t!=='light'&&t!=='dark'&&t!=='pergamena'&&t!=='custom')t=matchMedia('(prefers
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mappa biblica">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
-<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="globo-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="globo-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&display=swap" rel="stylesheet">
@@ -207,6 +207,13 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:12.5px;color:var(--ink2);margin:6px 0 4px}
 .legend div{display:flex;align-items:center;gap:7px}
 .legend svg{width:18px;height:18px;flex:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:11px;background:rgba(120,120,128,.18);margin:4px 0 6px}
+.seg button{padding:7px 6px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--ink2);text-align:center}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.rng{display:block;margin:6px 0 2px;font-size:13px}
+.rng span{display:flex;justify-content:space-between;color:var(--ink2);font-size:12px;margin-bottom:2px}
+.rng input{width:100%;margin:0;accent-color:var(--accent);height:22px}
+.rng.off{opacity:.4;pointer-events:none}
 #layers hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 #layers .cr{font-size:11.5px;color:var(--ink3);line-height:1.5}
 #attr{position:absolute;z-index:3;right:12px;bottom:6px;font-size:10.5px;color:var(--m-ink2);opacity:.85;text-shadow:0 0 3px var(--m-halo),0 0 3px var(--m-halo)}
@@ -227,7 +234,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 <div id="app">
   <canvas id="map" tabindex="0" role="application" aria-label="Mappa biblica interattiva. Trascina per spostarti, usa i pulsanti + e − o la rotella per ingrandire."></canvas>
 
-  <a id="fback" href="../index.html" aria-label="Torna alla Bibbia"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <a id="fback" href="../beta.html" aria-label="Torna alla Bibbia"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
 
   <div id="ctl">
     <div class="cg">
@@ -241,6 +248,10 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
   <div id="layers" hidden role="dialog" aria-label="Livelli e legenda">
     <h4>Livelli</h4>
     <button class="sw-row" role="switch" id="o-relief" aria-checked="true"><span>Rilievo del terreno<small>Richiede connessione</small></span><span class="tg"></span></button>
+    <div class="seg" id="o-style" role="group" aria-label="Stile del rilievo"><button data-v="shade" aria-pressed="true">Ombreggiato</button><button data-v="atlas" aria-pressed="false">Atlante colorato</button></div>
+    <label class="rng" id="r-int"><span>Intensità del rilievo<b id="v-int"></b></span><input type="range" id="o-int" min="0" max="100" step="5"></label>
+    <label class="rng" id="r-tint"><span>Colori per altitudine<b id="v-tint"></b></span><input type="range" id="o-tint" min="0" max="100" step="5"></label>
+    <button class="sw-row" role="switch" id="o-depth" aria-checked="true"><span>Profondità del mare<small>Dal chiaro della costa al blu del largo</small></span><span class="tg"></span></button>
     <button class="sw-row" role="switch" id="o-borders" aria-checked="false"><span>Stati moderni<small>Confini e nomi di oggi</small></span><span class="tg"></span></button>
     <button class="sw-row" role="switch" id="o-grid" aria-checked="true"><span>Reticolo geografico</span><span class="tg"></span></button>
     <button class="sw-row" role="switch" id="o-sure" aria-checked="false"><span>Solo luoghi certi<small>Nasconde le ubicazioni ipotetiche</small></span><span class="tg"></span></button>
@@ -248,13 +259,13 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
     <h4>Legenda</h4>
     <div class="legend" id="legend"></div>
     <hr>
-    <div class="cr">Luoghi e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info Bible Geocoding Data</a> (CC BY 4.0). Cartografia: Natural Earth. Rilievo: Esri. Testo biblico: Riveduta 2020.</div>
+    <div class="cr">Luoghi e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info Bible Geocoding Data</a> (CC BY 4.0). Cartografia: Natural Earth. Rilievo: Esri. Quote e fondali: Terrain Tiles (Mapzen, AWS). Testo biblico: Riveduta 2020.</div>
   </div>
 
   <aside id="panel" aria-label="Luoghi e itinerari">
     <div class="grab" id="grab" role="separator" aria-label="Trascina per ridimensionare"><i></i></div>
     <div class="phead">
-      <a class="pback" href="../index.html" id="pback"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M15 5l-7 7 7 7"/></svg>Bibbia</a>
+      <a class="pback" href="../beta.html" id="pback"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M15 5l-7 7 7 7"/></svg>Bibbia</a>
       <div class="ptitle">Mappa <b>biblica</b></div>
     </div>
     <div class="tabs" id="tabs" role="tablist">
@@ -359,10 +370,10 @@ function applyTheme() {
 /* =====================================================================
    Stato
    ===================================================================== */
-const prefs = Object.assign({ relief: true, borders: false, grid: true, sure: false, cats: { s: 1, r: 1, m: 1, w: 1, o: 1 } }, store.get(MS, {}));
+const prefs = Object.assign({ relief: true, rstyle: 'shade', rint: .6, rtint: .6, rdepth: true, borders: false, grid: true, sure: false, cats: { s: 1, r: 1, m: 1, w: 1, o: 1 } }, store.get(MS, {}));
 const S = {
   W: 0, H: 0, dpr: 1,
-  u: mu(35.2), v: mv(32.0), z: 7.4, minZ: 3.6, maxZ: 12.4,
+  u: mu(35.2), v: mv(32.0), z: 7.4, minZ: 3.6, maxZ: 16.5,
   dirty: true, sel: null, hover: null, chapter: null, journey: null, jstop: -1, jplay: false, jprog: 0,
   q: '', tab: 'places', anim: null, bloom: 0,
 };
@@ -586,33 +597,128 @@ function frame(now) {
 const dirty = () => { S.dirty = true; kick(); };
 
 /* =====================================================================
-   Rilievo (tessere raster Esri World Hillshade, facoltative)
+   Rilievo: ombreggiatura Esri (Hillshade o Shaded Relief) + colori per
+   altitudine e profondita' del mare da tessere altimetriche (Terrarium).
+   Tutto facoltativo: senza rete la mappa resta quella di base.
    ===================================================================== */
-const TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}';
-const tiles = new Map(); let failedTiles = 0;
-function tile(z, x, y) {
-  const k = z + '/' + x + '/' + y; let t = tiles.get(k);
+const RSRC = {
+  shade: 'https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',
+  atlas: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}',
+};
+const tiles = new Map(); const failedBy = { shade: 0, atlas: 0 }; let atlasFail = false;
+function tile(src, z, x, y) {
+  const k = src + '/' + z + '/' + x + '/' + y; let t = tiles.get(k);
   if (t) return t;
   if (tiles.size > 400) { const first = tiles.keys().next().value; tiles.delete(first); }
   const img = new Image(); t = { img, ok: false, err: false };
   img.onload = () => { t.ok = true; dirty(); };
-  img.onerror = () => { t.err = true; if (++failedTiles > 12) prefs.relief_failed = true; };
+  img.onerror = () => {
+    t.err = true;
+    if (++failedBy[src] > 12) { if (src === 'shade') prefs.relief_failed = true; else { atlasFail = true; dirty(); } }
+  };
   img.decoding = 'async';
-  img.src = TILE_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+  img.src = RSRC[src].replace('{z}', z).replace('{x}', x).replace('{y}', y);
   tiles.set(k, t); return t;
 }
-function drawRelief(vb) {
-  if (!prefs.relief || prefs.relief_failed || S.z < 4.2 || !navigator.onLine) return;
-  const tz = clamp(Math.round(S.z + .2), 4, 11), n = Math.pow(2, tz), s = sz();
+/* rettangolo intero di una tessera: tessere adiacenti senza sovrapposizioni ne' spazi */
+function tileRect(x, y, n) {
+  const X0 = Math.floor(toX(x / n)), X1 = Math.floor(toX((x + 1) / n)), Y0 = Math.floor(toY(y / n)), Y1 = Math.floor(toY((y + 1) / n));
+  return [X0, Y0, Math.max(1, X1 - X0), Math.max(1, Y1 - Y0)];
+}
+function eachTile(vb, tzMin, tzMax, fn) {
+  const tz = clamp(Math.round(S.z + .2), tzMin, tzMax), n = Math.pow(2, tz);
   const x0 = Math.floor(vb[0] * n), x1 = Math.floor(vb[2] * n), y0 = Math.floor(vb[1] * n), y1 = Math.floor(vb[3] * n);
   if ((x1 - x0 + 1) * (y1 - y0 + 1) > 90) return;
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
     if (y < 0 || y >= n) continue;
-    const t = tile(tz, ((x % n) + n) % n, y);
-    if (!t.ok) continue;
-    const px = toX(x / n), py = toY(y / n), w = s / n;
-    ctx.drawImage(t.img, Math.floor(px), Math.floor(py), Math.ceil(w) + 1, Math.ceil(w) + 1);
+    fn(tz, ((x % n) + n) % n, y, tileRect(x, y, n));
   }
+}
+/* stile effettivo: se l'atlante non e' raggiungibile si ricade sull'ombreggiato */
+const reliefStyle = () => (prefs.rstyle === 'atlas' && !atlasFail) ? 'atlas' : 'shade';
+const online = () => navigator.onLine !== false;
+function drawRelief(vb, src) {
+  if (!prefs.relief || prefs.relief_failed || S.z < 4.2 || !online()) return;
+  eachTile(vb, 4, 11, (tz, x, y, r) => {
+    const t = tile(src, tz, x, y);
+    if (t.ok) ctx.drawImage(t.img, r[0], r[1], r[2], r[3]);
+  });
+}
+
+/* --- altimetria (Terrarium: quota = R*256 + G + B/256 - 32768, in metri) --- */
+const TERR_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+const TN = 128;
+const terr = new Map(); let terrFail = 0, terrOff = false;
+function terrTile(z, x, y) {
+  const k = z + '/' + x + '/' + y; let t = terr.get(k);
+  if (t) return t;
+  if (terr.size > 160) { const first = terr.keys().next().value; terr.delete(first); }
+  t = { ok: false, el: null, key: '', land: null, sea: null }; terr.set(k, t);
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 256;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, 256, 256).data, el = new Float32Array(TN * TN);
+      for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) {
+        const o = ((j * 2) * 256 + i * 2) * 4; el[j * TN + i] = d[o] * 256 + d[o + 1] + d[o + 2] / 256 - 32768;
+      }
+      t.el = el; t.ok = true; dirty();
+    } catch (e) { if (++terrFail > 3) terrOff = true; }
+  };
+  img.onerror = () => { if (++terrFail > 12) { terrOff = true; dirty(); } };
+  img.src = TERR_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+  return t;
+}
+/* rampe di colore, tarate sul tema */
+const HYPS = [[0, '#a9c47f'], [150, '#c3d08c'], [400, '#e2dc9e'], [800, '#e6cd96'], [1300, '#d9b27f'], [2000, '#c49872'], [3000, '#a9795b'], [4000, '#cfc3b8'], [5000, '#f2efec']];
+let ramp = { key: '', land: null, shallow: null, deep: null };
+function buildRamp() {
+  const key = (pal.dark ? 'd' : 'l') + pal.sea;
+  if (ramp.key === key) return ramp;
+  const land = new Uint8ClampedArray(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const e = Math.pow(i / 255, 2) * 4500; let a = HYPS[0], b = HYPS[HYPS.length - 1];
+    for (let j = 0; j < HYPS.length - 1; j++) if (e >= HYPS[j][0] && e <= HYPS[j + 1][0]) { a = HYPS[j]; b = HYPS[j + 1]; break; }
+    const f = clamp((e - a[0]) / Math.max(1, b[0] - a[0]), 0, 1), A = rgb(a[1]), B = rgb(b[1]);
+    for (let c = 0; c < 3; c++) { const v = A[c] + (B[c] - A[c]) * f; land[i * 3 + c] = pal.dark ? v * .5 : v; }
+  }
+  ramp = {
+    key, land,
+    shallow: rgb(mixc(rgbHex(pal.sea), pal.dark ? '#6a97ab' : '#ffffff', .6)),
+    deep: rgb(mixc(rgbHex(pal.sea), pal.dark ? '#000000' : '#2f5f7d', .6)),
+  };
+  return ramp;
+}
+function terrCanvases(t) {
+  const R = buildRamp();
+  if (t.key === R.key && t.land) return t;
+  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = TN; return c; };
+  const cl = mk(), cs = mk(), gl = cl.getContext('2d'), gs = cs.getContext('2d');
+  const il = gl.createImageData(TN, TN), is = gs.createImageData(TN, TN), dl = il.data, ds = is.data, el = t.el;
+  for (let i = 0; i < el.length; i++) {
+    const e = el[i], o = i * 4;
+    // terra (la quota negativa, come il Mar Morto, viene trattata come 0)
+    const idx = Math.min(255, Math.round(Math.sqrt(Math.max(e, 0) / 4500) * 255));
+    dl[o] = R.land[idx * 3]; dl[o + 1] = R.land[idx * 3 + 1]; dl[o + 2] = R.land[idx * 3 + 2]; dl[o + 3] = 255;
+    // mare: chiaro vicino alla costa, scuro al largo
+    if (e < 0) {
+      const d = -e, as = Math.max(0, 1 - d / 400) * .6, ad = clamp((d - 300) / 2200, 0, 1) * .6;
+      const a = as + ad * (1 - as);
+      if (a > 0) for (let c = 0; c < 3; c++) ds[o + c] = (R.shallow[c] * as + R.deep[c] * ad * (1 - as)) / a;
+      ds[o + 3] = a * 255;
+    }
+  }
+  gl.putImageData(il, 0, 0); gs.putImageData(is, 0, 0);
+  t.land = cl; t.sea = cs; t.key = R.key; return t;
+}
+function drawTerr(vb, kind) {
+  if (terrOff || !online()) return;
+  eachTile(vb, 3, 11, (tz, x, y, r) => {
+    const t = terrTile(tz, x, y);
+    if (!t.ok) return;
+    ctx.drawImage(terrCanvases(t)[kind], r[0], r[1], r[2], r[3]);
+  });
 }
 
 /* =====================================================================
@@ -671,15 +777,42 @@ function draw() {
     landPath.closePath();
   }
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  // profondita' del mare (solo fuori dalla terra)
+  const seaTerr = prefs.rdepth && !terrOff && online();
+  if (seaTerr) {
+    ctx.save();
+    const outside = new Path2D(); outside.rect(-60, -60, W + 120, H + 120); outside.addPath(landPath); ctx.clip(outside, 'evenodd');
+    drawTerr(vb, 'sea');
+    ctx.restore();
+  } else if (prefs.rdepth) {
+    // senza rete: piattaforma costiera simulata con aloni sfumati
+    ctx.strokeStyle = alpha(pal.sea2, pal.dark ? .3 : .28); ctx.lineWidth = 30; ctx.stroke(landPath);
+    ctx.strokeStyle = alpha(pal.sea2, pal.dark ? .4 : .38); ctx.lineWidth = 20; ctx.stroke(landPath);
+  }
   // alone costiero
   ctx.strokeStyle = alpha(pal.sea2, pal.dark ? .55 : .5); ctx.lineWidth = 14; ctx.stroke(landPath);
   ctx.strokeStyle = alpha(pal.sea2, pal.dark ? .7 : .6); ctx.lineWidth = 7; ctx.stroke(landPath);
   ctx.fillStyle = pal.land; ctx.fill(landPath, 'evenodd');
-  // rilievo, solo sulla terra
-  if (prefs.relief && !prefs.relief_failed && S.z >= 4.2) {
+  const rs = reliefStyle(), rI = clamp(prefs.rint, 0, 1) / .5;
+  // colori per altitudine
+  if (prefs.rtint > 0 && rs === 'shade' && !terrOff && online()) {
     ctx.save(); ctx.clip(landPath, 'evenodd');
-    ctx.globalCompositeOperation = pal.dark ? 'screen' : 'multiply'; ctx.globalAlpha = pal.dark ? .22 : .5;
-    drawRelief(vb);
+    ctx.globalCompositeOperation = pal.dark ? 'source-over' : 'multiply'; ctx.globalAlpha = clamp(prefs.rtint, 0, 1) * (pal.dark ? .75 : .9);
+    drawTerr(vb, 'land');
+    ctx.restore();
+  }
+  // ombreggiatura: piu' morbida da lontano, piu' netta da vicino
+  if (prefs.relief && !prefs.relief_failed && S.z >= 4.2 && prefs.rint > 0) {
+    ctx.save(); ctx.clip(landPath, 'evenodd');
+    if (rs === 'atlas') {
+      ctx.globalCompositeOperation = pal.dark ? 'screen' : 'multiply';
+      ctx.globalAlpha = clamp(pal.dark ? .1 + prefs.rint * .3 : .3 + prefs.rint * .8, 0, .95);
+    } else {
+      ctx.globalCompositeOperation = pal.dark ? 'screen' : 'multiply';
+      ctx.globalAlpha = clamp((pal.dark ? clamp(.17 + (S.z - 5) * .04, .17, .34) : clamp(.34 + (S.z - 5) * .07, .34, .68)) * rI, 0, .95);
+    }
+    drawRelief(vb, rs);
     ctx.restore();
   }
   ctx.strokeStyle = alpha(pal.coast, .95); ctx.lineWidth = .9; ctx.stroke(landPath);
@@ -1451,9 +1584,9 @@ function renderDetail(root, p) {
       const c = h('button', { class: 'vchip', text: `${vCh(n)}:${vVs(n)}`, 'aria-pressed': 'false' });
       c.onclick = async () => {
         $$('.vchip[aria-pressed="true"]', wrap).forEach(x => x.setAttribute('aria-pressed', 'false')); c.setAttribute('aria-pressed', 'true');
-        quote.hidden = false; quote.replaceChildren(h('div', { class: 'r' }, refText(n), h('a', { href: `../index.html#${hashOf(n)}` }, 'Apri nel testo →')), h('span', { text: '…' }));
+        quote.hidden = false; quote.replaceChildren(h('div', { class: 'r' }, refText(n), h('a', { href: `../beta.html#${hashOf(n)}` }, 'Apri nel testo →')), h('span', { text: '…' }));
         const t = await verseText(n);
-        quote.replaceChildren(h('div', { class: 'r' }, refText(n), h('a', { href: `../index.html#${hashOf(n)}` }, 'Apri nel testo →')), h('span', { html: highlight(t || 'Testo non disponibile.', p) }));
+        quote.replaceChildren(h('div', { class: 'r' }, refText(n), h('a', { href: `../beta.html#${hashOf(n)}` }, 'Apri nel testo →')), h('span', { html: highlight(t || 'Testo non disponibile.', p) }));
         quote.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
       };
       chips.append(c);
@@ -1608,7 +1741,18 @@ function bindLayers() {
   addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
   cv.addEventListener('pointerdown', () => open(false));
   const tg = (id, key, after) => { const b = $(id); b.setAttribute('aria-checked', !!prefs[key]); b.onclick = () => { prefs[key] = !prefs[key]; b.setAttribute('aria-checked', !!prefs[key]); if (key === 'relief') prefs.relief_failed = false; savePrefs(); after && after(); dirty(); }; };
-  tg('#o-relief', 'relief'); tg('#o-borders', 'borders'); tg('#o-grid', 'grid'); tg('#o-sure', 'sure', renderList);
+  tg('#o-relief', 'relief'); tg('#o-depth', 'rdepth'); tg('#o-borders', 'borders'); tg('#o-grid', 'grid'); tg('#o-sure', 'sure', renderList);
+  const seg = $('#o-style'), rint = $('#o-int'), rtint = $('#o-tint');
+  const syncRel = () => {
+    seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === prefs.rstyle));
+    rint.value = Math.round(prefs.rint * 100); rtint.value = Math.round(prefs.rtint * 100);
+    $('#v-int').textContent = rint.value + '%'; $('#v-tint').textContent = rtint.value + '%';
+    $('#r-tint').classList.toggle('off', prefs.rstyle === 'atlas' && !atlasFail);
+  };
+  seg.querySelectorAll('button').forEach(x => x.onclick = () => { prefs.rstyle = x.dataset.v; if (x.dataset.v === 'atlas') { atlasFail = false; failedBy.atlas = 0; } syncRel(); savePrefs(); dirty(); });
+  rint.oninput = () => { prefs.rint = rint.value / 100; syncRel(); savePrefs(); dirty(); };
+  rtint.oninput = () => { prefs.rtint = rtint.value / 100; syncRel(); savePrefs(); dirty(); };
+  syncRel();
   const L = $('#legend');
   const sv = (inner) => `<svg viewBox="0 0 20 20">${inner}</svg>`;
   L.innerHTML = [
@@ -1635,12 +1779,12 @@ $('#zin').onclick = () => zoomAnimated(S.z + 1); $('#zout').onclick = () => zoom
 $('#home').onclick = () => { homeView(); };
 $$('#pback,#fback').forEach(a => a.addEventListener('click', e => {
   const from = new URLSearchParams(location.search).get('from');
-  if (from) { e.preventDefault(); location.href = '../index.html#' + from; }
+  if (from) { e.preventDefault(); location.href = '../beta.html#' + from; }
 }));
 addEventListener('resize', () => { resize(); });
 addEventListener('storage', e => { if (e.key === LS) { applyTheme(); dirty(); } });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); dirty(); });
-addEventListener('online', () => { prefs.relief_failed = false; dirty(); });
+addEventListener('online', () => { prefs.relief_failed = false; atlasFail = false; terrOff = false; terrFail = 0; failedBy.shade = failedBy.atlas = 0; dirty(); });
 addEventListener('popstate', () => applyHash());
 
 async function boot() {
