@@ -146,12 +146,30 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .era .es[hidden]{display:none}
 .era .ec{font-size:12px;color:var(--ink3);margin-top:6px}
 #eraflag{position:absolute;z-index:4;left:62px;top:calc(env(safe-area-inset-top) + 15px);max-width:calc(100% - 140px);display:flex;align-items:center;gap:4px;
-  padding:5px 5px 5px 13px;border-radius:99px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;font-weight:600;color:var(--ink)}
+  padding:5px;border-radius:99px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;font-weight:600;color:var(--ink)}
 #eraflag[hidden]{display:none}
-#eraflag span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#eraflag span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
 #eraflag button{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--ink3)}
 #eraflag button:hover{background:var(--accent-soft);color:var(--accent)}
+#eraflag button:disabled{opacity:.3;pointer-events:none}
+#eraflag button[hidden]{display:none}
 @media(min-width:820px){#eraflag{left:424px;top:22px;max-width:calc(100% - 424px - 80px)}}
+.era .eb{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.era .eb[hidden]{display:none}
+.era .chip{padding:4px 10px;font-size:12px}
+.era .ef{font-size:12px;color:var(--ink3);line-height:1.45;margin-top:8px}
+.era .ef[hidden]{display:none}
+/* nascondere il pannello (solo PC) */
+.phide{display:none;margin-left:auto;width:32px;height:32px;border-radius:10px;place-items:center;color:var(--ink3)}
+.phide:hover{background:var(--card);color:var(--ink)}
+#pshow{position:absolute;z-index:6;left:12px;top:calc(env(safe-area-inset-top) + 12px);display:none}
+@media(min-width:820px){
+  .phide{display:grid}
+  #panel{transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .22s,visibility 0s}
+  body.phidden #panel{transform:translateX(calc(-100% - 24px));opacity:0;visibility:hidden;pointer-events:none;transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .22s,visibility 0s .32s}
+  body.phidden #pshow{display:grid}
+  body.phidden #eraflag{left:66px;top:18px}
+}
 .glabel{font-size:11.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2);margin:14px 2px 6px}
 
 /* elenco luoghi */
@@ -280,6 +298,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
   <a id="fback" href="../index.html" aria-label="Torna alla Bibbia"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
 
   <div id="eraflag" hidden role="status"></div>
+  <button id="pshow" class="cb" aria-label="Mostra il pannello" title="Mostra il pannello (P)"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button>
 
   <div id="ctl">
     <div class="cg">
@@ -304,7 +323,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
     <h4>Legenda</h4>
     <div class="legend" id="legend"></div>
     <hr>
-    <div class="cr">Luoghi e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info Bible Geocoding Data</a> (CC BY 4.0). Cartografia: Natural Earth. Rilievo: Esri. Quote e fondali: Terrain Tiles (Mapzen, AWS). Testo biblico: Riveduta 2020. Epoche: classificazione indicativa del progetto, dedotta dai libri biblici.</div>
+    <div class="cr">Luoghi e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info Bible Geocoding Data</a> (CC BY 4.0). Cartografia: Natural Earth. Rilievo: Esri. Quote e fondali: Terrain Tiles (Mapzen, AWS). Testo biblico: Riveduta 2020. Epoche e territori storici: classificazione e disegno schematici del progetto.</div>
   </div>
 
   <aside id="panel" aria-label="Luoghi e itinerari">
@@ -312,6 +331,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
     <div class="phead">
       <a class="pback" href="../index.html" id="pback"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M15 5l-7 7 7 7"/></svg>Bibbia</a>
       <div class="ptitle">Mappa <b>biblica</b></div>
+      <button class="phide" id="phide" aria-label="Nascondi il pannello" title="Nascondi il pannello (P)"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M15 5l-7 7 7 7"/></svg></button>
     </div>
     <div class="tabs" id="tabs" role="tablist">
       <button role="tab" data-t="places" aria-selected="true">Luoghi</button>
@@ -420,16 +440,16 @@ function applyTheme() {
 /* =====================================================================
    Stato
    ===================================================================== */
-const prefs = Object.assign({ relief: true, rstyle: 'shade', rint: .6, rtint: .6, rdepth: true, borders: false, grid: true, sure: false, cats: { s: 1, r: 1, m: 1, w: 1, o: 1 } }, store.get(MS, {}));
+const prefs = Object.assign({ relief: true, rstyle: 'shade', rint: .6, rtint: .6, rdepth: true, borders: false, grid: true, sure: false, terr: true, phide: false, cats: { s: 1, r: 1, m: 1, w: 1, o: 1 } }, store.get(MS, {}));
 const S = {
   W: 0, H: 0, dpr: 1,
   u: mu(35.2), v: mv(32.0), z: 7.4, minZ: 3.6, maxZ: 16.5,
   dirty: true, sel: null, hover: null, chapter: null, journey: null, jstop: -1, jplay: false, jprog: 0,
-  q: '', tab: 'places', anim: null, bloom: 0, era: 0,
+  q: '', tab: 'places', anim: null, bloom: 0, era: 0, fi: 0,
 };
 let P = [], byId = new Map(), books = [], types = {}, GEO = {}, JR = [], BASE = null, NP = 0;
 let hits = [];
-let PER = null;      // epoche (data/periods.json): facoltativo, se manca il filtro non compare
+let PER = null, TER = null, lastLand = null;      // epoche (data/periods.json): facoltativo, se manca il filtro non compare
 
 /* =====================================================================
    Dati
@@ -437,8 +457,8 @@ let PER = null;      // epoche (data/periods.json): facoltativo, se manca il fil
 async function loadAll() {
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
   const opt = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [pl, geo, jr, base, per] = await Promise.all([get('data/places.json'), get('data/geo.json'), get('data/journeys.json'), get('data/base.json'), opt('data/periods.json')]);
-  books = pl.books; types = pl.types; P = pl.places; JR = jr; PER = per;
+  const [pl, geo, jr, base, per, ter] = await Promise.all([get('data/places.json'), get('data/geo.json'), get('data/journeys.json'), get('data/base.json'), opt('data/periods.json'), opt('data/territories.json')]);
+  books = pl.books; types = pl.types; P = pl.places; JR = jr; PER = per; TER = ter;
   prepare(geo, base);
 }
 
@@ -506,6 +526,15 @@ function prepare(geo, base) {
   // itinerari: calcola i tratti
   JR.forEach(buildJourney);
   if (PER) { P.forEach(p => { p.pm = PER.places[p.id] || 0; }); JR.forEach(j => { j.pm = PER.journeys[j.id] || 0; }); }
+  if (TER) TER.frames.forEach(f => {
+    f.names = new Set(f.z.map(t => t.n));
+    f.z.forEach(t => {
+      const n = t.c.length; t.u = new Float64Array(n); t.v = new Float64Array(n);
+      let b = [9, 9, -9, -9];
+      t.c.forEach((q, i) => { t.u[i] = mu(q[0]); t.v[i] = mv(q[1]); b = [Math.min(b[0], t.u[i]), Math.min(b[1], t.v[i]), Math.max(b[2], t.u[i]), Math.max(b[3], t.v[i])]; });
+      t.b = b; t.lx = mu(t.l[0]); t.ly = mv(t.l[1]);
+    });
+  });
 }
 function score(p) { return p.vc * (p.k === 1 ? .7 : 1) * (p.c === 'r' ? 1.15 : 1) + (p.k === 3 ? 2 : 0); }
 
@@ -571,7 +600,7 @@ const sz = () => 256 * Math.pow(2, S.z);
 const wide = () => innerWidth >= 820;
 
 function pad() {         // area coperta dal pannello
-  if (wide()) return { l: 396 + 24, r: 64, t: 12, b: 28 };
+  if (wide()) return { l: document.body.classList.contains('phidden') ? 76 : 396 + 24, r: 64, t: 12, b: 28 };
   const bar = $('#mbar').offsetHeight, vis = sheetState === 'hidden' ? 0 : Math.min(sheetHeight(sheetState), sheetHeight('mid'));
   return { l: 8, r: 58, t: 60, b: bar + vis + 8 };
 }
@@ -581,6 +610,7 @@ function resize() {
   cv.width = Math.round(S.W * S.dpr); cv.height = Math.round(S.H * S.dpr);
   S.minZ = minZoom(); if (S.z < S.minZ) S.z = S.minZ;
   clampView(); S.dirty = true; snap.ok = false;
+  if (PER) updateEraUI();
 }
 function minZoom() {
   if (!BASE) return 3.5;
@@ -912,6 +942,7 @@ function draw(offscreen) {
     ctx.restore();
   }
   ctx.strokeStyle = alpha(pal.coast, .95); ctx.lineWidth = .9; ctx.stroke(landPath);
+  lastLand = landPath; drawTerritories(landPath, vb);
 
   // ---- laghi e fiumi
   const lakePath = new Path2D();
@@ -959,6 +990,7 @@ function draw(offscreen) {
   const grid = new Grid();
   drawSeaLabels(grid);
   if (prefs.borders) drawCountryLabels(grid);
+  drawTerrLabels(grid, 'big');
 
   // ---- itinerario sotto ai simboli
   if (S.journey) drawJourneyLines();
@@ -966,6 +998,7 @@ function draw(offscreen) {
   // ---- luoghi, poi i nomi delle regioni negli spazi liberi
   drawPlaces(vb, grid);
   drawRegionLabels(vb, grid);
+  drawTerrLabels(grid, 'small');
 
   // ---- selezione
   if (S.sel) drawSelection();
@@ -1089,8 +1122,10 @@ function drawCountryLabels(grid) {
 
 function drawRegionLabels(vb, grid) {
   const z = S.z; ctx.textBaseline = 'middle';
+  const tf = curFrame(), tnames = tf ? tf.names : null;
   for (const p of P) {
     if (p.c !== 'r' || !placeVisible(p) || forced(p) && false) continue;
+    if (tnames && tnames.has(p.n)) continue;     // il nome e' gia' scritto dal territorio
     if (!p.ll) continue;
     const g = GEO[p.id];
     let x = toX(p.x), y = toY(p.y);
@@ -1536,14 +1571,22 @@ const bookIdOf = n => (books[n - 1] || {}).id;
 const hashOf = n => `${bookIdOf(vBook(n)).toLowerCase()}-${vCh(n)}-${vVs(n)}`;
 
 const elPlaces = $('#b-places'), elJ = $('#b-journeys');
-/* epoche: cursore 0 = tutte, 1..N = un periodo; un luogo compare se e' citato in un testo ambientato in quel periodo */
+/* epoche: cursore 0 = tutte, 1..N = un periodo; un luogo compare se e' citato in un testo ambientato in quel periodo.
+   Con un'epoca attiva si possono mostrare anche i territori storici (data/territories.json): disegni schematici. */
 const eraBit = () => S.era ? 1 << (S.era - 1) : 0;
 const eraName = k => k ? PER.periods[k - 1].n : 'Tutte le epoche';
+const panelOff = () => wide() && document.body.classList.contains('phidden');
 let eraUI = null;
 function eraCount() { const b = eraBit(); let n = 0; for (const p of P) if (p.ll && (p.pm & b)) n++; return n; }
+const framesOf = k => (TER && PER && k) ? TER.frames.filter(f => f.era === PER.periods[k - 1].id) : [];
+function curFrame() {
+  if (!prefs.terr || !S.era) return null;
+  const fs = framesOf(S.era); return fs.length ? fs[Math.min(S.fi, fs.length - 1)] : null;
+}
 function updateEraUI() {
   if (!PER) return;
   const pr = S.era ? PER.periods[S.era - 1] : null, flag = $('#eraflag');
+  const fs = framesOf(S.era), fr = curFrame();
   if (eraUI) {
     eraUI.rng.value = S.era; eraUI.rng.setAttribute('aria-valuetext', eraName(S.era));
     eraUI.name.textContent = eraName(S.era);
@@ -1551,25 +1594,98 @@ function updateEraUI() {
     eraUI.desc.textContent = pr ? pr.s : ''; eraUI.desc.hidden = !pr;
     eraUI.cnt.textContent = pr ? `${eraCount()} luoghi citati in questa epoca` : '';
     eraUI.all.hidden = !pr;
+    eraUI.tb.hidden = !fs.length;
+    if (fs.length) eraUI.tb.replaceChildren(
+      h('button', { class: 'chip', 'aria-pressed': String(!!prefs.terr), onclick: () => { prefs.terr = !prefs.terr; savePrefs(); updateEraUI(); dirty(); }, text: 'Territori' }),
+      ...(prefs.terr && fs.length > 1 ? fs.map((f, i) => h('button', { class: 'chip', 'aria-pressed': String(f === fr), onclick: () => { S.fi = i; updateEraUI(); dirty(); }, text: f.y })) : []));
+    eraUI.cap.hidden = !fr;
+    if (fr) eraUI.cap.textContent = `${fr.t}, ${fr.y}. Confini schematici disegnati dal progetto: quelli antichi erano fluidi e spesso discussi.`;
   }
-  flag.hidden = !pr;
-  if (pr) $('#eraft').textContent = pr.n;
+  if (!$('#eraft')) return;
+  flag.hidden = !(pr || panelOff());
+  $('#eraft').textContent = eraName(S.era);
+  $('#erax').hidden = !pr; $('#eraprev').disabled = !S.era; $('#eranext').disabled = S.era >= PER.periods.length;
 }
 function setEra(k) {
   if (!PER) return;
-  S.era = clamp(k | 0, 0, PER.periods.length);
+  S.era = clamp(k | 0, 0, PER.periods.length); S.fi = 0;
   updateEraUI(); renderList(); if (!S.journey) renderJourneys(); dirty();
 }
 function eraCard() {
   if (!PER) return null;
   const rng = h('input', { type: 'range', min: 0, max: PER.periods.length, step: 1, value: S.era, 'aria-label': 'Epoca biblica' });
   const name = h('div', { class: 'en' }), date = h('div', { class: 'ed' }), desc = h('p', { class: 'es' }), cnt = h('div', { class: 'ec' });
+  const tb = h('div', { class: 'eb' }), cap = h('div', { class: 'ef' });
   const all = h('button', { class: 'ex', onclick: () => setEra(0) }, 'Tutte');
-  eraUI = { rng, name, date, desc, cnt, all };
+  eraUI = { rng, name, date, desc, cnt, all, tb, cap };
   rng.addEventListener('input', () => setEra(+rng.value));
-  const card = h('div', { class: 'era' }, h('div', { class: 'eh' }, h('span', { class: 'el', text: 'Epoca' }), all), name, date, rng, desc, cnt);
+  const card = h('div', { class: 'era' }, h('div', { class: 'eh' }, h('span', { class: 'el', text: 'Epoca' }), all), name, date, rng, desc, cnt, tb, cap);
   updateEraUI();
   return card;
+}
+
+/* territori storici: poligoni schematici, ritagliati sulla terraferma */
+function drawTerritories(landPath, vb) {
+  const f = curFrame(); if (!f) return;
+  ctx.save(); ctx.clip(landPath, 'evenodd'); ctx.lineJoin = 'round';
+  for (const t of f.z) {
+    if (!inter(t.b, vb)) continue;
+    const col = REGION_HUES[t.h % REGION_HUES.length];
+    ctx.beginPath();
+    for (let i = 0; i < t.u.length; i++) { const x = toX(t.u[i]), y = toY(t.v[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.closePath();
+    ctx.fillStyle = alpha(col, pal.dark ? .22 : .17); ctx.fill();
+    ctx.strokeStyle = alpha(col, pal.dark ? .85 : .75); ctx.lineWidth = t.p > 1 ? 1.6 : 1.3;
+    ctx.setLineDash(t.p > 1 ? [] : [7, 5]); ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.restore();
+}
+const TL_OFFS = [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, -3], [0, 3], [-1, -2], [1, -2], [-1, 2], [1, 2], [0, -4], [0, 4]];
+const inPoly = (t, u, v) => {
+  let c = false; const n = t.u.length;
+  for (let i = 0, j = n - 1; i < n; j = i++) if ((t.v[i] > v) !== (t.v[j] > v) && u < (t.u[j] - t.u[i]) * (v - t.v[i]) / (t.v[j] - t.v[i]) + t.u[i]) c = !c;
+  return c;
+};
+function drawTerrLabels(grid, pass) {          // pass 'big': imperi, prima dei luoghi; 'small': il resto, dopo
+  const f = curFrame(); if (!f) return;
+  ctx.textBaseline = 'middle';
+  for (const t of f.z) {
+    const x0 = toX(t.lx), y0 = toY(t.ly), w0 = (t.b[2] - t.b[0]) * sz();
+    if ((w0 > 700) !== (pass === 'big')) continue;
+    if (w0 < 60) continue;
+    const text = t.n.toUpperCase(), maxS = w0 > 700 ? 32 : 22;
+    let size = clamp(Math.max(9.5 + (S.z - 5) * 1.5, w0 * .05), 10, maxS), sp = size * .3 + 2;
+    let font = `600 ${size}px ${UI_F}`, w = spacedWidth(font, text, sp);
+    if (w > w0 * .92) {                                      // il territorio e' stretto: rimpicciolisce il nome
+      size *= w0 * .92 / w; if (size < 9) continue;
+      sp = size * .3 + 2; font = `600 ${size}px ${UI_F}`; w = spacedWidth(font, text, sp);
+    }
+    // prova l'ancora e poi posizioni vicine: dentro il territorio, sulla terra, senza coprire altri nomi
+    const st = size * 1.7, top = wide() ? 40 : 76; let pos = null;
+    for (const [dx, dy] of TL_OFFS) {
+      const x = x0 + dx * st * 1.8, y = y0 + dy * st;
+      if (x < 20 || x > S.W - 20 || y < top || y > S.H - 10) continue;
+      if (!inPoly(t, S.u + (x - S.W / 2) / sz(), S.v + (y - S.H / 2) / sz())) continue;
+      if (lastLand && !ctx.isPointInPath(lastLand, x * S.dpr, y * S.dpr, 'evenodd')) continue;
+      const r = [x - w / 2 - 4, y - size / 2 - 2, x + w / 2 + 4, y + size / 2 + 2];
+      if (grid.hit(r)) continue;
+      pos = { x, y, r }; break;
+    }
+    if (!pos) continue;
+    grid.add(pos.r);
+    ctx.font = font; ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = alpha(pal.halo, .85);
+    ctx.fillStyle = alpha(mixc(rgbHex(REGION_HUES[t.h % REGION_HUES.length]), rgbHex(pal.ink), .35), pal.dark ? .95 : .9);
+    spaced(text, pos.x, pos.y, sp, 'center', ctx.strokeStyle, ctx.fillStyle);
+  }
+}
+
+/* pannello nascondibile (solo PC) */
+function setPanel(hidden) {
+  hidden = !!hidden && wide();
+  document.body.classList.toggle('phidden', hidden);
+  prefs.phide = hidden; savePrefs();
+  if (hidden && $('#panel').contains(document.activeElement)) document.activeElement.blur();
+  S.dirty = true; snap.ok = false; updateEraUI(); kick();
 }
 
 let listLimit = 60;
@@ -1589,7 +1705,7 @@ function renderPlaces() {
   // filtri
   const chips = h('div', { class: 'chips' });
   for (const k of ['s', 'r', 'm', 'w', 'o']) {
-    const b = h('button', { class: 'chip', 'aria-pressed': !!prefs.cats[k], html: ICON[k]('currentColor') + CATS[k] });
+    const b = h('button', { class: 'chip', 'aria-pressed': String(!!prefs.cats[k]), html: ICON[k]('currentColor') + CATS[k] });
     b.onclick = () => { prefs.cats[k] = prefs.cats[k] ? 0 : 1; if (!Object.values(prefs.cats).some(Boolean)) prefs.cats[k] = 1; savePrefs(); b.setAttribute('aria-pressed', !!prefs.cats[k]); renderList(); dirty(); };
     chips.append(b);
   }
@@ -1668,6 +1784,7 @@ function setChapter(ch, fit) {
 
 /* scheda di un luogo */
 function selectPlace(p, o = {}) {
+  if (panelOff()) setPanel(false);          // la scheda del luogo sta nel pannello: lo riapro
   S.sel = p; S.detail = p; S.bloom = 1;
   if (!wide()) setSheet('mid');
   if (o.fly !== false && p.ll) {
@@ -2045,7 +2162,23 @@ async function boot() {
   P.forEach(p => { if (p.t === 'river' || p.t === 'wadi') riverNames.add(norm(p.e.replace(/\s+\d+$/, ''))); });
   riverNames.add('jordan'); riverNames.add('nile'); riverNames.add('euphrates'); riverNames.add('tigris');
   bindLayers();
-  if (PER) $('#eraflag').append(h('span', { id: 'eraft' }), h('button', { 'aria-label': 'Mostra tutte le epoche', onclick: () => setEra(0), html: '<svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M6 6l12 12M18 6L6 18"/></svg>' }));
+  if (PER) {
+    const ico = d => `<svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="${d}"/></svg>`;
+    $('#eraflag').append(
+      h('button', { id: 'eraprev', 'aria-label': 'Epoca precedente', onclick: () => setEra(S.era - 1), html: ico('M15 5l-7 7 7 7') }),
+      h('span', { id: 'eraft' }),
+      h('button', { id: 'eranext', 'aria-label': 'Epoca successiva', onclick: () => setEra(S.era + 1), html: ico('M9 5l7 7-7 7') }),
+      h('button', { id: 'erax', 'aria-label': 'Mostra tutte le epoche', onclick: () => setEra(0), html: ico('M6 6l12 12M18 6L6 18') }));
+  }
+  $('#phide').addEventListener('click', () => setPanel(true));
+  $('#pshow').addEventListener('click', () => setPanel(false));
+  addEventListener('keydown', e => {
+    if (e.key.toLowerCase() !== 'p' || e.ctrlKey || e.metaKey || e.altKey || !wide()) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return;
+    e.preventDefault(); setPanel(!document.body.classList.contains('phidden'));
+  });
+  if (prefs.phide && wide()) document.body.classList.add('phidden');
+  updateEraUI();
   setSheet('hidden');
   resize();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { UI_F = UIF(); textW.clear(); dirty(); });
@@ -2058,7 +2191,7 @@ async function boot() {
   S.dirty = true; draw(); kick();
   applyHash();
   setTimeout(() => $('#boot').classList.add('off'), 60);
-  window.__map = { S, P, JR, byId, selectPlace, openJourney, flyTo, setChapter, setEra, draw: () => { S.dirty = true; draw(); }, setSheet, hits: () => hits, prefs };
+  window.__map = { S, P, JR, byId, selectPlace, openJourney, flyTo, setChapter, setEra, setPanel, curFrame, draw: () => { S.dirty = true; draw(); }, setSheet, hits: () => hits, prefs };
 }
 boot();
 })();
