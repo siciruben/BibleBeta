@@ -132,6 +132,26 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .banner b{color:var(--accent)}
 .banner button{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--accent);padding:4px 8px;border-radius:8px}
 .banner button:hover{background:var(--card)}
+/* epoche */
+.era{margin:0 0 12px;padding:10px 12px 11px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+.era .eh{display:flex;align-items:center;justify-content:space-between;min-height:22px}
+.era .el{font-size:11.5px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3)}
+.era .ex{font-size:12.5px;font-weight:600;color:var(--accent);padding:2px 8px;border-radius:8px}
+.era .ex:hover{background:var(--accent-soft)}
+.era .ex[hidden]{display:none}
+.era .en{font-size:16px;font-weight:650;color:var(--ink);margin-top:1px}
+.era .ed{font-size:12.5px;color:var(--ink2);margin-top:1px}
+.era input{display:block;width:100%;margin:9px 0 3px;accent-color:var(--accent);height:24px}
+.era .es{font-size:13px;color:var(--ink2);line-height:1.5;margin:5px 0 0}
+.era .es[hidden]{display:none}
+.era .ec{font-size:12px;color:var(--ink3);margin-top:6px}
+#eraflag{position:absolute;z-index:4;left:62px;top:calc(env(safe-area-inset-top) + 15px);max-width:calc(100% - 140px);display:flex;align-items:center;gap:4px;
+  padding:5px 5px 5px 13px;border-radius:99px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;font-weight:600;color:var(--ink)}
+#eraflag[hidden]{display:none}
+#eraflag span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#eraflag button{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--ink3)}
+#eraflag button:hover{background:var(--accent-soft);color:var(--accent)}
+@media(min-width:820px){#eraflag{left:424px;top:22px;max-width:calc(100% - 424px - 80px)}}
 .glabel{font-size:11.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2);margin:14px 2px 6px}
 
 /* elenco luoghi */
@@ -259,6 +279,8 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 
   <a id="fback" href="../index.html" aria-label="Torna alla Bibbia"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
 
+  <div id="eraflag" hidden role="status"></div>
+
   <div id="ctl">
     <div class="cg">
       <button class="cb" id="zin" aria-label="Ingrandisci"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -282,7 +304,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
     <h4>Legenda</h4>
     <div class="legend" id="legend"></div>
     <hr>
-    <div class="cr">Luoghi e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info Bible Geocoding Data</a> (CC BY 4.0). Cartografia: Natural Earth. Rilievo: Esri. Quote e fondali: Terrain Tiles (Mapzen, AWS). Testo biblico: Riveduta 2020.</div>
+    <div class="cr">Luoghi e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info Bible Geocoding Data</a> (CC BY 4.0). Cartografia: Natural Earth. Rilievo: Esri. Quote e fondali: Terrain Tiles (Mapzen, AWS). Testo biblico: Riveduta 2020. Epoche: classificazione indicativa del progetto, dedotta dai libri biblici.</div>
   </div>
 
   <aside id="panel" aria-label="Luoghi e itinerari">
@@ -403,18 +425,20 @@ const S = {
   W: 0, H: 0, dpr: 1,
   u: mu(35.2), v: mv(32.0), z: 7.4, minZ: 3.6, maxZ: 16.5,
   dirty: true, sel: null, hover: null, chapter: null, journey: null, jstop: -1, jplay: false, jprog: 0,
-  q: '', tab: 'places', anim: null, bloom: 0,
+  q: '', tab: 'places', anim: null, bloom: 0, era: 0,
 };
 let P = [], byId = new Map(), books = [], types = {}, GEO = {}, JR = [], BASE = null, NP = 0;
 let hits = [];
+let PER = null;      // epoche (data/periods.json): facoltativo, se manca il filtro non compare
 
 /* =====================================================================
    Dati
    ===================================================================== */
 async function loadAll() {
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
-  const [pl, geo, jr, base] = await Promise.all([get('data/places.json'), get('data/geo.json'), get('data/journeys.json'), get('data/base.json')]);
-  books = pl.books; types = pl.types; P = pl.places; JR = jr;
+  const opt = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [pl, geo, jr, base, per] = await Promise.all([get('data/places.json'), get('data/geo.json'), get('data/journeys.json'), get('data/base.json'), opt('data/periods.json')]);
+  books = pl.books; types = pl.types; P = pl.places; JR = jr; PER = per;
   prepare(geo, base);
 }
 
@@ -481,6 +505,7 @@ function prepare(geo, base) {
   }
   // itinerari: calcola i tratti
   JR.forEach(buildJourney);
+  if (PER) { P.forEach(p => { p.pm = PER.places[p.id] || 0; }); JR.forEach(j => { j.pm = PER.journeys[j.id] || 0; }); }
 }
 function score(p) { return p.vc * (p.k === 1 ? .7 : 1) * (p.c === 'r' ? 1.15 : 1) + (p.k === 3 ? 2 : 0); }
 
@@ -824,6 +849,7 @@ function placeVisible(p) {
   if (!p.ll) return false;
   if (prefs.sure && p.k < 3) return false;
   if (!prefs.cats[p.c]) return false;
+  if (S.era && !(p.pm & (1 << (S.era - 1)))) return false;
   return true;
 }
 function forced(p) {
@@ -1510,6 +1536,42 @@ const bookIdOf = n => (books[n - 1] || {}).id;
 const hashOf = n => `${bookIdOf(vBook(n)).toLowerCase()}-${vCh(n)}-${vVs(n)}`;
 
 const elPlaces = $('#b-places'), elJ = $('#b-journeys');
+/* epoche: cursore 0 = tutte, 1..N = un periodo; un luogo compare se e' citato in un testo ambientato in quel periodo */
+const eraBit = () => S.era ? 1 << (S.era - 1) : 0;
+const eraName = k => k ? PER.periods[k - 1].n : 'Tutte le epoche';
+let eraUI = null;
+function eraCount() { const b = eraBit(); let n = 0; for (const p of P) if (p.ll && (p.pm & b)) n++; return n; }
+function updateEraUI() {
+  if (!PER) return;
+  const pr = S.era ? PER.periods[S.era - 1] : null, flag = $('#eraflag');
+  if (eraUI) {
+    eraUI.rng.value = S.era; eraUI.rng.setAttribute('aria-valuetext', eraName(S.era));
+    eraUI.name.textContent = eraName(S.era);
+    eraUI.date.textContent = pr ? pr.d : 'Muovi il cursore per vedere solo i luoghi di un periodo';
+    eraUI.desc.textContent = pr ? pr.s : ''; eraUI.desc.hidden = !pr;
+    eraUI.cnt.textContent = pr ? `${eraCount()} luoghi citati in questa epoca` : '';
+    eraUI.all.hidden = !pr;
+  }
+  flag.hidden = !pr;
+  if (pr) $('#eraft').textContent = pr.n;
+}
+function setEra(k) {
+  if (!PER) return;
+  S.era = clamp(k | 0, 0, PER.periods.length);
+  updateEraUI(); renderList(); if (!S.journey) renderJourneys(); dirty();
+}
+function eraCard() {
+  if (!PER) return null;
+  const rng = h('input', { type: 'range', min: 0, max: PER.periods.length, step: 1, value: S.era, 'aria-label': 'Epoca biblica' });
+  const name = h('div', { class: 'en' }), date = h('div', { class: 'ed' }), desc = h('p', { class: 'es' }), cnt = h('div', { class: 'ec' });
+  const all = h('button', { class: 'ex', onclick: () => setEra(0) }, 'Tutte');
+  eraUI = { rng, name, date, desc, cnt, all };
+  rng.addEventListener('input', () => setEra(+rng.value));
+  const card = h('div', { class: 'era' }, h('div', { class: 'eh' }, h('span', { class: 'el', text: 'Epoca' }), all), name, date, rng, desc, cnt);
+  updateEraUI();
+  return card;
+}
+
 let listLimit = 60;
 
 function renderPlaces() {
@@ -1532,6 +1594,7 @@ function renderPlaces() {
     chips.append(b);
   }
   root.append(chips);
+  const ec = eraCard(); if (ec) root.append(ec);
   if (S.chapter) root.append(h('div', { class: 'banner' }, h('span', { html: `<b>${S.chapter.set.size}</b> luoghi in <b>${esc(S.chapter.label)}</b>` }), h('button', { onclick: () => { setChapter(null); } }, 'Mostra tutti')));
   root.append(h('div', { id: 'plist' }));
   renderList();
@@ -1642,6 +1705,7 @@ function renderDetail(root, p) {
   if (p.ll) facts.append(h('dt', { text: 'Coordinate' }), h('dd', { text: `${Math.abs(p.ll[1]).toFixed(3)}° ${p.ll[1] >= 0 ? 'N' : 'S'}, ${Math.abs(p.ll[0]).toFixed(3)}° ${p.ll[0] >= 0 ? 'E' : 'O'}` }));
   const nb = new Set(p.v.map(vBook)).size;
   facts.append(h('dt', { text: 'Nella Bibbia' }), h('dd', { text: `${p.vc} ${p.vc === 1 ? 'versetto' : 'versetti'} in ${nb} ${nb === 1 ? 'libro' : 'libri'}` }));
+  if (PER && p.pm) facts.append(h('dt', { text: 'Epoche' }), h('dd', { text: PER.periods.filter((_, i) => p.pm >> i & 1).map(x => x.n).join(' · ') }));
   if (p.lt === 'c' && p.rad) facts.append(h('dt', { text: 'Area' }), h('dd', { text: `ubicazione approssimata, entro circa ${p.rad >= 1000 ? Math.round(p.rad / 1000) + ' km' : p.rad + ' m'}` }));
   if (p.lt === 's') facts.append(h('dt', { text: 'Posizione' }), h('dd', { text: 'all\'interno di un insediamento, punto esatto ignoto' }));
   root.append(facts);
@@ -1693,8 +1757,11 @@ function highlight(t, p) {
 function renderJourneys() {
   const root = elJ; root.replaceChildren();
   if (S.journey) { renderJourneyDetail(root); return; }
-  root.append(h('p', { class: 'note', style: 'margin:2px 2px 12px', text: 'Scegli un viaggio per vederlo sulla mappa e ripercorrerlo tappa per tappa.' }));
-  JR.forEach(j => root.append(h('button', { class: 'jcard', onclick: () => openJourney(j) },
+  const jl = S.era ? JR.filter(j => j.pm & eraBit()) : JR;
+  if (S.era) root.append(h('div', { class: 'banner' }, h('span', { html: `<b>${jl.length}</b> ${jl.length === 1 ? 'itinerario' : 'itinerari'} in <b>${esc(eraName(S.era))}</b>` }), h('button', { onclick: () => setEra(0) }, 'Mostra tutti')));
+  else root.append(h('p', { class: 'note', style: 'margin:2px 2px 12px', text: 'Scegli un viaggio per vederlo sulla mappa e ripercorrerlo tappa per tappa.' }));
+  if (!jl.length) root.append(h('div', { class: 'empty', text: 'Nessun itinerario in questa epoca.' }));
+  jl.forEach(j => root.append(h('button', { class: 'jcard', onclick: () => openJourney(j) },
     h('span', { class: 'sw', style: `background:${j.c}` }),
     h('span', {}, h('div', { class: 't', text: j.t }), h('div', { class: 's', text: j.s })),
     h('span', { class: 'r', text: j.ref }))));
@@ -1978,6 +2045,7 @@ async function boot() {
   P.forEach(p => { if (p.t === 'river' || p.t === 'wadi') riverNames.add(norm(p.e.replace(/\s+\d+$/, ''))); });
   riverNames.add('jordan'); riverNames.add('nile'); riverNames.add('euphrates'); riverNames.add('tigris');
   bindLayers();
+  if (PER) $('#eraflag').append(h('span', { id: 'eraft' }), h('button', { 'aria-label': 'Mostra tutte le epoche', onclick: () => setEra(0), html: '<svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M6 6l12 12M18 6L6 18"/></svg>' }));
   setSheet('hidden');
   resize();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { UI_F = UIF(); textW.clear(); dirty(); });
@@ -1990,7 +2058,7 @@ async function boot() {
   S.dirty = true; draw(); kick();
   applyHash();
   setTimeout(() => $('#boot').classList.add('off'), 60);
-  window.__map = { S, P, JR, byId, selectPlace, openJourney, flyTo, setChapter, draw: () => { S.dirty = true; draw(); }, setSheet, hits: () => hits, prefs };
+  window.__map = { S, P, JR, byId, selectPlace, openJourney, flyTo, setChapter, setEra, draw: () => { S.dirty = true; draw(); }, setSheet, hits: () => hits, prefs };
 }
 boot();
 })();

@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v2';
+const CACHE_NAME = 'bibbia-shell-v3';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
@@ -21,7 +21,8 @@ const FILES_TO_CACHE = [
   './mappa/data/places.json',
   './mappa/data/geo.json',
   './mappa/data/journeys.json',
-  './mappa/data/base.json'
+  './mappa/data/base.json',
+  './mappa/data/periods.json'
 ];
 
 /* INSTALLAZIONE */
