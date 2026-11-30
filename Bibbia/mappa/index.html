@@ -1054,15 +1054,26 @@ function drawGeometries(vb) {
     const list = [[S.sel, GEO[S.sel.id]]];
     list.sort((a, b) => (b[1].b[2] - b[1].b[0]) * (b[1].b[3] - b[1].b[1]) - (a[1].b[2] - a[1].b[0]) * (a[1].b[3] - a[1].b[1]));
     for (const [p, g] of list) {
-      const hue = hueOf(p), sel = true;
-      ctx.beginPath();
-      for (const part of g.parts) {
-        const a = part.p; ctx.moveTo(toX(a[0]), toY(a[1]));
-        for (let i = 2; i < a.length; i += 2) ctx.lineTo(toX(a[i]), toY(a[i + 1]));
-        ctx.closePath();
+      const hue = hueOf(p), sel = true, n = g.parts.length;
+      const trace = part => { const a = part.p; ctx.moveTo(toX(a[0]), toY(a[1])); for (let i = 2; i < a.length; i += 2) ctx.lineTo(toX(a[i]), toY(a[i + 1])); ctx.closePath(); };
+      if (n > 1) {
+        // OpenBible "isobands": contorni annidati di confidenza. Il primo e' il piu' ampio e meno sicuro, l'ultimo
+        // il piu' stretto e sicuro. Vanno sovrapposti in trasparenza (piu' scuro = piu' probabile), non riempiti
+        // con la regola pari/dispari, che produrrebbe fasce alternate.
+        ctx.fillStyle = alpha(hue, 1 - Math.pow(1 - (pal.dark ? .5 : .46), 1 / n));
+        for (const part of g.parts) { ctx.beginPath(); trace(part); ctx.fill(); }
+        g.parts.forEach((part, k) => {
+          const outer = k === 0, inner = k === n - 1;
+          ctx.beginPath(); trace(part);
+          ctx.strokeStyle = alpha(hue, outer ? .8 : inner ? .7 : .22);
+          ctx.lineWidth = outer ? 1.8 : inner ? 1.4 : .7; ctx.setLineDash(outer ? [7, 5] : []); ctx.stroke();
+        });
+        ctx.setLineDash([]);
+      } else {
+        ctx.beginPath(); for (const part of g.parts) trace(part);
+        ctx.fillStyle = alpha(hue, sel ? .26 : pal.dark ? .13 : .105); ctx.fill('evenodd');
+        ctx.strokeStyle = alpha(hue, sel ? .95 : .55); ctx.lineWidth = sel ? 2.2 : 1.1; ctx.setLineDash(sel ? [] : [7, 5]); ctx.stroke(); ctx.setLineDash([]);
       }
-      ctx.fillStyle = alpha(hue, sel ? .26 : pal.dark ? .13 : .105); ctx.fill('evenodd');
-      ctx.strokeStyle = alpha(hue, sel ? .95 : .55); ctx.lineWidth = sel ? 2.2 : 1.1; ctx.setLineDash(sel ? [] : [7, 5]); ctx.stroke(); ctx.setLineDash([]);
     }
   }
   // fiumi
@@ -1823,6 +1834,7 @@ function renderDetail(root, p) {
   const nb = new Set(p.v.map(vBook)).size;
   facts.append(h('dt', { text: 'Nella Bibbia' }), h('dd', { text: `${p.vc} ${p.vc === 1 ? 'versetto' : 'versetti'} in ${nb} ${nb === 1 ? 'libro' : 'libri'}` }));
   if (PER && p.pm) facts.append(h('dt', { text: 'Epoche' }), h('dd', { text: PER.periods.filter((_, i) => p.pm >> i & 1).map(x => x.n).join(' · ') }));
+  if (GEO[p.id] && GEO[p.id].t === 'P' && GEO[p.id].parts.length > 1) facts.append(h('dt', { text: 'Area' }), h('dd', { text: 'Contorni sovrapposti: più sono scuri, più è probabile che quella zona appartenga alla regione. I confini esatti non sono noti.' }));
   if (p.lt === 'c' && p.rad) facts.append(h('dt', { text: 'Area' }), h('dd', { text: `ubicazione approssimata, entro circa ${p.rad >= 1000 ? Math.round(p.rad / 1000) + ' km' : p.rad + ' m'}` }));
   if (p.lt === 's') facts.append(h('dt', { text: 'Posizione' }), h('dd', { text: 'all\'interno di un insediamento, punto esatto ignoto' }));
   root.append(facts);
