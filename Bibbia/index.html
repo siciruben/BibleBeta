@@ -1090,8 +1090,8 @@ select.nbvsel:focus-visible{border-color:var(--accent);box-shadow:0 0 0 3px var(
   .pop{top:calc(env(safe-area-inset-top) + 56px + var(--topx,0px))}
 }
 /* ===== v18: penna sopra la Bibbia (tablet e PC) + modalita' margini ===== */
-#inkbtn{display:none}
-@media (min-width:761px){#inkbtn{display:grid}}
+#inkbtn{display:grid}
+@media (max-width:760px){#inkbtn{display:grid}}
 body.home-on #inkbtn{display:none!important}
 #inkw{position:sticky;top:0;height:0;z-index:20;pointer-events:none}
 #inkc{position:absolute;top:0;left:0;pointer-events:none;touch-action:none}
@@ -3701,7 +3701,7 @@ async function pdf(){if(!cur)return;await flush();
 })();
 </script>
 <script>
-/* ===== v18: scrittura a penna sopra il testo biblico (Apple Pencil, penne touch, mouse) ===== */
+/* ===== v19: penna persistente, coordinate ancorate al contenuto e autosalvataggio ===== */
 (function(){
 "use strict";
 const rd=document.getElementById('reader'),bar=document.getElementById('bar');
@@ -3723,20 +3723,24 @@ const inkColor=c=>c==='ink'?(getComputedStyle(document.documentElement).getPrope
 function draw(){
   cx.setTransform(D,0,0,D,0,0);cx.clearRect(0,0,W,H);
   const st=rd.scrollTop,ox=W/2,top=st-40,bot=st+H+40;cx.lineCap='round';cx.lineJoin='round';
-  for(const s of strokes){if(s.b[1]<top||s.b[0]>bot)continue;stroke(s,ox,st);}
-  if(cur)stroke(cur,ox,st);
+  for(const s of strokes){if(s.b[1]<top||s.b[0]>bot)continue;stroke(s,ox,st,W/(s.vw||W));}
+  if(cur)stroke(cur,ox,st,W/(cur.vw||W));
 }
-function stroke(s,ox,st){
+function stroke(s,ox,st,sx=1){
   const p=s.p,n=p.length/3;cx.strokeStyle=inkColor(s.c);
-  if(s.t==='h'){cx.globalAlpha=.32;cx.lineWidth=s.w*5;cx.beginPath();cx.moveTo(p[0]+ox,p[1]-st);
-    for(let i=1;i<n;i++)cx.lineTo(p[i*3]+ox,p[i*3+1]-st);if(n===1)cx.lineTo(p[0]+ox+.1,p[1]-st);cx.stroke();cx.globalAlpha=1;return;}
+  if(s.t==='h'){cx.globalAlpha=.32;cx.lineWidth=s.w*5;cx.beginPath();cx.moveTo(p[0]*sx+ox,p[1]-st);
+    for(let i=1;i<n;i++)cx.lineTo(p[i*3]*sx+ox,p[i*3+1]-st);if(n===1)cx.lineTo(p[0]+ox+.1,p[1]-st);cx.stroke();cx.globalAlpha=1;return;}
   for(let i=0;i<Math.max(n-1,1);i++){
     const a=i*3,b=Math.min(i+1,n-1)*3;cx.lineWidth=s.w*(.45+(p[a+2]+p[b+2])*.55);
-    cx.beginPath();cx.moveTo(p[a]+ox,p[a+1]-st);cx.lineTo(p[b]+ox+(n===1?.1:0),p[b+1]-st);cx.stroke();}
+    cx.beginPath();cx.moveTo(p[a]*sx+ox,p[a+1]-st);cx.lineTo(p[b]*sx+ox+(n===1?.1:0),p[b+1]-st);cx.stroke();}
 }
 const sched=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});};
 rd.addEventListener('scroll',sched,{passive:true});
-/* salvataggio: IndexedDB, una voce per versione+libro+capitolo */
+/* salvataggio: IndexedDB, una voce per versione+libro+capitolo.
+   Ogni tratto conserva le coordinate nel piano di contenuto (Y di documento,
+   X relativo alla larghezza del lettore). La larghezza di riferimento vw viene
+   salvata con il tratto e usata per ridimensionarlo senza farlo scivolare
+   quando cambia la larghezza della finestra. */
 const dbp=new Promise(r=>{try{const q=indexedDB.open('bibbia-ink',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);}catch(e){r(null);}});
 async function dbget(k){const d=await dbp;if(!d)return null;return new Promise(r=>{try{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null);}catch(e){r(null);}});}
 async function dbput(k,v){const d=await dbp;if(!d||!k)return;try{const o=d.transaction('k','readwrite').objectStore('k');v.length?o.put(v,k):o.delete(k);}catch(e){}}
@@ -3761,7 +3765,7 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'&&!P.finger){drag={y:e.clientY,id:e.pointerId};cv.setPointerCapture(e.pointerId);return;}
   e.preventDefault();cv.setPointerCapture(e.pointerId);const[x,y]=pos(e),pr=e.pointerType==='pen'?(e.pressure||.5):.5;
   if(P.tool==='er'){ers=true;ersBase=strokes.slice();erase(x,y);return;}
-  cur={t:P.tool==='hl'?'h':'p',c:P.color,w:P.size,p:[x,y,pr],b:[y,y]};sched();
+  cur={t:P.tool==='hl'?'h':'p',c:P.color,w:P.size,vw:W,p:[x,y,pr],b:[y,y]};sched();
 });
 cv.addEventListener('pointermove',e=>{
   if(drag&&e.pointerId===drag.id){rd.scrollTo({top:rd.scrollTop-(e.clientY-drag.y),behavior:'instant'});drag.y=e.clientY;return;}
@@ -3774,16 +3778,16 @@ cv.addEventListener('pointermove',e=>{
 const up=e=>{
   if(drag&&e.pointerId===drag.id){drag=null;return;}
   if(ers){ers=false;if(ersBase&&ersBase.length!==strokes.length){hist.push(ersBase);redoS=[];queue();updBtns();}ersBase=null;return;}
-  if(cur){bb(cur);hist.push(strokes.slice());if(hist.length>60)hist.shift();redoS=[];strokes=strokes.concat([cur]);cur=null;sched();queue();updBtns();}
+  if(cur){bb(cur);hist.push(strokes.slice());if(hist.length>60)hist.shift();redoS=[];strokes=strokes.concat([cur]);cur=null;sched();flush();updBtns();}
 };
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
 cv.addEventListener('contextmenu',e=>{if(on)e.preventDefault();});
 /* barra degli strumenti */
 const tb=document.createElement('div');tb.id='inktb';tb.setAttribute('role','toolbar');tb.setAttribute('aria-label','Strumenti penna');
 const btn=(id,title,path,fn)=>{const b=document.createElement('button');b.type='button';b.id=id;b.title=title;b.setAttribute('aria-label',title);b.innerHTML=ic(path);b.onclick=fn;return b;};
 const sep=()=>{const s=document.createElement('span');s.className='sep';return s;};
 const bPen=btn('ink-pen','Penna','<path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>',()=>setTool('pen'));
-const bHl=btn('ink-hl','Evidenziatore','<path d="M9 15l-1 4 4-1 8-8-3-3z"/><path d="M4 21h6"/>',()=>setTool('hl'));
+const bHl=btn('ink-hl','Evidenziatore permanente','<path d="M9 15l-1 4 4-1 8-8-3-3z"/><path d="M4 21h6"/>',()=>setTool('hl'));
 const bEr=btn('ink-er','Gomma','<path d="M20 20H9L4 15a1.5 1.5 0 0 1 0-2l8-8a1.5 1.5 0 0 1 2 0l5 5a1.5 1.5 0 0 1 0 2l-7 8"/>',()=>setTool('er'));
 const bUn=btn('ink-un','Annulla','<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',undo);
 const bRe=btn('ink-re','Ripeti','<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',redo);
