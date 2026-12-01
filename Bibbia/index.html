@@ -1080,6 +1080,39 @@ select.nbvsel:focus-visible{border-color:var(--accent);box-shadow:0 0 0 3px var(
   .hm-st{padding:13px 4px 12px}
   .hm-badges{gap:5px 11px}
 }
+/* ===== v18: cursore "Abbassa la barra" attivo anche su tablet e PC ===== */
+@media (min-width:761px){
+  #bar{padding-top:calc(env(safe-area-inset-top) + 8px + var(--topx,0px))!important}
+  .hwrap{padding-top:calc(env(safe-area-inset-top) + 26px + var(--topx,0px))!important}
+  .sbar{padding-top:calc(env(safe-area-inset-top) + 10px + var(--topx,0px))!important}
+  .about{padding-top:calc(env(safe-area-inset-top) + 22px + var(--topx,0px))!important}
+  .nbtop{padding-top:calc(env(safe-area-inset-top) + 8px + var(--topx,0px))}
+  .pop{top:calc(env(safe-area-inset-top) + 56px + var(--topx,0px))}
+}
+/* ===== v18: penna sopra la Bibbia (tablet e PC) + modalita' margini ===== */
+#inkbtn{display:none}
+@media (min-width:761px){#inkbtn{display:grid}}
+#inkw{position:sticky;top:0;height:0;z-index:20;pointer-events:none}
+#inkc{position:absolute;top:0;left:0;pointer-events:none;touch-action:none}
+body.ink-on #inkc{pointer-events:auto;cursor:crosshair}
+body.ink-hide #inkc{display:none}
+#inkbtn.on{background:var(--accent-soft);color:var(--accent)}
+/* modalita' margini: niente elenco libri ne' pannello Studio, il testo resta al centro e i lati sono liberi */
+body.ink-focus #nav,body.ink-focus #insp,body.ink-focus #scrim,body.ink-focus #navtoggle{display:none!important}
+body.ink-focus #body{grid-template-columns:minmax(0,1fr)!important}
+body.ink-focus #chapter{max-width:min(var(--mw,44rem),58%);padding-left:0;padding-right:0}
+body.ink-focus .pager{max-width:min(var(--mw,44rem),58%);margin-left:auto;margin-right:auto;padding-left:0;padding-right:0}
+#inktb{position:fixed;z-index:85;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;align-items:center;gap:4px;max-width:calc(100vw - 16px);overflow-x:auto;padding:6px 8px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);font-family:var(--ui)}
+body.ink-on #inktb{display:flex}
+#inktb button{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--ink2)}
+#inktb button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#inktb button:hover:not(:disabled){background:var(--gfill)}
+#inktb button.on{background:var(--accent-soft);color:var(--accent)}
+#inktb button:disabled{opacity:.35}
+#inktb .sw{width:24px;height:24px;margin:0 3px;border-radius:50%;border:2px solid var(--line);padding:0}
+#inktb .sw.on{outline:2px solid var(--accent);outline-offset:2px}
+#inktb .sep{flex:none;width:1px;height:24px;background:var(--line);margin:0 4px}
+#inktb input[type=range]{width:70px;flex:none}
 </style>
 </head>
 <body>
@@ -3255,7 +3288,7 @@ const ov=h('div',{id:'nbov',role:'dialog','aria-label':'Blocco note'},
 ov.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){if(menu.classList.contains('on')){closeMenu();bSet.focus();}else close();}});
 document.body.append(ov);
 const btn=h('button',{class:'ibtn',id:'notesbtn',type:'button','aria-label':'Blocco note (beta)',title:'Blocco note (beta)',on:{click:open}});
-btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M9.5 8h5M9.5 12h5"/></svg><i>beta</i>';
+btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21H12"/><path d="M13 3l5 5v1.500"/><path d="M13 3v4a1 1 0 0 0 1 1h4"/><path d="M8.500 12h4M8.500 16h2"/><path d="M20.200 12.800l-5.600 5.600-.9 2.800 2.800-.9 5.600-5.600a1.400 1.400 0 0 0-1.900-1.900z"/></svg><i>beta</i>';
 const sb=id('setbtn');sb.parentNode.insertBefore(btn,sb);
 
 function status(t){st.textContent=t||'';}
@@ -3664,6 +3697,129 @@ async function pdf(){if(!cur)return;await flush();
   status('Nella finestra di stampa scegli «Salva come PDF»');
   setTimeout(async()=>{const w=f.contentWindow;try{await Promise.race([w.document.fonts.ready,new Promise(r=>setTimeout(r,2500))]);}catch(e){}
     const old=document.title;document.title=cur.title;try{w.focus();w.print();}catch(e){status('Impossibile creare il PDF');}document.title=old;setTimeout(()=>f.remove(),2000);},400);}
+})();
+</script>
+<script>
+/* ===== v18: scrittura a penna sopra il testo biblico (Apple Pencil, penne touch, mouse) ===== */
+(function(){
+"use strict";
+const rd=document.getElementById('reader'),bar=document.getElementById('bar');
+if(!rd||!bar)return;
+const NS='http://www.w3.org/2000/svg';
+const ic=p=>'<svg viewBox="0 0 24 24">'+p+'</svg>';
+const COLORS=['ink','#d93025','#1a73e8','#188038','#e8a200'];
+const P={tool:'pen',color:'ink',size:3,finger:false};
+try{Object.assign(P,JSON.parse(localStorage.getItem('ink:prefs')||'{}'))}catch(e){}
+const savePrefs=()=>{try{localStorage.setItem('ink:prefs',JSON.stringify(P))}catch(e){}};
+let strokes=[],hist=[],redoS=[],key=null,on=false,focus=false,cur=null,raf=0,tmr=0;
+/* canvas */
+const wrap=document.createElement('div');wrap.id='inkw';
+const cv=document.createElement('canvas');cv.id='inkc';wrap.append(cv);rd.prepend(wrap);
+const cx=cv.getContext('2d');let W=0,H=0,D=1;
+function fit(){D=window.devicePixelRatio||1;W=rd.clientWidth;H=rd.clientHeight;cv.width=Math.round(W*D);cv.height=Math.round(H*D);cv.style.width=W+'px';cv.style.height=H+'px';draw();}
+new ResizeObserver(fit).observe(rd);
+const inkColor=c=>c==='ink'?(getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#1f1e1d'):c;
+function draw(){
+  cx.setTransform(D,0,0,D,0,0);cx.clearRect(0,0,W,H);
+  const st=rd.scrollTop,ox=W/2,top=st-40,bot=st+H+40;cx.lineCap='round';cx.lineJoin='round';
+  for(const s of strokes){if(s.b[1]<top||s.b[0]>bot)continue;stroke(s,ox,st);}
+  if(cur)stroke(cur,ox,st);
+}
+function stroke(s,ox,st){
+  const p=s.p,n=p.length/3;cx.strokeStyle=inkColor(s.c);
+  if(s.t==='h'){cx.globalAlpha=.32;cx.lineWidth=s.w*5;cx.beginPath();cx.moveTo(p[0]+ox,p[1]-st);
+    for(let i=1;i<n;i++)cx.lineTo(p[i*3]+ox,p[i*3+1]-st);if(n===1)cx.lineTo(p[0]+ox+.1,p[1]-st);cx.stroke();cx.globalAlpha=1;return;}
+  for(let i=0;i<Math.max(n-1,1);i++){
+    const a=i*3,b=Math.min(i+1,n-1)*3;cx.lineWidth=s.w*(.45+(p[a+2]+p[b+2])*.55);
+    cx.beginPath();cx.moveTo(p[a]+ox,p[a+1]-st);cx.lineTo(p[b]+ox+(n===1?.1:0),p[b+1]-st);cx.stroke();}
+}
+const sched=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});};
+rd.addEventListener('scroll',sched,{passive:true});
+/* salvataggio: IndexedDB, una voce per versione+libro+capitolo */
+const dbp=new Promise(r=>{try{const q=indexedDB.open('bibbia-ink',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);}catch(e){r(null);}});
+async function dbget(k){const d=await dbp;if(!d)return null;return new Promise(r=>{try{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null);}catch(e){r(null);}});}
+async function dbput(k,v){const d=await dbp;if(!d||!k)return;try{const o=d.transaction('k','readwrite').objectStore('k');v.length?o.put(v,k):o.delete(k);}catch(e){}}
+function flush(){clearTimeout(tmr);tmr=0;if(key)dbput(key,strokes);}
+const queue=()=>{clearTimeout(tmr);tmr=setTimeout(flush,500);};
+const curKey=()=>{try{return curVi()+':'+B[S.bi].id+':'+S.c;}catch(e){return null;}};
+async function load(){
+  const k=curKey();if(!k||k===key)return;flush();key=k;strokes=[];hist=[];redoS=[];draw();
+  const v=await dbget(k);if(key!==k)return;strokes=Array.isArray(v)?v:[];fit();updBtns();
+}
+new MutationObserver(()=>setTimeout(load,0)).observe(document.getElementById('chapter'),{childList:true});
+addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();});
+/* disegno */
+const bb=s=>{let a=1e9,b=-1e9;for(let i=1;i<s.p.length;i+=3){if(s.p[i]<a)a=s.p[i];if(s.p[i]>b)b=s.p[i];}const m=s.w*3+4;s.b=[a-m,b+m];};
+function pos(e){const r=rd.getBoundingClientRect();return[e.clientX-r.left-W/2,e.clientY-r.top+rd.scrollTop];}
+function erase(x,y){const r=16,keep=strokes.filter(s=>{if(y<s.b[0]-r||y>s.b[1]+r)return true;
+  for(let i=0;i<s.p.length;i+=3)if(Math.hypot(s.p[i]-x,s.p[i+1]-y)<r+s.w)return false;return true;});
+  if(keep.length!==strokes.length){strokes=keep;sched();return true;}return false;}
+let drag=null,ers=false,ersBase=null;
+cv.addEventListener('pointerdown',e=>{
+  if(!on)return;
+  if(e.pointerType==='touch'&&!P.finger){drag={y:e.clientY,id:e.pointerId};cv.setPointerCapture(e.pointerId);return;}
+  e.preventDefault();cv.setPointerCapture(e.pointerId);const[x,y]=pos(e),pr=e.pointerType==='pen'?(e.pressure||.5):.5;
+  if(P.tool==='er'){ers=true;ersBase=strokes.slice();erase(x,y);return;}
+  cur={t:P.tool==='hl'?'h':'p',c:P.color,w:P.size,p:[x,y,pr],b:[y,y]};sched();
+});
+cv.addEventListener('pointermove',e=>{
+  if(drag&&e.pointerId===drag.id){rd.scrollTo({top:rd.scrollTop-(e.clientY-drag.y),behavior:'instant'});drag.y=e.clientY;return;}
+  if(ers){const[x,y]=pos(e);erase(x,y);return;}
+  if(!cur)return;
+  const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  for(const q of(ev.length?ev:[e])){const[x,y]=pos(q);cur.p.push(x,y,q.pointerType==='pen'?(q.pressure||.5):.5);}
+  bb(cur);sched();
+});
+const up=e=>{
+  if(drag&&e.pointerId===drag.id){drag=null;return;}
+  if(ers){ers=false;if(ersBase&&ersBase.length!==strokes.length){hist.push(ersBase);redoS=[];queue();updBtns();}ersBase=null;return;}
+  if(cur){bb(cur);hist.push(strokes.slice());if(hist.length>60)hist.shift();redoS=[];strokes=strokes.concat([cur]);cur=null;sched();queue();updBtns();}
+};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('contextmenu',e=>{if(on)e.preventDefault();});
+/* barra degli strumenti */
+const tb=document.createElement('div');tb.id='inktb';tb.setAttribute('role','toolbar');tb.setAttribute('aria-label','Strumenti penna');
+const btn=(id,title,path,fn)=>{const b=document.createElement('button');b.type='button';b.id=id;b.title=title;b.setAttribute('aria-label',title);b.innerHTML=ic(path);b.onclick=fn;return b;};
+const sep=()=>{const s=document.createElement('span');s.className='sep';return s;};
+const bPen=btn('ink-pen','Penna','<path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>',()=>setTool('pen'));
+const bHl=btn('ink-hl','Evidenziatore','<path d="M9 15l-1 4 4-1 8-8-3-3z"/><path d="M4 21h6"/>',()=>setTool('hl'));
+const bEr=btn('ink-er','Gomma','<path d="M20 20H9L4 15a1.5 1.5 0 0 1 0-2l8-8a1.5 1.5 0 0 1 2 0l5 5a1.5 1.5 0 0 1 0 2l-7 8"/>',()=>setTool('er'));
+const bUn=btn('ink-un','Annulla','<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',undo);
+const bRe=btn('ink-re','Ripeti','<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',redo);
+const bCl=btn('ink-cl','Cancella tutto il capitolo','<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',clearAll);
+const bFi=btn('ink-fi','Il dito scrive (invece di scorrere)','<path d="M9 11V5a1.5 1.5 0 0 1 3 0v5l5 1a2 2 0 0 1 1.7 2.3L18 18a3 3 0 0 1-3 3H11a3 3 0 0 1-2.4-1.2L5 15.500a1.500 1.500 0 0 1 2.300-1.900L9 15z"/>',()=>{P.finger=!P.finger;savePrefs();updBtns();});
+const bPn=btn('ink-pn','Mostra o nascondi elenco libri e Studio','<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16M15 4v16"/>',()=>setFocus(!focus));
+const bEy=btn('ink-ey','Mostra o nascondi il tratto','<path d="M2 12s3.5-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',()=>{document.body.classList.toggle('ink-hide');updBtns();});
+const bX=btn('ink-x','Chiudi penna','<path d="M6 6l12 12M18 6L6 18"/>',()=>setOn(false));
+const sz=document.createElement('input');sz.type='range';sz.min=1;sz.max=10;sz.step=1;sz.title='Spessore';sz.setAttribute('aria-label','Spessore');
+sz.oninput=()=>{P.size=+sz.value;savePrefs();};
+const sws=COLORS.map(c=>{const b=document.createElement('button');b.type='button';b.className='sw';b.title='Colore';b.setAttribute('aria-label','Colore '+c);
+  b.style.background=c==='ink'?'var(--ink)':c;b.onclick=()=>{P.color=c;if(P.tool==='er')P.tool='pen';savePrefs();updBtns();};return b;});
+tb.append(bPen,bHl,bEr,sep(),...sws,sz,sep(),bUn,bRe,bCl,sep(),bFi,bPn,bEy,bX);document.body.append(tb);
+function updBtns(){
+  bPen.classList.toggle('on',P.tool==='pen');bHl.classList.toggle('on',P.tool==='hl');bEr.classList.toggle('on',P.tool==='er');
+  sws.forEach((b,i)=>b.classList.toggle('on',COLORS[i]===P.color));sz.value=P.size;
+  bUn.disabled=!hist.length;bRe.disabled=!redoS.length;bCl.disabled=!strokes.length;
+  bFi.classList.toggle('on',P.finger);bPn.classList.toggle('on',focus);bEy.classList.toggle('on',document.body.classList.contains('ink-hide'));
+}
+function setTool(t){P.tool=t;savePrefs();updBtns();}
+function undo(){if(!hist.length)return;redoS.push(strokes);strokes=hist.pop();sched();queue();updBtns();}
+function redo(){if(!redoS.length)return;hist.push(strokes);strokes=redoS.pop();sched();queue();updBtns();}
+function clearAll(){if(!strokes.length||!confirm('Cancellare tutta la scrittura a penna di questo capitolo?'))return;hist.push(strokes);redoS=[];strokes=[];sched();queue();updBtns();}
+function setFocus(f){focus=f;document.body.classList.toggle('ink-focus',f);updBtns();setTimeout(fit,320);}
+function setOn(o){on=o;document.body.classList.toggle('ink-on',o);ib.classList.toggle('on',o);ib.setAttribute('aria-pressed',String(o));
+  if(o){document.body.classList.remove('ink-hide');setFocus(true);load();}else{setFocus(false);cur=null;ers=false;flush();}updBtns();}
+document.addEventListener('keydown',e=>{
+  if(!on)return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t!==sz)return;
+  if(e.key==='Escape'){setOn(false);}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}
+});
+/* pulsante nella barra in alto (tablet e PC) */
+const ib=document.createElement('button');ib.className='ibtn';ib.id='inkbtn';ib.type='button';ib.title='Scrivi a penna sulla Bibbia';ib.setAttribute('aria-label','Scrivi a penna sulla Bibbia');ib.setAttribute('aria-pressed','false');
+ib.innerHTML=ic('<path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>');ib.onclick=()=>setOn(!on);
+const nb=document.getElementById('notesbtn')||document.getElementById('setbtn');nb.parentNode.insertBefore(ib,nb);
+updBtns();load();
 })();
 </script>
 </body>
