@@ -1092,6 +1092,7 @@ select.nbvsel:focus-visible{border-color:var(--accent);box-shadow:0 0 0 3px var(
 /* ===== v18: penna sopra la Bibbia (tablet e PC) + modalita' margini ===== */
 #inkbtn{display:none}
 @media (min-width:761px){#inkbtn{display:grid}}
+body.home-on #inkbtn{display:none!important}
 #inkw{position:sticky;top:0;height:0;z-index:20;pointer-events:none}
 #inkc{position:absolute;top:0;left:0;pointer-events:none;touch-action:none}
 body.ink-on #inkc{pointer-events:auto;cursor:crosshair}
@@ -3819,6 +3820,8 @@ document.addEventListener('keydown',e=>{
 const ib=document.createElement('button');ib.className='ibtn';ib.id='inkbtn';ib.type='button';ib.title='Scrivi a penna sulla Bibbia';ib.setAttribute('aria-label','Scrivi a penna sulla Bibbia');ib.setAttribute('aria-pressed','false');
 ib.innerHTML=ic('<path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>');ib.onclick=()=>setOn(!on);
 const nb=document.getElementById('notesbtn')||document.getElementById('setbtn');nb.parentNode.insertBefore(ib,nb);
+/* nella home la penna non c'e': se era attiva, si spegne */
+new MutationObserver(()=>{if(document.body.classList.contains('home-on')&&on)setOn(false);}).observe(document.body,{attributes:true,attributeFilter:['class']});
 updBtns();load();
 })();
 </script>
