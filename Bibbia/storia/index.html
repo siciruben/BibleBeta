@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Storia biblica</title>
 <meta name="theme-color" content="#1f1e1d">
 <script>(function(){var d=document.documentElement,t,s={};try{s=JSON.parse(localStorage.getItem('godeep:v1')||'{}').set||{};t=s.th}catch(e){}
@@ -33,6 +33,7 @@ if(t!=='light'&&t!=='dark'&&t!=='pergamena')t=t==='custom'?'light':(matchMedia('
 </style>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:pan-x pan-y}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui);-webkit-font-smoothing:antialiased}
 button,input{font-family:var(--ui)}
 body{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
@@ -67,7 +68,6 @@ main{max-width:720px;margin:0 auto;padding:4px 14px}
 .badge.d{color:var(--accent)}.badge.d::before{background:var(--accent)}
 .ev h3{margin:8px 0 0;font:650 18px/1.3 var(--ui);letter-spacing:-.01em}
 .more{display:none;margin-top:8px}
-.ev.open .more{display:block}
 .more p{margin:0 0 12px;font-size:15px;color:var(--ink2)}
 .alt{padding:11px 13px;border-radius:14px;background:var(--accent-soft);font-size:14px;margin-bottom:12px}
 .alt b{display:block;font:600 12px var(--ui);color:var(--accent);margin-bottom:2px}
@@ -101,26 +101,58 @@ footer{max-width:720px;margin:24px auto 0;padding:0 18px;font-size:12px;line-hei
 .note{margin:16px 4px 4px;padding:11px 13px;border-radius:14px;background:var(--accent-soft);font-size:13.5px;color:var(--ink2)}
 .chip.m{background:var(--card);border:1px solid var(--line)}.chip.m.on{border-color:var(--accent)}
 .ev.di h3{margin:0}
-@media(max-width:480px){.ttl{display:none}.seg button{font-size:12.5px}}
+.ev.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.ev .more{display:none!important}
+/* traduzione */
+.trb{flex:none;height:34px;padding:0 12px;border-radius:999px;border:0;display:inline-flex;align-items:center;gap:6px;background:var(--bg2);color:var(--ink2);font:600 13px/1 var(--ui);cursor:pointer}
+.trb[hidden]{display:none}
+.trb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trb[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+/* pannello: a destra su desktop, dal basso su mobile */
+#bd{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.38);opacity:0;pointer-events:none;transition:opacity .25s}
+#panel{position:fixed;z-index:40;left:0;right:0;bottom:0;height:78%;height:78dvh;display:flex;flex-direction:column;background:var(--bg);border-radius:20px 20px 0 0;border:1px solid var(--line);box-shadow:0 -8px 40px rgba(0,0,0,.28);transform:translateY(104%);transition:transform .32s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+body.p-open #panel{transform:none;visibility:visible}
+body.p-open #bd{opacity:1;pointer-events:auto}
+.ph{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px 6px 16px;position:relative;touch-action:none}
+.grab{position:absolute;left:50%;top:6px;width:38px;height:4px;margin-left:-19px;border-radius:4px;background:var(--ink3);opacity:.5}
+.phl{flex:1;font:600 12px var(--ui);color:var(--accent);letter-spacing:.02em;padding-top:8px}
+#px{flex:none;width:34px;height:34px;border:0;border-radius:999px;background:var(--bg2);color:var(--ink2);display:grid;place-items:center;cursor:pointer}
+#px svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.pb{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 18px calc(24px + env(safe-area-inset-bottom))}
+#pb h3{margin:8px 0 0;font:650 22px/1.25 var(--ui);letter-spacing:-.015em}
+#pb .role{margin-top:2px;font-size:14.5px;color:var(--ink2)}
+#pb .more{display:block;margin-top:12px}
+#pb .more p{line-height:1.6}
+.trnote{margin:0 0 12px;font-size:12px;color:var(--ink3)}
+@media(max-width:899px){body.p-open{overflow:hidden}}
+@media(min-width:900px){
+  #bd{display:none}
+  #panel{left:auto;top:0;bottom:0;right:0;width:440px;height:auto;border-radius:0;border-width:0 0 0 1px;box-shadow:var(--shadow);transform:translateX(104%);padding-top:env(safe-area-inset-top)}
+  .grab{display:none}.phl{padding-top:0}
+  body.p-open{padding-right:440px}
+}
+@media(max-width:480px){.ttl{display:none}.trl{display:none}.trb{width:34px;padding:0;justify-content:center}.seg button{font-size:12.5px}}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><a class="back" href="../index.html" aria-label="Torna alla Bibbia"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><span class="ttl">Storia</span><div class="seg" id="seg" role="group" aria-label="Sezione"><button data-v="ev" class="on" aria-pressed="true">Eventi</button><button data-v="pe" aria-pressed="false">Personaggi</button><button data-v="bk" aria-pressed="false">Libri</button><button data-v="di" aria-pressed="false">Dizionario</button></div></div>
+  <div class="top"><a class="back" href="../index.html" aria-label="Torna alla Bibbia"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><span class="ttl">Storia</span><button class="trb" id="trb" type="button" hidden aria-pressed="false" aria-label="Traduci in italiano"><svg viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.6 3.2 2.7 5.8 6 7.5M10 5c-.6 3.4-3 6.4-6.5 8M13 21l4-9 4 9M14.4 18h5.2"/></svg><span class="trl">Traduci</span></button><div class="seg" id="seg" role="group" aria-label="Sezione"><button data-v="ev" class="on" aria-pressed="true">Eventi</button><button data-v="pe" aria-pressed="false">Personaggi</button><button data-v="bk" aria-pressed="false">Libri</button><button data-v="di" aria-pressed="false">Dizionario</button></div></div>
   <div class="srch"><span class="sico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></span><input id="q" type="search" placeholder="Cerca evento, persona o anno" autocomplete="off"></div>
   <div class="chips" id="chips"></div>
 </header>
 <main id="main"></main>
+<div id="bd"></div>
+<aside id="panel" role="dialog" aria-label="Dettaglio"><div class="ph"><i class="grab"></i><span class="phl" id="phl"></span><button class="trb" id="ptr" type="button" hidden aria-pressed="false" aria-label="Traduci in italiano"><svg viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.6 3.2 2.7 5.8 6 7.5M10 5c-.6 3.4-3 6.4-6.5 8M13 21l4-9 4 9M14.4 18h5.2"/></svg><span class="trl">Traduci</span></button><button id="px" type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pb" id="pb"></div></aside>
 <footer>Date in cronologia: dove gli studiosi non concordano sono mostrate entrambe le ipotesi. Immagini da Wikipedia e Wikimedia Commons: ogni licenza è indicata nella pagina collegata.<br>Personaggi: parentele, numero di versetti e prima menzione da <a href="https://github.com/robertrouse/theographic-bible-metadata" target="_blank" rel="noopener" style="color:var(--accent)">Theographic Bible Metadata</a>, licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" style="color:var(--accent)">CC BY-SA 4.0</a>; le date di Theographic non sono usate. Nomi, riassunti, epoche e date sono scritti per questo portale.<br>Cronologia completa: eventi e collegamenti da Theographic (CC BY-SA 4.0), con le date di Ussher e F. N. Jones. Dizionario: <i>Easton’s Bible Dictionary</i> (1897, pubblico dominio) nella versione di Theographic, CC BY-SA 4.0. Libri: autori e datazioni scritti per questo portale.</footer>
 <script>
 const ERAS=[
-['ori','Le origini','Genesi 1–11','Adamo, Noè e i primi popoli: racconti che la storia non può datare.'],
+['ori','Le origini','Genesi 1–11','Adamo, Noè e i primi popoli.'],
 ['pat','Patriarchi','circa 2100–1500 a.C.','Abramo, Isacco, Giacobbe e Giuseppe: date molto discusse.'],
 ['esodo','Esodo e conquista','circa 1450–1050 a.C.','Dalla schiavitù in Egitto ai Giudici.'],
 ['reg','Il regno unito','circa 1050–931 a.C.','Saul, Davide e Salomone.'],
 ['div','I regni divisi','931–586 a.C.','Israele a nord, Giuda a sud, e la pressione dell’Assiria.'],
 ['esi','Esilio e ritorno','586–332 a.C.','Babilonia, poi la Persia e la ricostruzione.'],
-['int','Tra i due Testamenti','332–4 a.C.','Greci, Maccabei e Roma: gli anni che nessun libro del canone protestante racconta.'],
+['int','Tra i due Testamenti','332–4 a.C.','Greci, Maccabei e Roma.'],
 ['ges','Gesù e Roma','4 a.C.–33 d.C.','La Giudea sotto Erode e i governatori romani.'],
 ['chi','Chiesa apostolica','33–100 d.C.','Paolo, i viaggi e la fine del Tempio.']];
 /* c: c=certo, p=probabile, d=discusso · r: [etichetta, ancora del lettore] · w: titolo Wikipedia (inglese) per l’immagine */
@@ -132,7 +164,7 @@ const EV=[
 {e:'reg',y:-1010,d:'circa 1010 a.C.',c:'p',t:'Davide re, Gerusalemme capitale',s:'Davide conquista Gerusalemme e ne fa la capitale.',r:[['2 Samuele 5:3','2sa-5-3']],w:'David'},
 {e:'reg',y:-966,d:'circa 970–960 a.C.',c:'p',t:'Salomone costruisce il Tempio',s:'Il primo Tempio sorge a Gerusalemme.',alt:'Il calcolo di 1 Re 6:1 porta a circa 966 a.C. con l’Esodo nel 1446; con la cronologia bassa le date si spostano.',r:[['1 Re 6:1','1ki-6-1']],w:'Solomon\'s Temple'},
 {e:'div',y:-931,d:'circa 931 a.C.',c:'p',t:'Il regno si divide',s:'Alla morte di Salomone le tribù del nord si separano da Giuda.',r:[['1 Re 12:16','1ki-12-16']],w:'Kingdom of Judah'},
-{e:'div',y:-840,d:'IX secolo a.C.',c:'p',t:'La stele di Tel Dan',s:'Un’iscrizione aramaica nomina la «casa di Davide»: una delle prove esterne più importanti per la dinastia.',w:'Tel Dan Stele'},
+{e:'div',y:-840,d:'IX secolo a.C.',c:'p',t:'La stele di Tel Dan',s:'Un’iscrizione aramaica nomina la «casa di Davide».',w:'Tel Dan Stele'},
 {e:'div',y:-722,d:'722–721 a.C.',c:'c',t:'Cade Samaria',s:'L’Assiria conquista il regno del nord e deporta gran parte della popolazione.',r:[['2 Re 17:6','2ki-17-6']],w:'Assyrian captivity'},
 {e:'div',y:-701,d:'701 a.C.',c:'c',t:'Sennacherib contro Gerusalemme',s:'L’esercito assiro assedia la città sotto il re Ezechia; le fonti assire e la Bibbia raccontano l’episodio ciascuna a suo modo.',r:[['2 Re 18:13','2ki-18-13']],w:'Hezekiah'},
 {e:'div',y:-622,d:'622 a.C.',c:'p',t:'La riforma di Giosia',s:'Si ritrova il libro della Legge nel Tempio e il re avvia una riforma religiosa.',r:[['2 Re 22:3','2ki-22-3']],w:'Josiah'},
@@ -141,7 +173,7 @@ const EV=[
 {e:'esi',y:-516,d:'516 a.C.',c:'p',t:'Il Secondo Tempio',s:'Il Tempio ricostruito viene dedicato.',r:[['Esdra 6:15','ezr-6-15']],w:'Second Temple'},
 {e:'esi',y:-445,d:'445 a.C.',c:'p',t:'Neemia ricostruisce le mura',s:'Il coppiere del re persiano torna a Gerusalemme e rimette in piedi le mura.',r:[['Neemia 2:1','neh-2-1']],w:'Nehemiah'},
 {e:'int',y:-332,d:'332 a.C.',c:'c',t:'Alessandro Magno in Levante',s:'La conquista greca porta la lingua e la cultura ellenistica in tutta la regione.',w:'Alexander the Great'},
-{e:'int',y:-167,d:'167–164 a.C.',c:'c',t:'La rivolta dei Maccabei',s:'Contro la persecuzione di Antioco IV, una rivolta ebraica riporta il culto nel Tempio. Il racconto è nei libri dei Maccabei, fuori dal canone protestante.',w:'Maccabean Revolt'},
+{e:'int',y:-167,d:'167–164 a.C.',c:'c',t:'La rivolta dei Maccabei',s:'Contro la persecuzione di Antioco IV, una rivolta ebraica riporta il culto nel Tempio. Il racconto è nei libri dei Maccabei.',w:'Maccabean Revolt'},
 {e:'int',y:-63,d:'63 a.C.',c:'c',t:'Pompeo conquista Gerusalemme',s:'Da qui la Giudea entra nell’orbita di Roma.',w:'Siege of Jerusalem (63 BC)'},
 {e:'int',y:-37,d:'37–4 a.C.',c:'c',t:'Erode il Grande',s:'Re della Giudea per conto di Roma, rinnova il Tempio.',r:[['Matteo 2:1','mat-2-1']],w:'Herod the Great'},
 {e:'ges',y:-5,d:'tra il 6 e il 4 a.C.',c:'p',t:'Nasce Gesù',s:'Nasce sotto Erode il Grande: per questo la data è anteriore al nostro anno 1.',r:[['Luca 2:1','luk-2-1']],w:'Jesus'},
@@ -201,6 +233,7 @@ function draw(q){
       if(list.length)html+=eraSection(e[0],list.map(evCard).join(''));});
   }
   main.innerHTML=html||'<div class="none">Nessun risultato.</div>';
+  updTr();if(TR.on&&view==='ev'&&evMode==='all'&&EA)trTitles();
 }
 function drawChips(){
   let h='';const era=l=>ERAS.filter(e=>new Set(l.map(x=>x.e)).has(e[0])).map(e=>`<button class="chip" data-e="${e[0]}">${e[1]}</button>`).join('');
@@ -218,11 +251,23 @@ async function ensure(v){
   if(v==='ev'&&evMode==='all'&&!EA){const j=await get('data/events.json');if(j)EA=j.events;return !!EA;}
   return true;
 }
-async function openDict(c){
-  const m=c.querySelector('.more');if(m.dataset.f)return;m.dataset.f=1;m.innerHTML='<p>Caricamento…</p>';
-  try{const L=c.dataset.l;let p=DC[L];if(!p){const r=await fetch('data/dict/'+(L==='#'?'_':L)+'.json');if(!r.ok)throw 0;p=DC[L]=await r.json();}
-    m.innerHTML=p[+c.dataset.k][1];}
-  catch(e){m.dataset.f='';m.innerHTML='<p>Non riesco a caricare la voce. Controlla la connessione.</p>';}
+async function dictHtml(c){
+  const L=c.dataset.l;let p=DC[L];
+  if(!p){const r=await fetch('data/dict/'+(L==='#'?'_':L)+'.json');if(!r.ok)throw 0;p=DC[L]=await r.json();}
+  return p[+c.dataset.k][1];
+}
+async function showDict(c){
+  const m=$('#pb .more');if(!m)return;
+  let html;
+  try{m.innerHTML='<p>Caricamento…</p>';html=await dictHtml(c);}
+  catch(e){if(curCard===c)m.innerHTML='<p>Non riesco a caricare la voce. Controlla la connessione.</p>';return;}
+  if(curCard!==c)return;
+  m.innerHTML=html;
+  if(!TR.on)return;
+  m.insertAdjacentHTML('afterbegin','<div class="trnote">Traduzione in corso…</div>');
+  try{const t=await trDict(c.dataset.l+':'+c.dataset.k,html);
+    if(curCard===c&&TR.on){m.innerHTML='<div class="trnote">Traduzione automatica dall’inglese</div>'+t;}}
+  catch(e){if(curCard===c){const n=m.querySelector('.trnote');if(n)n.textContent='Traduzione non disponibile: mostro il testo originale.';}}
 }
 async function loadPeople(){
   if(PE)return true;
@@ -230,7 +275,7 @@ async function loadPeople(){
   catch(e){peState='err';return false;}
 }
 async function setView(v){
-  view=v;$('#q').value='';peState='';$('#q').placeholder=VP[v];
+  closePanel();view=v;$('#q').value='';peState='';$('#q').placeholder=VP[v];
   document.querySelectorAll('#seg button').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
   try{history.replaceState(null,'',({pe:'#personaggi',bk:'#libri',di:'#dizionario'})[v]||(evMode==='all'?'#cronologia':location.pathname+location.search));}catch(e){}
   drawChips();draw();scrollTo(0,0);
@@ -243,13 +288,38 @@ async function openPerson(id){
   let c=document.getElementById('p-'+id);
   if(!c){$('#q').value='';draw();c=document.getElementById('p-'+id);}
   if(!c)return;
-  c.classList.add('open');c.scrollIntoView({behavior:'smooth',block:'center'});
+  c.scrollIntoView({behavior:'smooth',block:'center'});
   c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');
+  openPanel(c);
+}
+/* pannello dettaglio */
+let curCard=null;
+const PL={ev:'Evento',pe:'Personaggio',bk:'Libro',di:'Dizionario'};
+function openPanel(c){
+  curCard=c;
+  document.querySelectorAll('.ev.sel').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');
+  const q=s=>c.querySelector(s);
+  $('#pb').innerHTML=(q('.meta')?q('.meta').outerHTML:'')+q('h3').outerHTML+(q('.role')?q('.role').outerHTML:'')+'<div class="more">'+q('.more').innerHTML+'</div>';
+  $('#phl').textContent=PL[view];$('#pb').scrollTop=0;
+  document.body.classList.add('p-open');
+  if(c.dataset.i!==undefined)loadImg(EV[+c.dataset.i],$('#pb .img'));
+  if(c.dataset.k!==undefined)showDict(c);
+  if(c.dataset.j!==undefined)panelTitle();
+  updTr();
+}
+function closePanel(){
+  document.body.classList.remove('p-open');curCard=null;
+  document.querySelectorAll('.ev.sel').forEach(x=>x.classList.remove('sel'));
+  $('#panel').style.transform='';
+}
+function panelTitle(){
+  if(!curCard||curCard.dataset.j===undefined)return;
+  const n=EA[+curCard.dataset.j].n,h=$('#pb h3');if(h)h.textContent=TR.on&&TR.t[n]?TR.t[n]:n;
 }
 /* immagine e credito da Wikipedia (caricati dal vivo, ricordati sul dispositivo) */
 const IC=(()=>{try{return JSON.parse(localStorage.getItem('storia:img')||'{}')}catch(e){return{}}})();
-async function loadImg(card){
-  const x=EV[+card.dataset.i],fg=card.querySelector('.img');if(!x.w||fg.dataset.done)return;fg.dataset.done=1;
+async function loadImg(x,fg){
+  if(!x||!x.w||!fg||fg.dataset.done)return;fg.dataset.done=1;
   try{
     let d=IC[x.w];
     if(!d){const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(x.w.replace(/ /g,'_')));if(!r.ok)return;const j=await r.json();
@@ -258,12 +328,83 @@ async function loadImg(card){
     fg.innerHTML=`<img alt="${d.t}" loading="lazy" src="${d.u}"><figcaption>Immagine: Wikipedia / Wikimedia Commons · <a href="${d.p}" target="_blank" rel="noopener">fonte e licenza</a></figcaption>`;fg.hidden=false;
   }catch(e){}
 }
-main.addEventListener('click',e=>{if(e.target.closest('a'))return;const r=e.target.closest('.rel');if(r){openPerson(r.dataset.id);return;}const c=e.target.closest('.ev');if(!c)return;c.classList.toggle('open');if(c.classList.contains('open')){if(c.dataset.i!==undefined)loadImg(c);if(c.dataset.k!==undefined)openDict(c);}});
+/* traduzione in italiano (Google Translate, ripiego MyMemory). Resta attiva finché non la spegni. */
+const TR={on:false,t:{},d:{}};
+try{TR.on=localStorage.getItem('storia:tr')==='1';TR.t=JSON.parse(localStorage.getItem('storia:trt')||'{}')||{};TR.d=JSON.parse(localStorage.getItem('storia:trd')||'{}')||{};}catch(e){}
+function trSave(){
+  try{localStorage.setItem('storia:trt',JSON.stringify(TR.t));}catch(e){}
+  for(let i=0;i<3;i++){try{localStorage.setItem('storia:trd',JSON.stringify(TR.d));return;}catch(e){Object.keys(TR.d).slice(0,Math.ceil(Object.keys(TR.d).length/2)).forEach(k=>delete TR.d[k]);}}
+}
+async function tf(u,o){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),10000);try{return await fetch(u,Object.assign({signal:ac.signal},o||{}));}finally{clearTimeout(t);}}
+async function tGoogle(text){
+  const base='https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=it&dt=t',enc=encodeURIComponent(text),post=enc.length>1500;
+  const r=await tf(post?base:base+'&q='+enc,post?{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'q='+enc}:null);
+  if(!r.ok)throw 0;const j=await r.json();return (j&&j[0]||[]).map(x=>x&&x[0]||'').join('');
+}
+async function tMyMem(text){
+  const parts=[];let rest=text.trim();
+  while(rest.length>450){let c=rest.lastIndexOf('. ',449);if(c<200)c=rest.lastIndexOf(' ',450);if(c<150)c=449;parts.push(rest.slice(0,c+1));rest=rest.slice(c+1).trim();}
+  if(rest)parts.push(rest);
+  return (await Promise.all(parts.map(async p=>{const r=await tf('https://api.mymemory.translated.net/get?q='+encodeURIComponent(p)+'&langpair=en|it');if(!r.ok)throw 0;const j=await r.json();if(j.responseStatus!==200)throw 0;return j.responseData.translatedText;}))).join(' ');
+}
+const tOne=async s=>{try{return (await tGoogle(s)).trim();}catch(e){return (await tMyMem(s)).trim();}};
+async function tPool(items,fn,n=4){const out=Array(items.length);let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k]);}}));return out;}
+async function trTitles(){
+  const cards=[...document.querySelectorAll('.ea')];
+  const todo=[...new Set(cards.map(c=>EA[+c.dataset.j].n).filter(n=>!TR.t[n]))];
+  if(TR.on&&todo.length){
+    const groups=[];let g=[],len=0;
+    todo.forEach(n=>{if(len+n.length>1200){groups.push(g);g=[];len=0;}g.push(n);len+=n.length+1;});if(g.length)groups.push(g);
+    await tPool(groups,async g=>{
+      let out=null;try{out=(await tOne(g.join('\n'))).split('\n').map(x=>x.trim());}catch(e){}
+      if(!out||out.length!==g.length)out=await tPool(g,async n=>{try{return await tOne(n);}catch(e){return '';}});
+      g.forEach((n,i)=>{if(out[i])TR.t[n]=out[i];});});
+    trSave();
+  }
+  cards.forEach(c=>{const n=EA[+c.dataset.j].n,h=c.querySelector('h3');if(h&&c.isConnected)h.textContent=TR.on&&TR.t[n]?TR.t[n]:n;});
+  panelTitle();
+}
+async function trDict(key,html){
+  if(TR.d[key])return TR.d[key];
+  const box=document.createElement('div');box.innerHTML=html;
+  const out=await tPool([...box.children],async p=>{
+    const links=[...p.querySelectorAll('a')].map(a=>a.outerHTML),cl=p.cloneNode(true);let i=0;
+    cl.querySelectorAll('a').forEach(a=>a.replaceWith('['+(++i)+']'));
+    const src=cl.textContent.trim();if(!src)return '';
+    const t=await tOne(src);
+    return '<p>'+esc(t).replace(/\[(\d+)\]/g,(m,n)=>links[n-1]||'')+'</p>';});
+  const h=out.join('');TR.d[key]=h;const k=Object.keys(TR.d);if(k.length>60)delete TR.d[k[0]];trSave();return h;
+}
+function updTr(){
+  const can=view==='di'||(view==='ev'&&evMode==='all');
+  [$('#trb'),$('#ptr')].forEach(b=>{b.hidden=!can;b.setAttribute('aria-pressed',TR.on);b.querySelector('.trl').textContent=TR.on?'Italiano attivo':'Traduci';});
+}
+function setTr(v){
+  TR.on=v;try{localStorage.setItem('storia:tr',v?'1':'');}catch(e){}
+  updTr();
+  if(view==='ev'&&evMode==='all')trTitles();
+  if(curCard&&curCard.dataset.k!==undefined)showDict(curCard);
+}
+$('#trb').onclick=$('#ptr').onclick=()=>setTr(!TR.on);
+/* zoom bloccato su tutta la sezione */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive:false});
+/* chiusura pannello: pulsante, sfondo, Esc, trascinamento verso il basso */
+$('#px').onclick=$('#bd').onclick=closePanel;
+addEventListener('keydown',e=>{if(e.key==='Escape')closePanel();});
+{let y0=null;const ph=$('.ph'),pn=$('#panel');
+ ph.addEventListener('touchstart',e=>{y0=e.touches[0].clientY;pn.style.transition='none';},{passive:true});
+ ph.addEventListener('touchmove',e=>{if(y0===null)return;const dy=Math.max(0,e.touches[0].clientY-y0);pn.style.transform='translateY('+dy+'px)';},{passive:true});
+ ph.addEventListener('touchend',e=>{if(y0===null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;pn.style.transition='';if(dy>90)closePanel();else pn.style.transform='';});}
+const onRel=e=>{const r=e.target.closest('.rel');if(r&&r.dataset.id){openPerson(r.dataset.id);return true;}};
+main.addEventListener('click',e=>{if(e.target.closest('a'))return;if(onRel(e))return;const c=e.target.closest('.ev');if(!c)return;
+  if(c===curCard&&document.body.classList.contains('p-open'))closePanel();else openPanel(c);});
+$('#pb').addEventListener('click',e=>{if(e.target.closest('a'))return;onRel(e);});
 $('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==view)setView(b.dataset.v);});
 $('#q').addEventListener('input',e=>draw(e.target.value));
 drawChips();
 $('#chips').addEventListener('click',async e=>{const b=e.target.closest('.chip');if(!b)return;$('#q').value='';
-  if(b.dataset.m){evMode=b.dataset.m;try{history.replaceState(null,'',evMode==='all'?'#cronologia':location.pathname+location.search);}catch(x){}drawChips();draw();scrollTo(0,0);if(!(await ensure('ev')))peState='err';if(view==='ev'){drawChips();draw();}return;}
+  if(b.dataset.m){closePanel();evMode=b.dataset.m;try{history.replaceState(null,'',evMode==='all'?'#cronologia':location.pathname+location.search);}catch(x){}drawChips();draw();scrollTo(0,0);if(!(await ensure('ev')))peState='err';if(view==='ev'){drawChips();draw();}return;}
   if(b.dataset.l){dLet=b.dataset.l;drawChips();draw();scrollTo(0,0);return;}
   draw();document.querySelectorAll('.chip[data-e]').forEach(c=>c.classList.toggle('on',c===b));const t=document.getElementById('e-'+b.dataset.e);if(t)t.scrollIntoView({behavior:'smooth'});});
 draw();
