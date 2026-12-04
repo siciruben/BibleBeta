@@ -430,45 +430,125 @@ function prop(k,a,b){ /* a = mano sx, b = mano dx; ritorna [dietro, davanti] */
   }
   return['',''];
 }
+
 function portrait(o){
-  const h=o.seed,pick=(a,n)=>a[(h>>>n)%a.length],f=o.s==='f',old=o.a==='o',young=o.a==='y';
-  const sk=o.skin,skd=shade(sk,-.18),hc=old?pick(['#e8e4dc','#cfcac0','#b4aea4'],3):o.hc,robe=o.robe,cl=o.cloth;
-  const w=(f?19:21)+(h>>>5)%4-1,jaw=(f?7:11)+(h>>>7)%6,chin=100+(h>>>9)%6-(young?3:0),eye=8+(h>>>11)%3,nose=88+(h>>>13)%6,nw=3+(h>>>15)%3,bw=(f?1.8:2.4)+(h>>>17)%3*.6,tilt=(h>>>19)%5-2,sw=(f?36:44)+(h>>>21)%8-(young?5:0);
-  const pose=POSE[o.pose]||POSE.down,[el,hl,er,hr]=pose,[back,front]=prop(o.prop,hl,hr);
-  const head=`M${200-w} 72C${200-w} 46 ${200+w} 46 ${200+w} 72C${200+w} 88 ${200+jaw} ${chin} 200 ${chin+2}C${200-jaw} ${chin} ${200-w} 88 ${200-w} 72Z`;
-  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice">`+backdrop(o.bg)+back+E(200,238,70,9,'#00000030');
-  if(o.h==='v')s+=P(`M${196-w} 70Q${200-w} 38 200 38Q${200+w} 38 ${204+w} 70L${214+w} 150Q200 134 ${186-w} 150Z`,shade(cl,-.12));
-  else if(f)s+=P(`M${196-w} 70Q${196-w} 42 200 44Q${204+w} 42 ${204+w} 70Q${216+w} 110 ${206+w} 146Q200 122 ${194-w} 146Q${184-w} 110 ${196-w} 70Z`,hc);
-  else if(o.hair)s+=P(`M${196-w} 66Q200 36 ${204+w} 66L${208+w} 118Q200 100 ${192-w} 118Z`,hc);
-  const body=`M${200-sw} 122Q${200-sw} 108 186 106H214Q${200+sw} 108 ${200+sw} 122L${200+sw-(f?10:4)} 176L${204+sw+(f?10:4)} 240H${196-sw-(f?10:4)}L${200-sw+(f?10:4)} 176Z`;
-  s+=P(body,robe)+P(`M200 106H214Q${200+sw} 108 ${200+sw} 122L${200+sw-(f?10:4)} 176L${204+sw+(f?10:4)} 240H222Q214 170 200 106Z`,'#00000024');
-  s+=L(`M${188-sw*.4} 186L${182-sw*.5} 240M208 188L212 240`,'#0000002a',2.5);
-  if(o.mantle)s+=P(`M${202-sw} 110Q190 104 192 108L${196+sw*.4} 180L${200+sw*.2} 240H${200+sw*.8}L${200+sw-4} 170L${184-sw*.1} 108Z`,o.mantle)+P(`M${200-sw} 114L${190-sw*.3} 150L${196-sw} 240H${190-sw}L${202-sw} 172Z`,shade(o.mantle,-.1));
-  if(o.armor)s+=P(`M${204-sw} 118Q200 108 ${196+sw} 118L${194+sw} 176H${206-sw}Z`,'#8f6b3a')+[132,146,160].map(y=>L(`M${208-sw} ${y}H${192+sw}`,'#c9a05a',2)).join('');
-  s+=R(202-sw,174,sw*2-4,9,o.belt,'rx="3"')+L(`M${196-sw*.3} 182q-2 16 2 28`,o.belt,5);
-  s+=P('M189 90H211L212 110Q200 122 188 110Z',sk)+P(`M189 ${chin-6}Q200 ${chin+10} 211 ${chin-6}L211 ${chin+4}Q200 ${chin+12} 189 ${chin+4}Z`,skd)+L('M186 108Q200 124 214 108',shade(robe,.3),3.5);
-  s+=C(200-w,76,4.6,sk)+C(200+w,76,4.6,sk)+P(head,sk)+P(`M200 53C${200+w} 50 ${200+w} 70 ${200+w} 72C${200+w} 88 ${200+jaw} ${chin} 200 ${chin+2}C${200+w*.9} 92 ${200+w*.8} 64 200 53Z`,skd,'opacity=".45"');
-  if(f||young)s+=E(200-eye-3,85,5,3,'#d9605044')+E(200+eye+3,85,5,3,'#d9605044');
-  [-1,1].forEach(d=>{const x=200+d*eye;s+=P(`M${x-4.6} 74Q${x} 70.4 ${x+4.6} 74Q${x} 77 ${x-4.6} 74Z`,'#fbf6ee')+C(x,73.8,2.2,o.iris)+C(x+.7,73.1,.6,'#fff')+L(`M${x-5} 73.6Q${x} 69.6 ${x+5} 73.6`,'#3a241a',f?1.9:1.3)+L(`M${x-d*5} ${67+tilt*.5}Q${x} 63.6 ${x+d*6} ${67-tilt*.5}`,old?hc:shade(o.hc,-.1),bw);});
-  s+=L(`M201 74Q${200+nw*.5} ${nose-7} ${200+nw} ${nose-1}Q200 ${nose+3} ${200-nw} ${nose}`,shade(sk,-.32),1.7);
-  const my=nose+7;
-  s+=o.smile?P(`M192 ${my-1}Q200 ${my+1} 208 ${my-1}Q200 ${my+7} 192 ${my-1}Z`,'#a8483c'):P(`M193 ${my}q4 -3 7 -1q3 -2 7 1q-7 ${f?6:4} -14 0Z`,f?'#b04a48':'#9a584a');
-  if(old)s+=L(`M188 59q12 -3 24 0M${200-eye-7} 77l3 3M${200+eye+7} 77l-3 3M193 ${nose+1}l-4 7M207 ${nose+1}l4 7`,shade(sk,-.28),1,'opacity=".7"');
-  if(o.b==='s'||o.b==='l'){const len=o.b==='l'?(134+(h>>>6)%16):chin+9,bc=hc;
-    s+=P(`M${200-w+1} 76Q${200-w+3} 92 190 ${my-4}Q200 ${my-9} 210 ${my-4}Q${197+w} 92 ${199+w} 76Q${202+w} 98 ${200+jaw+4} ${(chin+len)/2+4}Q208 ${len} 200 ${len+(h>>>8)%5}Q192 ${len} ${200-jaw-4} ${(chin+len)/2+4}Q${198-w} 98 ${200-w+1} 76Z`,bc)+P(`M193 ${my+1}Q200 ${my-2} 207 ${my+1}Q200 ${my+6} 193 ${my+1}Z`,'#8a4438')+L(`M190 ${my}Q196 ${my-6} 200 ${my-3}Q204 ${my-6} 210 ${my}`,shade(bc,-.14),3)+(o.b==='l'?L(`M192 ${chin+6}q-2 12 3 22M208 ${chin+6}q2 12 -3 22M200 ${chin+10}v20`,'#00000022',1.5):'');}
-  if(o.h!=='v'&&o.h!=='t'){
-    if(o.h==='b')s+=P(`M${200-w} 74Q${197-w} 58 ${204-w} 56Q${202-w} 66 ${203-w} 76ZM${200+w} 74Q${203+w} 58 ${196+w} 56Q${198+w} 66 ${197+w} 76Z`,hc)+E(192,55,7,3,'#ffffff44');
-    else if(f)s+=P(`M${199-w} 78Q${195-w} 46 200 48Q${205+w} 46 ${201+w} 78Q${196+w} 58 202 56Q${204-w} 60 ${199-w} 78Z`,hc);
-    else s+=P(`M${199-w} 74Q${196-w} 44 200 45Q${204+w} 44 ${201+w} 74Q${198+w} 60 ${192+w} 57Q${196+(h>>>4)%12} 66 ${204-w} 59Q${201-w} 63 ${199-w} 74Z`,hc)+(young?[...Array(6)].map((_,i)=>C(200-w+3+i*(w*2-6)/5,52+Math.abs(i-2.5)*2,5.5,hc)).join(''):'');}
-  if(o.h==='v')s+=P(`M${198-w} 76Q${194-w} 42 200 42Q${206+w} 42 ${202+w} 76Q${196+w} 54 200 54Q${204-w} 54 ${198-w} 76Z`,cl)+L(`M${200-w} 66Q200 44 ${200+w} 66`,o.band,4)+P(`M${198-w} 72Q${190-w} 104 ${188-w} 130L${200-w} 122Q${196-w} 96 ${201-w} 80ZM${202+w} 72Q${210+w} 104 ${212+w} 130L${200+w} 122Q${204+w} 96 ${199+w} 80Z`,cl);
-  if(o.h==='t')s+=P(`M${197-w} 64Q${194-w} 34 200 34Q${206+w} 34 ${203+w} 64Q200 52 ${197-w} 64Z`,cl)+L(`M${199-w} 54Q200 40 ${201+w} 54M${198-w} 60Q200 47 ${202+w} 60`,'#00000022',2.5)+C(200,47,4,o.band);
-  if(o.h==='c')s+=P(`M${200-w} 59L${198-w} 36L190 48L200 30L210 48L${202+w} 36L${200+w} 59Q200 51 ${200-w} 59Z`,'#e8bc48','stroke="#a8782a" stroke-width="1.5"')+C(200,47,3,'#b8402f')+C(191,51,2,'#2f6a9a')+C(209,51,2,'#2f6a9a');
-  if(o.helm)s+=P(`M${197-w} 70Q${195-w} 40 200 40Q${205+w} 40 ${203+w} 70L${197+w} 62H${203-w}Z`,'#a98448')+L(`M${200-w} 60H${200+w}`,'#e0b13e',3)+(o.helm>1?P('M196 41Q200 16 226 24Q212 28 206 42Z','#b8402f'):'');
-  [[-1,el,hl],[1,er,hr]].forEach(([d,e,p])=>{const x=200+d*(sw-8),c=o.armor?shade(robe,-.08):shade(o.mantle&&d<0?o.mantle:robe,.06);
-    s+=L(`M${x} 120L${e[0]} ${e[1]}`,shade(c,-.22),19)+L(`M${x} 120L${e[0]} ${e[1]}`,c,16)+L(`M${e[0]} ${e[1]}L${p[0]} ${p[1]}`,shade(c,-.22),15)+L(`M${e[0]} ${e[1]}L${p[0]} ${p[1]}`,c,12)+L(`M${p[0]+(e[0]-p[0])*.2} ${p[1]+(e[1]-p[1])*.2}L${p[0]} ${p[1]}`,sk,7.5);});
-  s+=front;
-  [hl,hr].forEach((p,i)=>{s+=E(p[0],p[1],5.6,6.6,sk,`stroke="${skd}" stroke-width="1.2"`)+E(p[0]+(i?-4.6:4.6),p[1]-2,2.2,4,sk);});
-  return s+'</svg>';}
+  /* Illustrazione narrativa cinematografica: vettoriale piatto, silhouette forti,
+     palette calda, prospettive ampie. Ogni personaggio usa il proprio scenario/oggetto. */
+  const h=o.seed, pick=(a,n)=>a[(h>>>n)%a.length];
+  const sky={
+    desert:['#ffd75c','#f68b18'],tents:['#ffc85a','#d95d22'],night:['#17233e','#6d3d45'],
+    field:['#ffd36a','#d9782b'],mount:['#f9c65a','#a94e32'],city:['#ffd06a','#c65a2d'],
+    ruins:['#ffc15a','#a9472a'],palace:['#f9b84b','#8c3429'],temple:['#ffc95c','#9e482b'],
+    sea:['#ffc95a','#e66b25'],storm:['#5c5260','#d56c32'],river:['#ffd16a','#db7c32'],
+    garden:['#ffda72','#b85b2c'],room:['#f8c46a','#a94f32'],prison:['#5c4050','#c56a37'],
+    fire:['#ffb13e','#8d2f24'],road:['#ffd46d','#d86a29']
+  }[o.bg]||['#ffd16a','#d86a29'];
+  const ink='#351c19',dark='#54251e',mid='#a64224',orange='#e96b22',gold='#ffd45c';
+  const id='s'+(h%99991);
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice">
+  <defs>
+   <linearGradient id="${id}sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
+   <linearGradient id="${id}glow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff18b"/><stop offset="1" stop-color="#ff9b24"/></linearGradient>
+   <linearGradient id="${id}shade" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7b2c20"/><stop offset="1" stop-color="#32191b"/></linearGradient>
+  </defs>
+  <rect width="400" height="240" fill="url(#${id}sky)"/>`;
+  // Sole, bagliore e nuvole a masse semplici
+  s+=`<circle cx="${pick([285,315,90,245],2)}" cy="${pick([42,55,32],4)}" r="${pick([24,31,38],6)}" fill="#ffe982" opacity=".92"/>`;
+  for(let i=0;i<4;i++){let x=i*118-24,y=pick([88,112,72],i*3+1);s+=`<path d="M${x} ${y+25}q-10 -25 15 -29q8 -30 38 -12q23 -21 42 3q25 1 19 25Z" fill="#e86b25" opacity=".32"/>`;}
+  // Paesaggi differenziati
+  if(['sea','storm','river'].includes(o.bg)){
+    s+=`<path d="M0 142Q45 125 90 143T180 142T270 143T400 137V240H0Z" fill="#d95a24"/>`;
+    for(let i=0;i<4;i++)s+=`<path d="M${i*112-20} ${157+i*17}q28 -20 56 0t56 0t56 0t56 0v${18+i*2}q-28 15 -56 0t-56 0t-56 0t-56 0Z" fill="${['#f7a12d','#bd4825','#e97824','#9f3924'][i]}" opacity=".9"/>`;
+  } else {
+    s+=`<path d="M0 155Q65 112 128 153T265 145T400 142V240H0Z" fill="#d9792a"/>
+         <path d="M0 190Q70 158 145 185T285 180T400 174V240H0Z" fill="#a94425"/>
+         <path d="M0 215Q95 185 190 210T400 198V240H0Z" fill="#7f3024"/>`;
+  }
+  if(o.bg==='city'||o.bg==='palace'||o.bg==='temple'||o.bg==='ruins'){
+    s+=`<path d="M28 156V92h42V72h35v84M278 154V84h38V64h34v90" fill="#a84a29" opacity=".75"/>
+      <path d="M22 94h60v8H22M270 86h90v8h-90" fill="#f7ad43"/>
+      <path d="M140 154V94q60 -72 120 0v60Z" fill="#7b3026" opacity=".75"/>`;
+    if(o.bg==='ruins')s+=`<path d="M48 154V112l22 10 18 -25 14 57M300 154V105l20 14 18 -34 15 69" fill="none" stroke="#7b3026" stroke-width="12"/>`;
+  }
+  if(o.bg==='garden'||o.bg==='field'||o.bg==='tents'){
+    for(let i=0;i<6;i++){let x=i*76+15;s+=`<path d="M${x} 165q-8 -35 2 -62" stroke="#693b27" stroke-width="5" fill="none"/><circle cx="${x-8}" cy="104" r="20" fill="#8c9a42"/><circle cx="${x+10}" cy="96" r="22" fill="#b0a34a"/>`;}
+    if(o.bg==='tents')s+=`<path d="M20 164l48 -62 49 62Z" fill="#7a3428"/><path d="M68 102v62" stroke="#f4bd58" stroke-width="3"/>`;
+  }
+  if(o.bg==='night'||o.bg==='prison'){
+    for(let i=0;i<14;i++){let x=(h+i*47)%390,y=18+(i*29)%95;s+=`<path d="M${x} ${y-4}l2 4 4 1-4 2-2 4-2-4-4-2 4-1Z" fill="#fff0a0"/>`;}
+  }
+  // Grande elemento narrativo, in scala variabile e con composizione specifica
+  const prop=o.prop||'', cx=pick([82,300,322,265,110],8), cy=pick([130,122,145],11);
+  if(prop==='whale'){
+    s+=`<path d="M-18 205Q12 28 150 8Q275 -10 315 76Q338 124 287 164Q245 193 174 172Q100 154 52 224Z" fill="url(#${id}shade)"/>
+      <path d="M220 72Q278 64 292 111Q302 147 269 171Q235 193 203 174Q235 139 220 72Z" fill="#a94425"/>
+      <path d="M215 79Q250 54 277 87" fill="none" stroke="#ffc85b" stroke-width="8"/>
+      ${Array.from({length:11},(_,i)=>`<path d="M${221+i*5} ${83+i*2}l8 13 5-15Z" fill="#ffe08a"/>`).join('')}
+      <ellipse cx="70" cy="145" rx="8" ry="5" fill="#090d12"/>`;
+  } else if(prop==='lion'||o.bg==='prison'&&o.prop==='lion'){
+    s+=`<circle cx="${cx}" cy="${cy}" r="49" fill="#8c3d25"/><circle cx="${cx}" cy="${cy}" r="34" fill="#e58a2c"/>
+      <path d="M${cx-26} ${cy-18}q-24 -28 -15 -40q18 5 24 22q20 -28 37 -17q3 19 -12 31" fill="#a94a25"/>
+      <ellipse cx="${cx}" cy="${cy+5}" rx="21" ry="17" fill="#f5c06a"/><circle cx="${cx-8}" cy="${cy-2}" r="3" fill="${ink}"/><circle cx="${cx+8}" cy="${cy-2}" r="3" fill="${ink}"/>`;
+  } else if(prop==='ark'){
+    s+=`<path d="M54 132Q200 185 345 132L315 190H88Z" fill="#7d3525"/><path d="M82 130V95h236v35Z" fill="#b75a2b"/><path d="M110 94l90 -48 90 48Z" fill="#743022"/><path d="M126 94v35m48 -35v35m50 -35v35m48 -35v35" stroke="#f5b64a" stroke-width="5"/>`;
+  } else if(prop==='stars'||o.bg==='night'){
+    s+=`<path d="M200 18l7 19 20 1-16 12 6 20-17-12-17 12 6-20-16-12 20-1Z" fill="#fff0a0" opacity=".9"/>`;
+  } else if(prop==='fruit'||prop==='wheat'||prop==='grapes'){
+    s+=`<path d="M${cx} 176V58" stroke="#59351f" stroke-width="8"/><path d="M${cx} 88q-42 -34 -60 -5q30 30 60 5q35 -43 65 -9q-23 32 -65 9" fill="#788b3c"/>`;
+    for(let i=0;i<7;i++)s+=`<circle cx="${cx-24+(i%3)*22}" cy="${94+Math.floor(i/3)*17}" r="8" fill="${prop==='grapes'?'#6c3a65':'#f6b52d'}"/>`;
+  } else if(['sword','spear','shieldsword','bow'].includes(prop)){
+    s+=`<path d="M${cx-20} ${cy+45}L${cx+34} ${cy-54}" stroke="#f7dfaa" stroke-width="8"/><path d="M${cx-28} ${cy+24}l25 15" stroke="#693421" stroke-width="9"/><path d="M${cx+25} ${cy-52}l20 -15" stroke="#fff0be" stroke-width="5"/>`;
+    if(prop==='shieldsword')s+=`<path d="M${cx-48} ${cy-22}q-26 20 0 58q26 -38 0 -58Z" fill="#9d4929" stroke="#f4bd58" stroke-width="4"/>`;
+  } else if(prop==='tablets'||prop==='scroll'||prop==='writing'||prop==='horn'){
+    s+=`<path d="M${cx-36} ${cy-42}q-14 0 -14 15v66q0 12 14 12h70q14 0 14 -12v-66q0 -15 -14 -15Z" fill="#e7bd77" stroke="#85432b" stroke-width="5"/>`;
+    for(let i=0;i<4;i++)s+=`<path d="M${cx-24} ${cy-15+i*17}h46" stroke="#99502e" stroke-width="3"/>`;
+  } else if(prop==='cross'){
+    s+=`<path d="M${cx} 34V194M${cx-48} 88H${cx+48}" stroke="#593522" stroke-width="13" stroke-linecap="round"/>`;
+  } else if(prop==='chains'){
+    s+=`<path d="M${cx-55} 105q-25 -25 0 -42q25 -17 40 7q12 18 -7 33q-17 13 -2 29q18 18 39 1" fill="none" stroke="#e6c58d" stroke-width="8"/><path d="M${cx+10} 90q-25 -25 0 -42q25 -17 40 7q12 18 -7 33q-17 13 -2 29" fill="none" stroke="#e6c58d" stroke-width="8"/>`;
+  } else if(prop==='fire'||prop==='altar'||o.bg==='fire'){
+    s+=`<path d="M${cx} 174q-40 -35 -4 -74q-2 32 19 32q-6 -44 25 -69q-8 51 18 64q23 35 -17 53Z" fill="#f5bd3f"/><path d="M${cx+14} 170q-20 -20 2 -43q-1 22 13 25q8 13 -5 22Z" fill="#fff0a0"/>`;
+  } else if(prop==='boat'||prop==='net'){
+    s+=`<path d="M${cx-90} 150H${cx+90}q-20 50 -75 50q-45 0 -75 -50Z" fill="#713522"/><path d="M${cx} 148V38" stroke="#59351f" stroke-width="7"/><path d="M${cx+5} 43q70 32 4 91Z" fill="#f4dfb1"/>`;
+  } else if(prop==='wheel'||prop==='chariot'){
+    s+=`<circle cx="${cx}" cy="${cy}" r="40" fill="none" stroke="#ffd36a" stroke-width="8"/><circle cx="${cx}" cy="${cy}" r="12" fill="#ffd36a"/>`;
+    for(let i=0;i<8;i++)s+=`<path d="M${cx} ${cy}l${Math.cos(i*Math.PI/4)*38} ${Math.sin(i*Math.PI/4)*38}" stroke="#ffd36a" stroke-width="4"/>`;
+  } else if(prop==='baby'||prop==='lamb'){
+    s+=`<ellipse cx="${cx}" cy="${cy+12}" rx="46" ry="23" fill="#f3dfb8"/><circle cx="${cx-18}" cy="${cy-5}" r="18" fill="#fff0d4"/><circle cx="${cx+8}" cy="${cy-8}" r="20" fill="#fff0d4"/><circle cx="${cx+30}" cy="${cy+2}" r="16" fill="#fff0d4"/>`;
+  } else if(prop==='coins'||prop==='cup'||prop==='sceptre'){
+    s+=`<path d="M${cx} 52v115" stroke="#784025" stroke-width="8"/><path d="M${cx-22} 65h44l-8 30h-28Z" fill="#ffd36a" stroke="#9d5227" stroke-width="4"/><circle cx="${cx}" cy="51" r="12" fill="#ffe58c"/>`;
+  } else if(prop==='trowel'||prop==='plane'||prop==='hoe'){
+    s+=`<path d="M${cx-28} 168L${cx+25} 68" stroke="#71432c" stroke-width="9"/><path d="M${cx+14} 70l32 -22 -8 42Z" fill="#b6a18a" stroke="#63442e" stroke-width="3"/>`;
+  } else {
+    s+=`<path d="M${cx-30} 155q10 -45 48 -54q34 -5 52 26q-24 47 -100 28Z" fill="#a94a25" opacity=".7"/>`;
+  }
+  // Figura principale in silhouette, scala/posizione variano per dare vere inquadrature differenti
+  const px=pick([198,238,156,280,112],13), scale=pick([.78,.9,1.08,1.2],17), py=pick([0,5,12],20);
+  const female=o.s==='f', robe=o.robe||'#713327', cloak=o.mantle||'#a94729';
+  s+=`<ellipse cx="${px+12}" cy="218" rx="${42*scale}" ry="9" fill="#351b1b" opacity=".35"/>
+  <g transform="translate(${px} ${py}) scale(${scale})">
+   <path d="M-18 102Q-44 115 -55 168L-72 224H67L48 168Q42 118 18 102Z" fill="url(#${id}shade)"/>
+   <path d="M-16 105Q-8 130 4 143Q22 158 43 171L60 224H14Q7 177 -18 151Q-35 132 -16 105Z" fill="${cloak}"/>
+   <path d="M-18 105Q-44 112 -54 170L-64 224H-18Q-22 174 4 142Z" fill="${robe}"/>
+   <path d="M-12 83Q-20 99 -12 112Q0 126 16 111L17 84Z" fill="#bd7950"/>
+   <path d="M-26 53Q-24 22 1 20Q27 22 27 56Q24 88 1 94Q-24 85 -26 53Z" fill="#2a1b19"/>
+   <path d="M-27 53Q-38 12 1 8Q37 14 29 62Q20 38 3 35Q-11 60 -27 53Z" fill="#261a19"/>
+   <path d="M-22 59Q-10 67 0 65" stroke="#e7ad79" stroke-width="2" fill="none"/>
+   ${o.pose==='pray'?`<path d="M-40 122L-10 153L8 151L-20 119M40 122L10 153L-8 151L20 119" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/>`:
+     ['raise','raise1'].includes(o.pose)?`<path d="M-42 121L-72 153L-62 164L-27 143M35 119L58 65L74 71" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/>`:
+     o.pose==='point'?`<path d="M-42 121L-72 153L-62 164L-27 143M35 119L70 128L105 115" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/>`:
+     o.pose==='cradle'?`<path d="M-42 121L-60 151L-40 164L-8 146M35 119L57 151L38 164L8 146" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/>`:
+     o.pose==='bow'?`<path d="M-42 121L-72 153L-62 164L-27 143M35 119L66 82L78 88" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/><path d="M80 48Q116 108 80 165" fill="none" stroke="#f4d28a" stroke-width="3"/>`:
+     o.pose==='write'?`<path d="M-42 121L-72 153L-62 164L-27 143M35 119L66 145L82 140" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/>`:
+     o.pose==='wide'?`<path d="M-42 121L-100 112L-112 98M35 119L94 111L108 96" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/>`:
+     ` <path d="M-44 120L-83 158L-74 169L-30 143M30 119L65 148L78 139L42 110" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/>`}
+   <path d="M-74 169l-11 5m163 -35l12 -7" stroke="#bd7950" stroke-width="8" stroke-linecap="round"/>
+  </g>`;
+  // Piccoli dettagli narrativi / polvere / raggi
+  s+=`<path d="M0 0L${pick([110,180,260],22)} 0L${pick([205,270,330],23)} 240H${pick([60,120,190],24)}Z" fill="#fff1a0" opacity=".12"/>`;
+  for(let i=0;i<8;i++){let x=(h+i*37)%400,y=165+(i*13)%65;s+=`<circle cx="${x}" cy="${y}" r="${1+(i%3)}" fill="#ffd66b" opacity=".75"/>`;}
+  return s+'</svg>';
+}
 /* per ogni personaggio: sfondo, posa, oggetto, extra (a=armatura, h=elmo, g=sorriso, k=capelli lunghi) */
 const SC=Object.fromEntries(`adam:garden,hold,wheat;eve:garden,raise1,fruit;cain:field,staff,hoe;abel:field,cradle,lamb,g;seth:field,pray,altar;noah:storm,raise1,ark;terah:road,staff,staff;abraham:night,raise,stars;sarah:tents,hold,bread,g;hagar:desert,pour,pour;ishmael:desert,bow,bow;lot:fire,point,;isaac:field,pray,altar;rebekah:desert,pour,pour,g;israel:night,staff,ladder;esau:field,bow,bow;laban:tents,open,sheep;leah:tents,cradle,baby;rachel:field,staff,sheep,g;judah:road,staff,crook;joseph_1710:desert,wide,coat,g;benjamin:tents,hold,cup;moses:mount,wide,tablets;aaron:temple,raise1,bud;miriam:sea,raise1,timbrel,g;pharaoh:palace,staff,sceptre;jethro:tents,hold,bread,g;joshua:city,shieldsword,shieldsword,ah;caleb:mount,wide,grapes;rahab:city,hold,cloth;ehud:palace,raise1,sword;deborah:garden,point,;gideon:night,raise1,fire,a;jephthah:road,staff,spear,ah;samson:ruins,open,chains,k;naomi:road,open,;ruth:field,wide,wheat,g;boaz:field,hold,wheat,g;hannah:temple,pray,;eli:temple,staff,staff;samuel:temple,raise1,horn;saul:mount,staff,spear,a;david:field,harp,harp,g;jonathan:field,bow,bow,a;michal:palace,open,;goliath:mount,staff,spear,ah2;abigail:road,wide,basket;abner:city,shieldsword,shieldsword,ah;joab:mount,raise1,sword,ah;mephibosheth:palace,staff,staff;bathsheba:palace,chest,;uriah:night,shieldsword,shieldsword,ah;nathan:palace,point,;absalom:road,raise1,sword,k;amnon:room,hold,cup;hushai:palace,open,;abiathar:temple,hold,scroll;zadok:temple,raise1,horn;adonijah:palace,raise1,cup;solomon:temple,raise,,;hiram:sea,staff,sceptre;rehoboam:palace,point,;jeroboam:temple,hold,censer;asa:city,pray,;jehoshaphat:mount,raise,;ahab:garden,wide,grapes;jezebel:palace,staff,sceptre;elijah:fire,raise,altar;elisha:river,raise1,;jehu:road,bow,bow,ah;uzziah:temple,hold,censer;amos:field,staff,sheep;hosea:road,open,;isaiah:temple,raise1,coal;micah:mount,point,;jonah:storm,raise,whale;ahaz:temple,hold,censer;hezekiah:temple,wide,scroll;sennacherib:city,bow,bow,a;manasseh:prison,pray,;josiah:temple,wide,scroll;jeremiah:ruins,pray,;jehoiakim:palace,carry,fire;jehoiachin:prison,hold,chains;zedekiah:ruins,hold,chains;nebuchadnezzar:city,point,;daniel:prison,pray,lion;belshazzar:palace,raise1,writing;ezekiel:night,raise,wheel;cyrus:city,wide,scroll;zerubbabel:ruins,raise1,trowel;haggai:ruins,point,trowel;zechariah_3016:night,write,write;ahasuerus:palace,staff,sceptre;esther:palace,chest,;mordecai:city,wide,scroll;haman:palace,wide,gallows;artaxerxes:palace,raise1,cup;ezra:city,wide,scroll;nehemiah:ruins,raise1,trowel;malachi:temple,write,write;herod_1504:palace,point,;jesus:road,cradle,lamb,gk;mary_1938:room,cradle,baby,g;joseph_1715:room,hold,plane;elisabeth:room,cradle,baby,g;john_1676:river,pour,pour;peter:sea,wide,net;andrew:sea,wide,net,g;james_717:sea,hold,net;john_1677:room,write,write;philip_2344:road,hold,basket;matthew:room,hold,coins;thomas:room,point,;judas:night,hold,coins;mary_1943:garden,hold,jarhold;martha:room,hold,platter;mary_1939:room,hold,bowl;lazarus:mount,open,light;nicodemus:night,carry,lamp;caiaphas:temple,point,;pilate:palace,pour,pour;herod_1505:palace,raise1,platter;paul:room,write,write;stephen:city,raise,stones;philip_2347:road,wide,scroll,g;cornelius:room,pray,angel,a;barnabas:road,hold,coins,g;mark:room,write,write;silas:prison,raise,chains;timotheus:room,wide,scroll;titus:sea,staff,staff;luke:room,write,write;lydia:river,wide,purple,g;priscilla:room,tent,tent,g;aquila:tents,tent,tent;apollos:city,open,;james_719:temple,pray,;herod_1506:palace,raise,light;agrippa:palace,chest,;felix:palace,hold,coins;portius:palace,wide,scroll`.split(';').map(x=>{const[k,v]=x.split(':');return[k,v.split(',')];}));
 const PT=Object.fromEntries('adam_78:moln,eve_1231:fann,cain_533:masn,abel_13:mysn,seth_2504:masn,noah_2210:moln,terah_2841:molv,abraham_58:molv,sarah_2473:fonv,hagar_1348:fanv,ishmael_630:masv,lot_1830:masv,isaac_616:masv,rebekah_2401:fynv,israel_682:molv,esau_1216:masn,laban_1803:mosv,leah_1813:fanv,rachel_2386:fynv,judah_1751:masv,joseph_1710:mysn,benjamin_463:mynn,moses_2108:moln,aaron_1:molt,miriam_2087:fanv,pharaoh_2331:manc,jethro_2431:molv,joshua_1727:masn,caleb_537:mosn,rahab_2388:fanv,ehud_1039:masn,deborah_997:fanv,gideon_1314:masn,jephthah_839:masn,samson_2468:myln,naomi_2147:fonv,ruth_2450:fynv,boaz_519:masv,hannah_1400:fanv,eli_1072:molt,samuel_2469:maln,saul_2478:masc,david_994:mysc,jonathan_1692:mynn,michal_2073:fynv,goliath_1327:malb,abigail_26:fanv,abner_57:masn,joab_1617:masn,mephibosheth_1999:mynn,bathsheba_416:fanv,uriah_2898:masn,nathan_2153:moln,absalom_59:mysn,amnon_232:mynn,hushai_1577:mosv,abiathar_20:most,zadok_2973:most,adonijah_97:mysn,solomon_2762:masc,hiram_1532:masc,rehoboam_2412:mysc,jeroboam_872:masc,asa_318:masc,jehoshaphat_808:masc,ahab_113:masc,jezebel_1605:fanc,elijah_1131:moln,elisha_1153:manb,jehu_817:masc,uzziah_375:masc,amos_238:masv,hosea_1555:masv,isaiah_617:molv,micah_2053:masv,jonah_1689:masv,ahaz_118:masc,hezekiah_1512:masc,sennacherib_2489:malc,manasseh_1930:masc,josiah_1730:mync,jeremiah_853:molv,jehoiakim_1085:masc,jehoiachin_791:mync,zedekiah_1950:masc,nebuchadnezzar_2167:malc,daniel_975:masv,belshazzar_437:masc,ezekiel_1237:mast,cyrus_968:masc,zerubbabel_3054:masv,haggai_1349:mosv,zechariah_3016:masv,ahasuerus_117:masc,esther_1343:fynv,mordecai_2107:mosv,haman_1360:mast,artaxerxes_314:masc,ezra_1245:molt,nehemiah_2172:masv,malachi_1899:masv,herod_1504:mosc,jesus_905:masn,mary_1938:fynv,joseph_1715:masv,elisabeth_1152:fonv,john_1676:maln,peter_2745:masn,andrew_264:masn,james_717:masn,john_1677:mynn,philip_2344:masn,matthew_1971:masv,thomas_2851:masn,judas_1760:masn,mary_1943:fann,martha_1937:fanv,mary_1939:fynv,lazarus_1812:masn,nicodemus_2204:molv,caiaphas_532:mast,pilate_2365:mann,herod_1505:masc,paul_2479:masb,stephen_2802:mysn,philip_2347:masn,cornelius_956:masn,barnabas_1722:masn,mark_1679:mysn,silas_2740:masn,timotheus_2863:mynn,titus_2869:masn,luke_1836:masn,lydia_1837:fanv,priscilla_2370:fanv,aquila_279:masn,apollos_276:masn,james_719:masn,herod_1506:masc,agrippa_111:mysc,felix_1257:masn,portius_2367:masn'.split(',').map(x=>x.split(':')));
