@@ -2,11 +2,11 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mappa biblica</title>
 <meta name="theme-color" id="tc" content="#1f1e1d">
 <script>(function(){var d=document.documentElement,t,s={};try{s=JSON.parse(localStorage.getItem('godeep:v1')||'{}').set||{};t=s.th}catch(e){}
-if(t!=='light'&&t!=='dark'&&t!=='pergamena'&&t!=='custom')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t);})();</script>
+if(t!=='light'&&t!=='dark'&&t!=='pergamena'&&t!=='custom')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t);d.style.setProperty('--topx',(Math.max(0,Math.min(80,+s.top||0)))+'px');})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mappa biblica">
@@ -14,13 +14,9 @@ if(t!=='light'&&t!=='dark'&&t!=='pergamena'&&t!=='custom')t=matchMedia('(prefers
 <link rel="icon" type="image/png" sizes="192x192" href="globo-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="globo-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&display=swap" rel="stylesheet">
 <style>
 :root{
   --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --serif:"Literata",Charter,Georgia,"Times New Roman",serif;
 }
 /* temi dell'app + tavolozza cartografica (--m-*) */
 :root,:root[data-theme="light"]{
@@ -45,6 +41,11 @@ if(t!=='light'&&t!=='dark'&&t!=='pergamena'&&t!=='custom')t=matchMedia('(prefers
   --m-border:#a8946b; --m-ink:#3b2e1d; --m-ink2:#7b684a; --m-water:#46717c; --m-halo:#f1e5c9; --m-mount:#80512f;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bar:calc(58px + max(env(safe-area-inset-bottom) - 12px,0px))}
+/* iPhone, app salvata sulla Home: il viewport puo' risultare piu' corto dello schermo (rettangolo vuoto in basso).
+   Stesso rimedio usato nella pagina principale. */
+html{background:var(--bg)}
+html.ios-sa,html.ios-sa body{min-height:var(--full)}
 html,body{height:100%;margin:0}
 body{background:var(--m-sea);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -66,7 +67,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .phead{display:flex;align-items:center;gap:6px;padding:12px 12px 4px 10px}
 .pback{display:inline-flex;align-items:center;gap:4px;padding:6px 10px 6px 6px;border-radius:10px;color:var(--ink2);font-size:13px;font-weight:600;text-decoration:none}
 .pback:hover{background:var(--accent-soft);color:var(--accent)}
-.ptitle{font-family:var(--serif);font-weight:650;font-size:19px;letter-spacing:-.01em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptitle{font-family:var(--ui);font-weight:650;font-size:19px;letter-spacing:-.01em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ptitle b{color:var(--accent);font-weight:650}
 .grab{display:none;height:26px;align-items:center;justify-content:center;cursor:grab;touch-action:none;flex:none}
 .grab i{width:38px;height:4.5px;border-radius:9px;background:var(--ink3);opacity:.55}
@@ -78,19 +79,41 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .pbody[hidden]{display:none}
 
 @media(min-width:820px){
-  #panel{left:12px;top:12px;bottom:12px;width:396px;border-radius:20px}
+  #panel{left:12px;top:calc(12px + var(--topx,0px));bottom:12px;width:396px;border-radius:20px}
   #fback{display:none}
 }
+#mbar{display:none}
 @media(max-width:819.98px){
-  #panel{left:0;right:0;bottom:0;height:var(--sh,48vh);border-radius:22px 22px 0 0;transition:height .3s cubic-bezier(.2,.8,.2,1);padding-bottom:env(safe-area-inset-bottom)}
-  #panel.dragging{transition:none}
-  #panel .phead{display:none}
+  body{background:var(--bg)}
+  /* tendina: altezza fissa, si muove solo con transform (scorre fluida) */
+  #panel{left:0;right:0;top:calc(env(safe-area-inset-top) + 62px + var(--topx,0px));bottom:var(--bar);border-radius:22px 22px 0 0;border-bottom:0;
+    background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;
+    transform:translate3d(0,110%,0);transition:transform .38s cubic-bezier(.22,1,.36,1),visibility 0s;will-change:transform}
+  body[data-sheet="hidden"] #panel{visibility:hidden;transition:transform .38s cubic-bezier(.22,1,.36,1),visibility 0s .38s}
+  #panel.dragging{transition:none!important}
+  #panel .phead,#panel .tabs{display:none}
+  #panel .grab,#panel .pbody{touch-action:none}
+  body[data-sheet="full"] #panel .pbody{touch-action:pan-y}
+  .pbody{padding-top:2px}
+  /* barra in basso */
+  #mbar{position:absolute;z-index:8;left:0;right:0;bottom:0;height:var(--bar);display:grid;grid-template-columns:1fr 1fr;align-content:start;
+    padding:6px 0 0;background:var(--card);border-top:1px solid var(--line)}
+  #mbar button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--ink2);touch-action:manipulation}
+  #mbar button span{display:grid;place-items:center;width:60px;height:30px;border-radius:99px;transition:background .2s,color .2s}
+  #mbar button[aria-pressed="true"]{color:var(--ink)}
+  #mbar button[aria-pressed="true"] span{background:var(--accent-soft);color:var(--accent)}
   .grab{display:flex}
-  #fback{position:absolute;z-index:6;left:12px;top:calc(env(safe-area-inset-top) + 12px);width:42px;height:42px;border-radius:50%;
+  #fback{position:absolute;z-index:6;left:12px;top:calc(env(safe-area-inset-top) + 7px + var(--topx,0px));width:42px;height:42px;border-radius:50%;
     display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink);
     -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
   #attr,#scale{display:none!important}
   body[data-sheet="full"] #ctl{display:none}
+}
+
+/* PC (mouse): la sfocatura sopra la mappa in movimento costa molto, si usa uno sfondo pieno */
+@media (hover:hover) and (pointer:fine){
+  #panel,#fback,.cb,.cg,#layers{-webkit-backdrop-filter:none;backdrop-filter:none}
+  #panel,#fback,.cg,#ctl>.cb:not([aria-pressed="true"]),#layers{background:var(--bg)}
 }
 
 /* ricerca e filtri */
@@ -98,6 +121,10 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .sbox svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--ink3);pointer-events:none}
 .sbox input{width:100%;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 38px 0 36px;font-size:15px;outline:none}
 .sbox input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{touch-action:manipulation}
+@media(pointer:coarse){input:not([type="range"]),.sbox input{font-size:16px}}
+.sbox input{text-overflow:ellipsis}
 .sbox .x{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--ink3)}
 .sbox .x:hover{background:var(--accent-soft);color:var(--accent)}
 .sbox .x[hidden]{display:none}
@@ -109,6 +136,44 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .banner b{color:var(--accent)}
 .banner button{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--accent);padding:4px 8px;border-radius:8px}
 .banner button:hover{background:var(--card)}
+/* epoche */
+.era{margin:0 0 12px;padding:10px 12px 11px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+.era .eh{display:flex;align-items:center;justify-content:space-between;min-height:22px}
+.era .el{font-size:11.5px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3)}
+.era .ex{font-size:12.5px;font-weight:600;color:var(--accent);padding:2px 8px;border-radius:8px}
+.era .ex:hover{background:var(--accent-soft)}
+.era .ex[hidden]{display:none}
+.era .en{font-size:16px;font-weight:650;color:var(--ink);margin-top:1px}
+.era .ed{font-size:12.5px;color:var(--ink2);margin-top:1px}
+.era input{display:block;width:100%;margin:9px 0 3px;accent-color:var(--accent);height:24px}
+.era .es{font-size:13px;color:var(--ink2);line-height:1.5;margin:5px 0 0}
+.era .es[hidden]{display:none}
+.era .ec{font-size:12px;color:var(--ink3);margin-top:6px}
+#eraflag{position:absolute;z-index:4;left:62px;top:calc(env(safe-area-inset-top) + 9px + var(--topx,0px));max-width:calc(100% - 140px);display:flex;align-items:center;gap:4px;
+  padding:5px;border-radius:99px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;font-weight:600;color:var(--ink)}
+#eraflag[hidden]{display:none}
+#eraflag span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+#eraflag button{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--ink3)}
+#eraflag button:hover{background:var(--accent-soft);color:var(--accent)}
+#eraflag button:disabled{opacity:.3;pointer-events:none}
+#eraflag button[hidden]{display:none}
+@media(min-width:820px){#eraflag{left:424px;top:calc(22px + var(--topx,0px));max-width:calc(100% - 424px - 80px)}}
+.era .eb{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.era .eb[hidden]{display:none}
+.era .chip{padding:4px 10px;font-size:12px}
+.era .ef{font-size:12px;color:var(--ink3);line-height:1.45;margin-top:8px}
+.era .ef[hidden]{display:none}
+/* nascondere il pannello (solo PC) */
+.phide{display:none;margin-left:auto;width:32px;height:32px;border-radius:10px;place-items:center;color:var(--ink3)}
+.phide:hover{background:var(--card);color:var(--ink)}
+#pshow{position:absolute;z-index:6;left:12px;top:calc(env(safe-area-inset-top) + 12px + var(--topx,0px));display:none}
+@media(min-width:820px){
+  .phide{display:grid}
+  #panel{transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .22s,visibility 0s}
+  body.phidden #panel{transform:translateX(calc(-100% - 24px));opacity:0;visibility:hidden;pointer-events:none;transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .22s,visibility 0s .32s}
+  body.phidden #pshow{display:grid}
+  body.phidden #eraflag{left:66px;top:calc(18px + var(--topx,0px))}
+}
 .glabel{font-size:11.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2);margin:14px 2px 6px}
 
 /* elenco luoghi */
@@ -118,7 +183,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .pi .ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--bg2);flex:none}
 .pi .ico svg{width:17px;height:17px}
 .pi .tx{flex:1;min-width:0}
-.pi .nm{font-family:var(--serif);font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi .nm{font-family:var(--ui);font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pi .sb{font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pi .ct{font-size:11.5px;color:var(--ink3);font-variant-numeric:tabular-nums;flex:none;text-align:right}
 .more{display:block;margin:8px auto 0;padding:8px 16px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--accent)}
@@ -127,9 +192,9 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 /* scheda del luogo */
 .back{display:inline-flex;align-items:center;gap:4px;margin:2px 0 6px -4px;padding:5px 10px 5px 4px;border-radius:10px;color:var(--accent);font-size:13px;font-weight:650}
 .back:hover{background:var(--accent-soft)}
-.pname{font-family:var(--serif);font-size:29px;line-height:1.1;font-weight:650;letter-spacing:-.015em;margin:2px 0 2px;text-wrap:balance}
+.pname{font-family:var(--ui);font-size:29px;line-height:1.1;font-weight:650;letter-spacing:-.015em;margin:2px 0 2px;text-wrap:balance}
 .psub{color:var(--ink2);font-size:14px;margin-bottom:10px}
-.psub i{font-family:var(--serif)}
+.psub i{font-family:var(--ui)}
 .badge{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:99px;background:var(--bg2);font-size:12.5px;font-weight:650}
 .badge .d{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink);flex:none}
 .badge.k3 .d{background:var(--ink)}
@@ -154,7 +219,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .bk.open .vs{display:flex}
 .vchip{padding:3px 9px;border-radius:99px;background:var(--bg2);font-size:12.5px;font-variant-numeric:tabular-nums}
 .vchip:hover,.vchip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-.vq{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--bg2);font-family:var(--serif);font-size:15.5px;line-height:1.55}
+.vq{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--bg2);font-family:var(--ui);font-size:15.5px;line-height:1.55}
 .vq .r{display:flex;gap:8px;align-items:center;font-family:var(--ui);font-size:12.5px;font-weight:650;color:var(--accent);margin-bottom:5px}
 .vq .r a{margin-left:auto;text-decoration:none;font-weight:600}
 .vq mark{background:var(--accent-soft);color:inherit;border-radius:4px;padding:0 2px}
@@ -165,7 +230,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .jcard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 12px;border-radius:14px;margin:0 0 6px;border:1px solid var(--line);background:var(--card)}
 .jcard:hover{border-color:var(--accent)}
 .jcard .sw{width:5px;align-self:stretch;border-radius:4px;flex:none}
-.jcard .t{font-family:var(--serif);font-weight:650;font-size:16px}
+.jcard .t{font-family:var(--ui);font-weight:650;font-size:16px}
 .jcard .s{font-size:12.5px;color:var(--ink2)}
 .jcard .r{margin-left:auto;font-size:11.5px;color:var(--ink3);white-space:nowrap}
 .jhead{display:flex;gap:10px;align-items:center;margin:0 0 4px}
@@ -179,13 +244,13 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .stop{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:8px 6px;border-radius:12px;position:relative}
 .stop:hover,.stop.on{background:var(--accent-soft)}
 .stop .num{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;z-index:1}
-.stop .nm{font-family:var(--serif);font-weight:600;font-size:15.5px;line-height:1.25}
+.stop .nm{font-family:var(--ui);font-weight:600;font-size:15.5px;line-height:1.25}
 .stop .rf{font-size:12px;color:var(--accent);font-weight:600}
 .stop .nt{font-size:13px;color:var(--ink2)}
 .stops::before{content:"";position:absolute;left:18px;top:14px;bottom:14px;width:2px;background:var(--line)}
 
 /* controlli sulla mappa */
-#ctl{position:absolute;z-index:6;right:12px;top:calc(env(safe-area-inset-top) + 12px);display:flex;flex-direction:column;gap:8px}
+#ctl{position:absolute;z-index:6;right:12px;top:calc(env(safe-area-inset-top) + 12px + var(--topx,0px));display:flex;flex-direction:column;gap:8px}
 .cb{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink);
   -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .cb:hover{color:var(--accent)}
@@ -193,10 +258,18 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .cg{display:flex;flex-direction:column;border-radius:21px;overflow:hidden;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .cg .cb{border:0;border-radius:0;box-shadow:none;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;height:40px}
 .cg .cb+.cb{border-top:1px solid var(--line)}
-#layers{position:absolute;z-index:7;right:62px;top:calc(env(safe-area-inset-top) + 12px);width:min(300px,calc(100vw - 80px));max-height:calc(100% - 24px);overflow:auto;
+#layers{position:absolute;z-index:7;right:62px;top:calc(env(safe-area-inset-top) + 12px + var(--topx,0px));width:min(300px,calc(100vw - 80px));max-height:calc(100% - 24px - var(--topx,0px));overflow:auto;
   padding:14px;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);
   -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
 #layers[hidden]{display:none}
+/* telefono: pulsanti in alto alla stessa altezza della barra della Bibbia (segue lo slider "Abbassa la barra in alto");
+   con la tastiera aperta la tendina resta tutta in piedi (copre la mappa anche dietro la barra della tastiera) */
+@media(max-width:819.98px){
+  #ctl,#layers{top:calc(env(safe-area-inset-top) + 7px + var(--topx,0px))}
+  #layers{max-height:calc(100% - 14px - var(--topx,0px))}
+  .sbox{position:sticky;top:0;z-index:3;background:var(--bg);margin:0;padding:2px 0 8px}
+  body.kb #b-places{padding-bottom:calc(var(--kbh,0px) + 24px)!important}
+}
 #layers h4{margin:0 0 8px;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2)}
 .sw-row{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:14px;width:100%;text-align:left}
 .sw-row .tg{margin-left:auto;width:38px;height:22px;border-radius:99px;background:rgba(120,120,128,.32);position:relative;transition:background .2s;flex:none}
@@ -224,7 +297,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #boot{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:var(--m-sea);transition:opacity .45s}
 #boot.off{opacity:0;pointer-events:none}
-#boot div{text-align:center;color:var(--m-ink2);font-family:var(--serif);font-size:15px}
+#boot div{text-align:center;color:var(--m-ink2);font-family:var(--ui);font-size:15px}
 #boot .sp{width:26px;height:26px;margin:0 auto 12px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#panel,#toast{transition:none}.sp{animation:none}}
@@ -234,7 +307,10 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 <div id="app">
   <canvas id="map" tabindex="0" role="application" aria-label="Mappa biblica interattiva. Trascina per spostarti, usa i pulsanti + e − o la rotella per ingrandire."></canvas>
 
-  <a id="fback" href="../beta.html" aria-label="Torna alla Bibbia"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <a id="fback" href="../index.html" aria-label="Torna alla Bibbia"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+
+  <div id="eraflag" hidden role="status"></div>
+  <button id="pshow" class="cb" aria-label="Mostra il pannello" title="Mostra il pannello (P)"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button>
 
   <div id="ctl">
     <div class="cg">
@@ -259,14 +335,15 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
     <h4>Legenda</h4>
     <div class="legend" id="legend"></div>
     <hr>
-    <div class="cr">Luoghi e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info Bible Geocoding Data</a> (CC BY 4.0). Cartografia: Natural Earth. Rilievo: Esri. Quote e fondali: Terrain Tiles (Mapzen, AWS). Testo biblico: Riveduta 2020.</div>
+    <div class="cr">Luoghi e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info Bible Geocoding Data</a> (CC BY 4.0). Cartografia: Natural Earth. Rilievo: Esri. Quote e fondali: Terrain Tiles (Mapzen, AWS). Testo biblico: Riveduta 2020. Epoche e territori storici: classificazione e disegno schematici del progetto.</div>
   </div>
 
   <aside id="panel" aria-label="Luoghi e itinerari">
     <div class="grab" id="grab" role="separator" aria-label="Trascina per ridimensionare"><i></i></div>
     <div class="phead">
-      <a class="pback" href="../beta.html" id="pback"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M15 5l-7 7 7 7"/></svg>Bibbia</a>
+      <a class="pback" href="../index.html" id="pback"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M15 5l-7 7 7 7"/></svg>Bibbia</a>
       <div class="ptitle">Mappa <b>biblica</b></div>
+      <button class="phide" id="phide" aria-label="Nascondi il pannello" title="Nascondi il pannello (P)"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M15 5l-7 7 7 7"/></svg></button>
     </div>
     <div class="tabs" id="tabs" role="tablist">
       <button role="tab" data-t="places" aria-selected="true">Luoghi</button>
@@ -275,6 +352,11 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
     <div class="pbody" id="b-places"></div>
     <div class="pbody" id="b-journeys" hidden></div>
   </aside>
+
+  <nav id="mbar" aria-label="Sezioni della mappa">
+    <button type="button" data-t="places" aria-pressed="false"><span><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span>Luoghi</button>
+    <button type="button" data-t="journeys" aria-pressed="false"><span><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.500 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.500"/></svg></span>Itinerari</button>
+  </nav>
 
   <div id="scale"><span id="scaletx"></span><i id="scalebar"></i></div>
   <div id="attr">© <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> CC BY 4.0 · Natural Earth</div>
@@ -370,23 +452,25 @@ function applyTheme() {
 /* =====================================================================
    Stato
    ===================================================================== */
-const prefs = Object.assign({ relief: true, rstyle: 'shade', rint: .6, rtint: .6, rdepth: true, borders: false, grid: true, sure: false, cats: { s: 1, r: 1, m: 1, w: 1, o: 1 } }, store.get(MS, {}));
+const prefs = Object.assign({ relief: true, rstyle: 'shade', rint: .6, rtint: .6, rdepth: true, borders: false, grid: true, sure: false, terr: true, phide: false, cats: { s: 1, r: 1, m: 1, w: 1, o: 1 } }, store.get(MS, {}));
 const S = {
   W: 0, H: 0, dpr: 1,
   u: mu(35.2), v: mv(32.0), z: 7.4, minZ: 3.6, maxZ: 16.5,
   dirty: true, sel: null, hover: null, chapter: null, journey: null, jstop: -1, jplay: false, jprog: 0,
-  q: '', tab: 'places', anim: null, bloom: 0,
+  q: '', tab: 'places', anim: null, bloom: 0, era: 0, fi: 0,
 };
 let P = [], byId = new Map(), books = [], types = {}, GEO = {}, JR = [], BASE = null, NP = 0;
 let hits = [];
+let PER = null, TER = null, lastLand = null;      // epoche (data/periods.json): facoltativo, se manca il filtro non compare
 
 /* =====================================================================
    Dati
    ===================================================================== */
 async function loadAll() {
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
-  const [pl, geo, jr, base] = await Promise.all([get('data/places.json'), get('data/geo.json'), get('data/journeys.json'), get('data/base.json')]);
-  books = pl.books; types = pl.types; P = pl.places; JR = jr;
+  const opt = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [pl, geo, jr, base, per, ter] = await Promise.all([get('data/places.json'), get('data/geo.json'), get('data/journeys.json'), get('data/base.json'), opt('data/periods.json'), opt('data/territories.json')]);
+  books = pl.books; types = pl.types; P = pl.places; JR = jr; PER = per; TER = ter;
   prepare(geo, base);
 }
 
@@ -453,6 +537,16 @@ function prepare(geo, base) {
   }
   // itinerari: calcola i tratti
   JR.forEach(buildJourney);
+  if (PER) { P.forEach(p => { p.pm = PER.places[p.id] || 0; }); JR.forEach(j => { j.pm = PER.journeys[j.id] || 0; }); }
+  if (TER) TER.frames.forEach(f => {
+    f.names = new Set(f.z.map(t => t.n));
+    f.z.forEach(t => {
+      const n = t.c.length; t.u = new Float64Array(n); t.v = new Float64Array(n);
+      let b = [9, 9, -9, -9];
+      t.c.forEach((q, i) => { t.u[i] = mu(q[0]); t.v[i] = mv(q[1]); b = [Math.min(b[0], t.u[i]), Math.min(b[1], t.v[i]), Math.max(b[2], t.u[i]), Math.max(b[3], t.v[i])]; });
+      t.b = b; t.lx = mu(t.l[0]); t.ly = mv(t.l[1]);
+    });
+  });
 }
 function score(p) { return p.vc * (p.k === 1 ? .7 : 1) * (p.c === 'r' ? 1.15 : 1) + (p.k === 3 ? 2 : 0); }
 
@@ -510,24 +604,25 @@ function smooth(pts) {            // Catmull-Rom
 /* =====================================================================
    Canvas e vista
    ===================================================================== */
-const cv = $('#map'), ctx = cv.getContext('2d');
-const SERIF = () => getComputedStyle(document.documentElement).getPropertyValue('--serif').trim() || 'Georgia, serif';
+const cv = $('#map'); let ctx = cv.getContext('2d');
+const DESK = matchMedia('(hover:hover) and (pointer:fine)').matches;   // PC con mouse o trackpad
 const UIF = () => getComputedStyle(document.documentElement).getPropertyValue('--ui').trim() || 'system-ui, sans-serif';
-let SERIF_F = 'Georgia, serif', UI_F = 'system-ui, sans-serif';
+let UI_F = 'system-ui, sans-serif';
 const sz = () => 256 * Math.pow(2, S.z);
 const wide = () => innerWidth >= 820;
 
 function pad() {         // area coperta dal pannello
-  if (wide()) return { l: 396 + 24, r: 64, t: 12, b: 28 };
-  const ph = $('#panel').getBoundingClientRect().height;
-  return { l: 8, r: 58, t: 60, b: ph + 8 };
+  if (wide()) return { l: document.body.classList.contains('phidden') ? 76 : 396 + 24, r: 64, t: 12, b: 28 };
+  const bar = $('#mbar').offsetHeight, vis = sheetState === 'hidden' ? 0 : Math.min(sheetHeight(sheetState), sheetHeight('mid'));
+  return { l: 8, r: 58, t: 60, b: bar + vis + 8 };
 }
 function resize() {
   const r = cv.getBoundingClientRect();
   S.W = r.width; S.H = r.height; S.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   cv.width = Math.round(S.W * S.dpr); cv.height = Math.round(S.H * S.dpr);
   S.minZ = minZoom(); if (S.z < S.minZ) S.z = S.minZ;
-  clampView(); S.dirty = true;
+  clampView(); S.dirty = true; snap.ok = false;
+  if (PER) updateEraUI();
 }
 function minZoom() {
   if (!BASE) return 3.5;
@@ -587,12 +682,54 @@ function kick() { if (!raf) raf = requestAnimationFrame(frame); }
 function frame(now) {
   raf = 0;
   let more = false;
-  if (S.anim) { if (S.anim.step(now)) more = true; else S.anim = null; }
-  if (S.inertia) { more = inertiaStep(now) || more; }
+  if (S.anim) { const an = S.anim; if (an.step(now)) more = true; else if (S.anim === an) S.anim = null; if (DESK) lastMove = now; }
+  if (S.inertia) { if (DESK) lastMove = now; more = inertiaStep(now) || more; }
   if (S.jplay) { more = journeyStep(now) || more; }
-  if (S.bloom > 0) { S.bloom = Math.max(0, S.bloom - 1 / 38); S.dirty = true; more = true; }
-  if (S.dirty) { S.dirty = false; draw(); }
+  if (DESK && drag && moved && S.dirty) lastMove = now;
+  const moving = DESK && !S.jplay && now - lastMove < SETTLE;
+  if (S.bloom > 0 && !moving) { S.bloom = Math.max(0, S.bloom - 1 / 38); S.dirty = true; more = true; }
+  if (S.dirty) {
+    S.dirty = false;
+    if (moving) drawMoving(); else { draw(); if (DESK && !S.jplay && !(S.bloom > 0)) planSnap(); }
+  }
+  if (moving) { clearTimeout(settleT); settleT = setTimeout(() => { S.dirty = true; kick(); }, SETTLE + 10); }
   if (more || S.dirty) kick();
+}
+/* --- PC: durante spostamento e zoom si muove un'immagine gia' pronta (con un margine
+   attorno allo schermo); il disegno completo e nitido torna appena ci si ferma. --- */
+const SETTLE = 140;
+const snap = { c: null, g: null, ok: false, u: 0, v: 0, z: 0, W: 0, H: 0, sig: '', at: 0 };
+let lastMove = -1e9, settleT = 0, snapT = 0;
+const snapSig = () => [S.sel && S.sel.id, S.journey && S.journey.j.c, S.jstop, S.jprog, S.chapter && [...S.chapter.set].join(), pal.sea, pal.accent, JSON.stringify(prefs)].join('|');
+function renderSnap() {
+  if (!BASE || !S.W) return;
+  if (!snap.c) { snap.c = document.createElement('canvas'); snap.g = snap.c.getContext('2d', { alpha: false }); }
+  const W = S.W, H = S.H, dpr = S.dpr, main = ctx, keep = hits, bloom = S.bloom;
+  const sw = Math.round(W * 1.36), sh = Math.round(H * 1.36), d = Math.min(dpr, 1.25);
+  const cw = Math.round(sw * d), ch = Math.round(sh * d);
+  if (snap.c.width !== cw || snap.c.height !== ch) { snap.c.width = cw; snap.c.height = ch; }
+  try { ctx = snap.g; S.W = sw; S.H = sh; S.dpr = d; S.bloom = 0; draw(true); }
+  finally { ctx = main; S.W = W; S.H = H; S.dpr = dpr; S.bloom = bloom; hits = keep; }
+  Object.assign(snap, { ok: true, u: S.u, v: S.v, z: S.z, W: sw, H: sh, sig: snapSig(), at: performance.now() });
+}
+function planSnap() {      // prepara l'immagine a mappa ferma, cosi' il prossimo movimento parte subito
+  clearTimeout(snapT);
+  snapT = setTimeout(() => { if (performance.now() - lastMove >= SETTLE && !S.anim && !S.inertia && !drag && !S.jplay) renderSnap(); }, 220);
+}
+function snapPlace() {
+  const s = sz(), k = s / (256 * Math.pow(2, snap.z)), w = snap.W * k, h2 = snap.H * k;
+  const x = (snap.u - S.u) * s + S.W / 2 - w / 2, y = (snap.v - S.v) * s + S.H / 2 - h2 / 2;
+  return { k, x, y, w, h: h2, covers: x <= 0 && y <= 0 && x + w >= S.W && y + h2 >= S.H };
+}
+function drawMoving() {
+  let q = snap.ok ? snapPlace() : null;
+  if (!q || snap.sig !== snapSig() || ((!q.covers || q.k > 1.5 || q.k < .74) && performance.now() - snap.at > 180)) { renderSnap(); q = snapPlace(); }
+  ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+  if (!q.covers) { ctx.fillStyle = pal.sea; ctx.fillRect(0, 0, S.W, S.H); }
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
+  ctx.drawImage(snap.c, q.x, q.y, q.w, q.h);
+  drawVignette();
+  updateScale();
 }
 const dirty = () => { S.dirty = true; kick(); };
 
@@ -754,13 +891,14 @@ function placeVisible(p) {
   if (!p.ll) return false;
   if (prefs.sure && p.k < 3) return false;
   if (!prefs.cats[p.c]) return false;
+  if (S.era && !(p.pm & (1 << (S.era - 1)))) return false;
   return true;
 }
 function forced(p) {
   return S.sel === p || (S.journey && S.journey.set.has(p.id)) || (S.chapter && S.chapter.set.has(p.id));
 }
 
-function draw() {
+function draw(offscreen) {
   if (!BASE) return;
   const W = S.W, H = S.H, s = sz(), vb = viewBounds(40);
   ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
@@ -795,13 +933,17 @@ function draw() {
   ctx.strokeStyle = alpha(pal.sea2, pal.dark ? .7 : .6); ctx.lineWidth = 7; ctx.stroke(landPath);
   ctx.fillStyle = pal.land; ctx.fill(landPath, 'evenodd');
   const rs = reliefStyle(), rI = clamp(prefs.rint, 0, 1) / .5;
-  // colori per altitudine
-  if (prefs.rtint > 0 && rs === 'shade' && !terrOff && online()) {
+  // colori per altitudine: solo nello stile "Atlante colorato"; "Ombreggiato" resta in sole sfumature
+  const tintOn = prefs.rtint > 0 && rs === 'atlas' && !terrOff && online();
+  const drawTint = () => {
     ctx.save(); ctx.clip(landPath, 'evenodd');
-    ctx.globalCompositeOperation = pal.dark ? 'source-over' : 'multiply'; ctx.globalAlpha = clamp(prefs.rtint, 0, 1) * (pal.dark ? .75 : .9);
+    // chiaro: moltiplica sotto l'ombreggiatura; scuro: sopra, con fusione "color" (tinta/saturazione dei colori, luminosita' del rilievo)
+    ctx.globalCompositeOperation = pal.dark ? 'color' : 'multiply';
+    ctx.globalAlpha = clamp(prefs.rtint, 0, 1) * (pal.dark ? .85 : .9);
     drawTerr(vb, 'land');
     ctx.restore();
-  }
+  };
+  if (tintOn && !pal.dark) drawTint();
   // ombreggiatura: piu' morbida da lontano, piu' netta da vicino
   if (prefs.relief && !prefs.relief_failed && S.z >= 4.2 && prefs.rint > 0) {
     ctx.save(); ctx.clip(landPath, 'evenodd');
@@ -815,7 +957,9 @@ function draw() {
     drawRelief(vb, rs);
     ctx.restore();
   }
+  if (tintOn && pal.dark) drawTint();
   ctx.strokeStyle = alpha(pal.coast, .95); ctx.lineWidth = .9; ctx.stroke(landPath);
+  lastLand = landPath; drawTerritories(landPath, vb);
 
   // ---- laghi e fiumi
   const lakePath = new Path2D();
@@ -863,6 +1007,7 @@ function draw() {
   const grid = new Grid();
   drawSeaLabels(grid);
   if (prefs.borders) drawCountryLabels(grid);
+  drawTerrLabels(grid, 'big');
 
   // ---- itinerario sotto ai simboli
   if (S.journey) drawJourneyLines();
@@ -870,13 +1015,13 @@ function draw() {
   // ---- luoghi, poi i nomi delle regioni negli spazi liberi
   drawPlaces(vb, grid);
   drawRegionLabels(vb, grid);
+  drawTerrLabels(grid, 'small');
 
   // ---- selezione
   if (S.sel) drawSelection();
   if (S.journey) drawJourneyStops(grid);
 
-  drawVignette();
-  updateScale();
+  if (!offscreen) { drawVignette(); updateScale(); }
 }
 
 /* griglia di collisione per le etichette */
@@ -926,15 +1071,26 @@ function drawGeometries(vb) {
     const list = [[S.sel, GEO[S.sel.id]]];
     list.sort((a, b) => (b[1].b[2] - b[1].b[0]) * (b[1].b[3] - b[1].b[1]) - (a[1].b[2] - a[1].b[0]) * (a[1].b[3] - a[1].b[1]));
     for (const [p, g] of list) {
-      const hue = hueOf(p), sel = true;
-      ctx.beginPath();
-      for (const part of g.parts) {
-        const a = part.p; ctx.moveTo(toX(a[0]), toY(a[1]));
-        for (let i = 2; i < a.length; i += 2) ctx.lineTo(toX(a[i]), toY(a[i + 1]));
-        ctx.closePath();
+      const hue = hueOf(p), sel = true, n = g.parts.length;
+      const trace = part => { const a = part.p; ctx.moveTo(toX(a[0]), toY(a[1])); for (let i = 2; i < a.length; i += 2) ctx.lineTo(toX(a[i]), toY(a[i + 1])); ctx.closePath(); };
+      if (n > 1) {
+        // OpenBible "isobands": contorni annidati di confidenza. Il primo e' il piu' ampio e meno sicuro, l'ultimo
+        // il piu' stretto e sicuro. Vanno sovrapposti in trasparenza (piu' scuro = piu' probabile), non riempiti
+        // con la regola pari/dispari, che produrrebbe fasce alternate.
+        ctx.fillStyle = alpha(hue, 1 - Math.pow(1 - (pal.dark ? .5 : .46), 1 / n));
+        for (const part of g.parts) { ctx.beginPath(); trace(part); ctx.fill(); }
+        g.parts.forEach((part, k) => {
+          const outer = k === 0, inner = k === n - 1;
+          ctx.beginPath(); trace(part);
+          ctx.strokeStyle = alpha(hue, outer ? .8 : inner ? .7 : .22);
+          ctx.lineWidth = outer ? 1.8 : inner ? 1.4 : .7; ctx.setLineDash(outer ? [7, 5] : []); ctx.stroke();
+        });
+        ctx.setLineDash([]);
+      } else {
+        ctx.beginPath(); for (const part of g.parts) trace(part);
+        ctx.fillStyle = alpha(hue, sel ? .26 : pal.dark ? .13 : .105); ctx.fill('evenodd');
+        ctx.strokeStyle = alpha(hue, sel ? .95 : .55); ctx.lineWidth = sel ? 2.2 : 1.1; ctx.setLineDash(sel ? [] : [7, 5]); ctx.stroke(); ctx.setLineDash([]);
       }
-      ctx.fillStyle = alpha(hue, sel ? .26 : pal.dark ? .13 : .105); ctx.fill('evenodd');
-      ctx.strokeStyle = alpha(hue, sel ? .95 : .55); ctx.lineWidth = sel ? 2.2 : 1.1; ctx.setLineDash(sel ? [] : [7, 5]); ctx.stroke(); ctx.setLineDash([]);
     }
   }
   // fiumi
@@ -968,7 +1124,7 @@ function drawSeaLabels(grid) {
     const size = clamp((sl.sz === 3 ? 22 : sl.sz === 2 ? 15 : 12.5) * Math.pow(2, (z - 5) * .42), 11, sl.sz === 3 ? 46 : 28);
     const x = toX(sl.u), y = toY(sl.v);
     if (x < -200 || x > S.W + 200 || y < -80 || y > S.H + 80) continue;
-    const font = `italic 500 ${size}px ${SERIF_F}`; ctx.font = font;
+    const font = `italic 500 ${size}px ${UI_F}`; ctx.font = font;
     const sp = size * .28, w = spacedWidth(font, sl.n.toUpperCase(), sp);
     const r = [x - w / 2, y - size / 2, x + w / 2, y + size / 2];
     if (grid.hit(r)) continue; grid.add(r);
@@ -994,8 +1150,10 @@ function drawCountryLabels(grid) {
 
 function drawRegionLabels(vb, grid) {
   const z = S.z; ctx.textBaseline = 'middle';
+  const tf = curFrame(), tnames = tf ? tf.names : null;
   for (const p of P) {
     if (p.c !== 'r' || !placeVisible(p) || forced(p) && false) continue;
+    if (tnames && tnames.has(p.n)) continue;     // il nome e' gia' scritto dal territorio
     if (!p.ll) continue;
     const g = GEO[p.id];
     let x = toX(p.x), y = toY(p.y);
@@ -1006,7 +1164,7 @@ function drawRegionLabels(vb, grid) {
     if (g && z < p.z0 - 1.2) continue;
     if (S.chapter && !S.chapter.set.has(p.id)) continue;
     const size = clamp(10.2 + (z - 5) * 1.8 + p.tier, 10.5, 25);
-    const font = `${p.tier === 3 ? 600 : 500} ${size}px ${SERIF_F}`;
+    const font = `${p.tier === 3 ? 600 : 500} ${size}px ${UI_F}`;
     const text = p.n.toUpperCase(), sp = size * .2 + 1.5, w = spacedWidth(font, text, sp);
     if (g && w > maxW * 1.05) continue;
     const r = [x - w / 2 - 4, y - size / 2 - 2, x + w / 2 + 4, y + size / 2 + 2];
@@ -1068,7 +1226,7 @@ function drawPlaces(vb, grid) {
     const tier = p.tier, size = tier === 3 ? 15 : tier === 2 ? 13.2 : 12;
     const weight = tier === 3 ? 650 : tier === 2 ? 600 : 500;
     const ital = p.c === 'm' || p.c === 'w' || p.c === 'o';
-    const font = `${ital ? 'italic ' : ''}${weight} ${size}px ${SERIF_F}`;
+    const font = `${ital ? 'italic ' : ''}${weight} ${size}px ${UI_F}`;
     const text = p.n, w = tw(font, text);
     const cands = [
       [x + r + 4, y - 1, 'left'], [x - r - 4, y - 1, 'right'],
@@ -1126,7 +1284,7 @@ function drawSymbol(p, x, y, r, sel) {
 }
 function drawWaterLabel(p, x, y, grid, sel) {
   // fiumi: nome lungo il corso; mari e laghi: nome corsivo spaziato
-  const g = GEO[p.id], size = p.tier === 3 ? 14 : 12.5, font = `italic 500 ${size}px ${SERIF_F}`;
+  const g = GEO[p.id], size = p.tier === 3 ? 14 : 12.5, font = `italic 500 ${size}px ${UI_F}`;
   let lx = x, ly = y, ang = 0;
   if (g && g.t === 'L') {
     const vb = viewBounds(-30); let best = 1e18, bi = null, bp = null;
@@ -1170,7 +1328,7 @@ function drawSelection() {
       const ax = toX(mu(a.ll[0])), ay = toY(mv(a.ll[1]));
       ctx.setLineDash([3, 4]); ctx.strokeStyle = alpha(pal.accent, .55); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ax, ay); ctx.stroke(); ctx.setLineDash([]);
       ctx.beginPath(); ctx.arc(ax, ay, 5, 0, 7); ctx.fillStyle = alpha(pal.halo, .95); ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = pal.accent; ctx.setLineDash([2, 2]); ctx.stroke(); ctx.setLineDash([]);
-      const font = `italic 500 12px ${SERIF_F}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      const font = `italic 500 12px ${UI_F}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       labelText(ctx, a.m, ax + 9, ay, font, pal.accent, alpha(pal.halo, .92), 3.4);
       hits.push({ p, alt: a, x: ax, y: ay, r: 14 });
     }
@@ -1260,7 +1418,7 @@ function drawJourneyStops(grid) {
     grid.add([x - w / 2, y - 12, x + w / 2, y + 12]);
     hits.push({ p, x, y, r: 16, jidx: idxs[0] });
     // nome
-    const font = `600 13.5px ${SERIF_F}`, tx = p.n, tww = tw(font, tx);
+    const font = `600 13.5px ${UI_F}`, tx = p.n, tww = tw(font, tx);
     const cands = [[x + w / 2 + 5, y, 'left'], [x - w / 2 - 5, y, 'right'], [x, y - 22, 'center'], [x, y + 22, 'center']];
     for (const [lx, ly, al] of cands) {
       const rect = al === 'left' ? [lx, ly - 9, lx + tww, ly + 9] : al === 'right' ? [lx - tww, ly - 9, lx, ly + 9] : [lx - tww / 2, ly - 9, lx + tww / 2, ly + 9];
@@ -1347,11 +1505,27 @@ const endPtr = e => {
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('dblclick', e => { const r = cv.getBoundingClientRect(); zoomAnimated(S.z + 1, e.clientX - r.left, e.clientY - r.top); });
 cv.addEventListener('wheel', e => {
-  e.preventDefault(); cancelAnim(); S.inertia = null;
+  e.preventDefault(); S.inertia = null;
   const r = cv.getBoundingClientRect();
   const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-  zoomAt(S.z - dy * (e.ctrlKey ? .012 : .0019), e.clientX - r.left, e.clientY - r.top, true);
+  const x = e.clientX - r.left, y = e.clientY - r.top, step = -dy * (e.ctrlKey ? .012 : .0019);
+  if (!DESK || reduceMotion) { cancelAnim(); zoomAt(S.z + step, x, y, true); return; }
+  wheelZoom(step, x, y);
 }, { passive: false });
+/* PC: gli scatti della rotella diventano uno zoom continuo verso il puntatore */
+function wheelZoom(step, x, y) {
+  const prev = S.anim && S.anim.wheel ? S.anim : null;
+  const a = prev || { wheel: true, to: S.z, last: 0 };
+  a.to = clamp(a.to + step, S.minZ, S.maxZ); a.x = x; a.y = y;
+  if (prev) return;
+  a.step = now => {
+    const dt = a.last ? Math.min(100, now - a.last) : 16; a.last = now;
+    const left = a.to - S.z, done = Math.abs(left) < .004;
+    zoomAt(done ? a.to : S.z + left * (1 - Math.exp(-dt / 60)), a.x, a.y, true);
+    return !done;
+  };
+  cancelAnim(); S.anim = a; lastMove = performance.now(); kick();
+}
 cv.addEventListener('keydown', e => {
   const k = e.key, st = 80;
   if (k === '+' || k === '=') zoomAnimated(S.z + .8);
@@ -1425,6 +1599,123 @@ const bookIdOf = n => (books[n - 1] || {}).id;
 const hashOf = n => `${bookIdOf(vBook(n)).toLowerCase()}-${vCh(n)}-${vVs(n)}`;
 
 const elPlaces = $('#b-places'), elJ = $('#b-journeys');
+/* epoche: cursore 0 = tutte, 1..N = un periodo; un luogo compare se e' citato in un testo ambientato in quel periodo.
+   Con un'epoca attiva si possono mostrare anche i territori storici (data/territories.json): disegni schematici. */
+const eraBit = () => S.era ? 1 << (S.era - 1) : 0;
+const eraName = k => k ? PER.periods[k - 1].n : 'Tutte le epoche';
+const panelOff = () => wide() && document.body.classList.contains('phidden');
+let eraUI = null;
+function eraCount() { const b = eraBit(); let n = 0; for (const p of P) if (p.ll && (p.pm & b)) n++; return n; }
+const framesOf = k => (TER && PER && k) ? TER.frames.filter(f => f.era === PER.periods[k - 1].id) : [];
+function curFrame() {
+  if (!prefs.terr || !S.era) return null;
+  const fs = framesOf(S.era); return fs.length ? fs[Math.min(S.fi, fs.length - 1)] : null;
+}
+function updateEraUI() {
+  if (!PER) return;
+  const pr = S.era ? PER.periods[S.era - 1] : null, flag = $('#eraflag');
+  const fs = framesOf(S.era), fr = curFrame();
+  if (eraUI) {
+    eraUI.rng.value = S.era; eraUI.rng.setAttribute('aria-valuetext', eraName(S.era));
+    eraUI.name.textContent = eraName(S.era);
+    eraUI.date.textContent = pr ? pr.d : 'Muovi il cursore per vedere solo i luoghi di un periodo';
+    eraUI.desc.textContent = pr ? pr.s : ''; eraUI.desc.hidden = !pr;
+    eraUI.cnt.textContent = pr ? `${eraCount()} luoghi citati in questa epoca` : '';
+    eraUI.all.hidden = !pr;
+    eraUI.tb.hidden = !fs.length;
+    if (fs.length) eraUI.tb.replaceChildren(
+      h('button', { class: 'chip', 'aria-pressed': String(!!prefs.terr), onclick: () => { prefs.terr = !prefs.terr; savePrefs(); updateEraUI(); dirty(); }, text: 'Territori' }),
+      ...(prefs.terr && fs.length > 1 ? fs.map((f, i) => h('button', { class: 'chip', 'aria-pressed': String(f === fr), onclick: () => { S.fi = i; updateEraUI(); dirty(); }, text: f.y })) : []));
+    eraUI.cap.hidden = !fr;
+    if (fr) eraUI.cap.textContent = `${fr.t}, ${fr.y}. Confini schematici disegnati dal progetto: quelli antichi erano fluidi e spesso discussi.`;
+  }
+  if (!$('#eraft')) return;
+  flag.hidden = !(pr || panelOff());
+  $('#eraft').textContent = eraName(S.era);
+  $('#erax').hidden = !pr; $('#eraprev').disabled = !S.era; $('#eranext').disabled = S.era >= PER.periods.length;
+}
+function setEra(k) {
+  if (!PER) return;
+  S.era = clamp(k | 0, 0, PER.periods.length); S.fi = 0;
+  updateEraUI(); renderList(); if (!S.journey) renderJourneys(); dirty();
+}
+function eraCard() {
+  if (!PER) return null;
+  const rng = h('input', { type: 'range', min: 0, max: PER.periods.length, step: 1, value: S.era, 'aria-label': 'Epoca biblica' });
+  const name = h('div', { class: 'en' }), date = h('div', { class: 'ed' }), desc = h('p', { class: 'es' }), cnt = h('div', { class: 'ec' });
+  const tb = h('div', { class: 'eb' }), cap = h('div', { class: 'ef' });
+  const all = h('button', { class: 'ex', onclick: () => setEra(0) }, 'Tutte');
+  eraUI = { rng, name, date, desc, cnt, all, tb, cap };
+  rng.addEventListener('input', () => setEra(+rng.value));
+  const card = h('div', { class: 'era' }, h('div', { class: 'eh' }, h('span', { class: 'el', text: 'Epoca' }), all), name, date, rng, desc, cnt, tb, cap);
+  updateEraUI();
+  return card;
+}
+
+/* territori storici: poligoni schematici, ritagliati sulla terraferma */
+function drawTerritories(landPath, vb) {
+  const f = curFrame(); if (!f) return;
+  ctx.save(); ctx.clip(landPath, 'evenodd'); ctx.lineJoin = 'round';
+  for (const t of f.z) {
+    if (!inter(t.b, vb)) continue;
+    const col = REGION_HUES[t.h % REGION_HUES.length];
+    ctx.beginPath();
+    for (let i = 0; i < t.u.length; i++) { const x = toX(t.u[i]), y = toY(t.v[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.closePath();
+    ctx.fillStyle = alpha(col, pal.dark ? .22 : .17); ctx.fill();
+    ctx.strokeStyle = alpha(col, pal.dark ? .85 : .75); ctx.lineWidth = t.p > 1 ? 1.6 : 1.3;
+    ctx.setLineDash(t.p > 1 ? [] : [7, 5]); ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.restore();
+}
+const TL_OFFS = [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, -3], [0, 3], [-1, -2], [1, -2], [-1, 2], [1, 2], [0, -4], [0, 4]];
+const inPoly = (t, u, v) => {
+  let c = false; const n = t.u.length;
+  for (let i = 0, j = n - 1; i < n; j = i++) if ((t.v[i] > v) !== (t.v[j] > v) && u < (t.u[j] - t.u[i]) * (v - t.v[i]) / (t.v[j] - t.v[i]) + t.u[i]) c = !c;
+  return c;
+};
+function drawTerrLabels(grid, pass) {          // pass 'big': imperi, prima dei luoghi; 'small': il resto, dopo
+  const f = curFrame(); if (!f) return;
+  ctx.textBaseline = 'middle';
+  for (const t of f.z) {
+    const x0 = toX(t.lx), y0 = toY(t.ly), w0 = (t.b[2] - t.b[0]) * sz();
+    if ((w0 > 700) !== (pass === 'big')) continue;
+    if (w0 < 60) continue;
+    const text = t.n.toUpperCase(), maxS = w0 > 700 ? 32 : 22;
+    let size = clamp(Math.max(9.5 + (S.z - 5) * 1.5, w0 * .05), 10, maxS), sp = size * .3 + 2;
+    let font = `600 ${size}px ${UI_F}`, w = spacedWidth(font, text, sp);
+    if (w > w0 * .92) {                                      // il territorio e' stretto: rimpicciolisce il nome
+      size *= w0 * .92 / w; if (size < 9) continue;
+      sp = size * .3 + 2; font = `600 ${size}px ${UI_F}`; w = spacedWidth(font, text, sp);
+    }
+    // prova l'ancora e poi posizioni vicine: dentro il territorio, sulla terra, senza coprire altri nomi
+    const st = size * 1.7, top = wide() ? 40 : 76; let pos = null;
+    for (const [dx, dy] of TL_OFFS) {
+      const x = x0 + dx * st * 1.8, y = y0 + dy * st;
+      if (x < 20 || x > S.W - 20 || y < top || y > S.H - 10) continue;
+      if (!inPoly(t, S.u + (x - S.W / 2) / sz(), S.v + (y - S.H / 2) / sz())) continue;
+      if (lastLand && !ctx.isPointInPath(lastLand, x * S.dpr, y * S.dpr, 'evenodd')) continue;
+      const r = [x - w / 2 - 4, y - size / 2 - 2, x + w / 2 + 4, y + size / 2 + 2];
+      if (grid.hit(r)) continue;
+      pos = { x, y, r }; break;
+    }
+    if (!pos) continue;
+    grid.add(pos.r);
+    ctx.font = font; ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = alpha(pal.halo, .85);
+    ctx.fillStyle = alpha(mixc(rgbHex(REGION_HUES[t.h % REGION_HUES.length]), rgbHex(pal.ink), .35), pal.dark ? .95 : .9);
+    spaced(text, pos.x, pos.y, sp, 'center', ctx.strokeStyle, ctx.fillStyle);
+  }
+}
+
+/* pannello nascondibile (solo PC) */
+function setPanel(hidden) {
+  hidden = !!hidden && wide();
+  document.body.classList.toggle('phidden', hidden);
+  prefs.phide = hidden; savePrefs();
+  if (hidden && $('#panel').contains(document.activeElement)) document.activeElement.blur();
+  S.dirty = true; snap.ok = false; updateEraUI(); kick();
+}
+
 let listLimit = 60;
 
 function renderPlaces() {
@@ -1437,16 +1728,31 @@ function renderPlaces() {
   root.append(sb);
   const inp = sb.querySelector('input');
   inp.addEventListener('input', () => { S.q = inp.value; listLimit = 60; renderList(); sb.querySelector('.x').hidden = !S.q; });
-  inp.addEventListener('focus', () => { if (!wide()) setSheet('full'); });
+  inp.addEventListener('focus', () => { if (!wide()) { setSheet('full'); [0, 250, 600].forEach(t => setTimeout(() => { if (document.activeElement === inp) window.scrollTo(0, 0); }, t)); } });
+  /* touch con tendina non aperta del tutto: il campo e' sotto la tastiera, e iOS sposterebbe tutta la pagina in su (e poi di scatto in giu').
+     Si apre la tastiera con un campo d'appoggio in alto, la tendina sale con la sua animazione e solo dopo il focus passa al campo vero. */
+  let tp = null;
+  inp.addEventListener('touchstart', e => { tp = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+  inp.addEventListener('touchend', e => {
+    const t = e.changedTouches[0];
+    if (!tp || wide() || sheetState === 'full' || document.activeElement === inp) { tp = null; return; }
+    const moved = Math.abs(t.clientX - tp.x) > 8 || Math.abs(t.clientY - tp.y) > 8; tp = null;
+    if (moved) return;
+    if (e.cancelable) e.preventDefault();
+    const kp = kbProxy(); kp.focus({ preventScroll: true });
+    setSheet('full');
+    setTimeout(() => { if (document.activeElement === kp) { inp.focus({ preventScroll: true }); } }, 400);
+  }, { passive: false });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const first = $('.pi', elPlaces); first && first.click(); inp.blur(); } });
   // filtri
   const chips = h('div', { class: 'chips' });
   for (const k of ['s', 'r', 'm', 'w', 'o']) {
-    const b = h('button', { class: 'chip', 'aria-pressed': !!prefs.cats[k], html: ICON[k]('currentColor') + CATS[k] });
+    const b = h('button', { class: 'chip', 'aria-pressed': String(!!prefs.cats[k]), html: ICON[k]('currentColor') + CATS[k] });
     b.onclick = () => { prefs.cats[k] = prefs.cats[k] ? 0 : 1; if (!Object.values(prefs.cats).some(Boolean)) prefs.cats[k] = 1; savePrefs(); b.setAttribute('aria-pressed', !!prefs.cats[k]); renderList(); dirty(); };
     chips.append(b);
   }
   root.append(chips);
+  const ec = eraCard(); if (ec) root.append(ec);
   if (S.chapter) root.append(h('div', { class: 'banner' }, h('span', { html: `<b>${S.chapter.set.size}</b> luoghi in <b>${esc(S.chapter.label)}</b>` }), h('button', { onclick: () => { setChapter(null); } }, 'Mostra tutti')));
   root.append(h('div', { id: 'plist' }));
   renderList();
@@ -1520,8 +1826,9 @@ function setChapter(ch, fit) {
 
 /* scheda di un luogo */
 function selectPlace(p, o = {}) {
+  if (panelOff()) setPanel(false);          // la scheda del luogo sta nel pannello: lo riapro
   S.sel = p; S.detail = p; S.bloom = 1;
-  S.q && 0;
+  if (!wide()) setSheet('mid');
   if (o.fly !== false && p.ll) {
     let z = Math.max(S.z, p.c === 'r' ? 6.4 : p.c === 'w' && p.t === 'river' ? 7 : 8.2);
     if (p.c === 'r' && GEO[p.id]) { fitBounds(GEO[p.id].b, 900); }
@@ -1529,7 +1836,7 @@ function selectPlace(p, o = {}) {
     else if (p.c === 'r') flyTo(p.x, p.y, Math.min(z, 6.6)); else flyTo(p.x, p.y, z);
   }
   setTab('places', true);
-  renderPlaces(); if (!wide()) setSheet('mid');
+  renderPlaces();
   setHash('p=' + p.id);
   dirty();
   $('#b-places').scrollTop = 0;
@@ -1557,6 +1864,8 @@ function renderDetail(root, p) {
   if (p.ll) facts.append(h('dt', { text: 'Coordinate' }), h('dd', { text: `${Math.abs(p.ll[1]).toFixed(3)}° ${p.ll[1] >= 0 ? 'N' : 'S'}, ${Math.abs(p.ll[0]).toFixed(3)}° ${p.ll[0] >= 0 ? 'E' : 'O'}` }));
   const nb = new Set(p.v.map(vBook)).size;
   facts.append(h('dt', { text: 'Nella Bibbia' }), h('dd', { text: `${p.vc} ${p.vc === 1 ? 'versetto' : 'versetti'} in ${nb} ${nb === 1 ? 'libro' : 'libri'}` }));
+  if (PER && p.pm) facts.append(h('dt', { text: 'Epoche' }), h('dd', { text: PER.periods.filter((_, i) => p.pm >> i & 1).map(x => x.n).join(' · ') }));
+  if (GEO[p.id] && GEO[p.id].t === 'P' && GEO[p.id].parts.length > 1) facts.append(h('dt', { text: 'Area' }), h('dd', { text: 'Contorni sovrapposti: più sono scuri, più è probabile che quella zona appartenga alla regione. I confini esatti non sono noti.' }));
   if (p.lt === 'c' && p.rad) facts.append(h('dt', { text: 'Area' }), h('dd', { text: `ubicazione approssimata, entro circa ${p.rad >= 1000 ? Math.round(p.rad / 1000) + ' km' : p.rad + ' m'}` }));
   if (p.lt === 's') facts.append(h('dt', { text: 'Posizione' }), h('dd', { text: 'all\'interno di un insediamento, punto esatto ignoto' }));
   root.append(facts);
@@ -1584,10 +1893,10 @@ function renderDetail(root, p) {
       const c = h('button', { class: 'vchip', text: `${vCh(n)}:${vVs(n)}`, 'aria-pressed': 'false' });
       c.onclick = async () => {
         $$('.vchip[aria-pressed="true"]', wrap).forEach(x => x.setAttribute('aria-pressed', 'false')); c.setAttribute('aria-pressed', 'true');
-        quote.hidden = false; quote.replaceChildren(h('div', { class: 'r' }, refText(n), h('a', { href: `../beta.html#${hashOf(n)}` }, 'Apri nel testo →')), h('span', { text: '…' }));
+        quote.hidden = false; quote.replaceChildren(h('div', { class: 'r' }, refText(n), h('a', { href: `../index.html#${hashOf(n)}` }, 'Apri nel testo →')), h('span', { text: '…' }));
         const t = await verseText(n);
-        quote.replaceChildren(h('div', { class: 'r' }, refText(n), h('a', { href: `../beta.html#${hashOf(n)}` }, 'Apri nel testo →')), h('span', { html: highlight(t || 'Testo non disponibile.', p) }));
-        quote.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+        quote.replaceChildren(h('div', { class: 'r' }, refText(n), h('a', { href: `../index.html#${hashOf(n)}` }, 'Apri nel testo →')), h('span', { html: highlight(t || 'Testo non disponibile.', p) }));
+        reveal(quote);
       };
       chips.append(c);
     });
@@ -1608,8 +1917,11 @@ function highlight(t, p) {
 function renderJourneys() {
   const root = elJ; root.replaceChildren();
   if (S.journey) { renderJourneyDetail(root); return; }
-  root.append(h('p', { class: 'note', style: 'margin:2px 2px 12px', text: 'Scegli un viaggio per vederlo sulla mappa e ripercorrerlo tappa per tappa.' }));
-  JR.forEach(j => root.append(h('button', { class: 'jcard', onclick: () => openJourney(j) },
+  const jl = S.era ? JR.filter(j => j.pm & eraBit()) : JR;
+  if (S.era) root.append(h('div', { class: 'banner' }, h('span', { html: `<b>${jl.length}</b> ${jl.length === 1 ? 'itinerario' : 'itinerari'} in <b>${esc(eraName(S.era))}</b>` }), h('button', { onclick: () => setEra(0) }, 'Mostra tutti')));
+  else root.append(h('p', { class: 'note', style: 'margin:2px 2px 12px', text: 'Scegli un viaggio per vederlo sulla mappa e ripercorrerlo tappa per tappa.' }));
+  if (!jl.length) root.append(h('div', { class: 'empty', text: 'Nessun itinerario in questa epoca.' }));
+  jl.forEach(j => root.append(h('button', { class: 'jcard', onclick: () => openJourney(j) },
     h('span', { class: 'sw', style: `background:${j.c}` }),
     h('span', {}, h('div', { class: 't', text: j.t }), h('div', { class: 's', text: j.s })),
     h('span', { class: 'r', text: j.ref }))));
@@ -1619,9 +1931,9 @@ function openJourney(j, noFit) {
   S.jprog = 0; S.jplay = false; S.jstop = -1; S.jfocus = false;
   S.sel = null; S.detail = null; S.chapter = null;
   setTab('journeys', true); renderJourneys(); renderPlaces();
+  if (!wide()) setSheet('mid');
   if (!noFit) fitBounds(j.b, 1000, 40);
   setHash('j=' + j.id); dirty();
-  if (!wide()) setSheet('mid');
 }
 function closeJourney() {
   S.journey = null; S.jplay = false; S.jprog = 0; S.jstop = -1;
@@ -1630,7 +1942,7 @@ function closeJourney() {
 function setJStop(i, focus) {
   S.jstop = i;
   const li = $$('.stop', elJ); li.forEach((x, k) => x.classList.toggle('on', k === i));
-  const on = li[i]; if (on && S.tab === 'journeys' && !focus) on.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+  const on = li[i]; if (on && S.tab === 'journeys' && !focus) reveal(on);
   const cnt = $('#jcnt'); if (cnt) cnt.textContent = `${Math.max(0, i) + 1} / ${S.journey.j.stops.length}`;
   S.dirty = true;
 }
@@ -1690,28 +2002,144 @@ function setTab(t, silent) {
   $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
   $('#b-places').hidden = t !== 'places'; $('#b-journeys').hidden = t !== 'journeys';
   if (!silent) { if (t === 'journeys') renderJourneys(); }
+  syncBar();
 }
-$$('#tabs button').forEach(b => b.onclick = () => {
-  setTab(b.dataset.t);
-  if (b.dataset.t === 'journeys' && !wide()) setSheet('mid');
-});
-let sheetState = 'mid';
+$$('#tabs button').forEach(b => b.onclick = () => { setTab(b.dataset.t); });
+
+/* telefono: la tendina ha tre posizioni: nascosta, a meta', tutta aperta */
+let sheetState = 'hidden', sheetY = 0;
+const sheetEl = $('#panel');
+function sheetHeight(s) {
+  const H = sheetEl.offsetHeight;
+  return s === 'full' ? H : s === 'mid' ? Math.min(H, Math.round(innerHeight * .42)) : 0;
+}
+const sheetPos = s => s === 'hidden' ? sheetEl.offsetHeight + 24 : sheetEl.offsetHeight - sheetHeight(s);
+function moveSheet(y) { sheetY = y; sheetEl.style.transform = `translate3d(0,${y}px,0)`; }
+function syncBar() { $$('#mbar button').forEach(b => b.setAttribute('aria-pressed', sheetState !== 'hidden' && b.dataset.t === S.tab)); }
 function setSheet(s) {
-  if (wide()) return; sheetState = s; document.body.dataset.sheet = s;
-  const H = innerHeight, px = s === 'peek' ? 150 : s === 'mid' ? H * .46 : H - 70;
-  $('#panel').style.setProperty('--sh', px + 'px'); S.dirty = true; kick();
-  setTimeout(() => { S.dirty = true; kick(); }, 320);
+  if (wide()) return;
+  sheetState = s; document.body.dataset.sheet = s;
+  const a = document.activeElement;
+  if (s !== 'full' && a && sheetEl.contains(a) && a.tagName === 'INPUT') a.blur();
+  moveSheet(sheetPos(s));
+  // la parte fuori schermo diventa spazio in fondo, cosi' si arriva sempre all'ultima riga
+  const hidden = s === 'hidden' ? 0 : sheetEl.offsetHeight - sheetHeight(s);
+  $$('.pbody').forEach(p => { p.style.paddingBottom = (hidden + 18) + 'px'; });
+  document.documentElement.style.setProperty('--toast-b', ($('#mbar').offsetHeight + (s === 'full' ? 0 : sheetHeight(s)) + 12) + 'px');
+  syncBar();
 }
+$$('#mbar button').forEach(b => b.onclick = () => {
+  const t = b.dataset.t;
+  if (sheetState !== 'hidden' && S.tab === t) { setSheet('hidden'); return; }
+  setTab(t); setSheet(sheetState === 'hidden' ? 'mid' : sheetState);
+});
 (() => {
-  const g = $('#grab'), pn = $('#panel'); let y0 = 0, h0 = 0, on = false, vy = 0, ly = 0, lt = 0;
-  g.addEventListener('pointerdown', e => { g.setPointerCapture(e.pointerId); on = true; y0 = e.clientY; h0 = pn.getBoundingClientRect().height; pn.classList.add('dragging'); ly = e.clientY; lt = performance.now(); vy = 0; });
-  g.addEventListener('pointermove', e => { if (!on) return; const hh = clamp(h0 + (y0 - e.clientY), 120, innerHeight - 70); pn.style.setProperty('--sh', hh + 'px'); const now = performance.now(); vy = (e.clientY - ly) / Math.max(1, now - lt); ly = e.clientY; lt = now; S.dirty = true; kick(); });
-  const up = () => { if (!on) return; on = false; pn.classList.remove('dragging'); const hh = pn.getBoundingClientRect().height, H = innerHeight;
-    const pts = { peek: 150, mid: H * .46, full: H - 70 }; let best = 'mid', bd = 1e9;
-    const proj = hh - vy * 180; for (const k in pts) { const d = Math.abs(pts[k] - proj); if (d < bd) { bd = d; best = k; } } setSheet(best); };
-  g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
-  g.addEventListener('click', () => { if (Math.abs(ly - y0) < 4) setSheet(sheetState === 'peek' ? 'mid' : sheetState === 'mid' ? 'full' : 'peek'); });
+  const grab = $('#grab'); let d = null, swallow = 0;
+  const start = (x, y, target) => { d = { x, y, target, mode: null, base: 0, from: 0, pts: [] }; };
+  const move = (x, y, e) => {
+    if (!d || d.mode === 'no') return;
+    const dx = x - d.x, dy = y - d.y;
+    if (!d.mode) {
+      if (!dx && !dy) return;
+      if (Math.abs(dx) > Math.abs(dy)) { d.mode = 'no'; return; }
+      const body = d.target.closest('.pbody');
+      // a tendina tutta aperta il contenuto scorre; si trascina solo dalla maniglia o tirando giu' dall'inizio
+      if (sheetState === 'full' && body && !(body.scrollTop <= 0 && dy > 0)) { d.mode = 'no'; return; }
+      if (e.cancelable) e.preventDefault();
+      if (Math.abs(dy) < 5) return;
+      d.mode = 'sheet'; d.base = y;
+      d.from = new DOMMatrixReadOnly(getComputedStyle(sheetEl).transform).m42;
+      sheetEl.classList.add('dragging');
+    }
+    if (e.cancelable) e.preventDefault();
+    let ny = d.from + (y - d.base);
+    if (ny < 0) ny *= .2;
+    moveSheet(Math.min(ny, sheetEl.offsetHeight));
+    const now = e.timeStamp; d.pts.push([now, y]); while (d.pts.length > 2 && now - d.pts[0][0] > 90) d.pts.shift();
+  };
+  const end = e => {
+    if (!d) return; const g = d; d = null;
+    if (g.mode !== 'sheet') return;
+    swallow = performance.now() + 350;
+    const a = g.pts[0], b = g.pts[g.pts.length - 1];
+    const v = a && b && b[0] > a[0] && e.timeStamp - b[0] < 80 ? (b[1] - a[1]) / (b[0] - a[0]) : 0;   // px/ms, positivo = verso il basso
+    const proj = sheetY + v * 220, mid = sheetPos('mid');
+    // partendo dall'alto un colpo secco si ferma a meta'; scompare solo se la si porta piu' in basso
+    const opts = sheetY < mid - 20 ? ['full', 'mid'] : ['full', 'mid', 'hidden'];
+    const best = opts.reduce((m, k) => Math.abs(sheetPos(k) - proj) < Math.abs(sheetPos(m) - proj) ? k : m);
+    sheetEl.classList.remove('dragging');
+    setSheet(best);
+  };
+  sheetEl.addEventListener('touchstart', e => { if (wide() || e.touches.length !== 1) return; const t = e.touches[0]; start(t.clientX, t.clientY, e.target); }, { passive: true });
+  sheetEl.addEventListener('touchmove', e => { const t = e.touches[0]; move(t.clientX, t.clientY, e); }, { passive: false });
+  sheetEl.addEventListener('touchend', end); sheetEl.addEventListener('touchcancel', end);
+  // mouse (finestra stretta su PC): si trascina dalla maniglia
+  grab.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; grab.setPointerCapture(e.pointerId); start(e.clientX, e.clientY, grab); });
+  grab.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') move(e.clientX, e.clientY, e); });
+  grab.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') end(e); });
+  sheetEl.addEventListener('click', e => { if (performance.now() < swallow) { e.preventDefault(); e.stopPropagation(); } }, true);
+  grab.addEventListener('click', () => setSheet(sheetState === 'full' ? 'mid' : 'full'));
 })();
+/* scorre solo l'elenco della tendina, senza spostare la pagina */
+function reveal(el) {
+  const box = el.closest('.pbody'); if (!box) return;
+  const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+  const bottom = wide() ? b.bottom : Math.min(b.bottom, innerHeight - $('#mbar').offsetHeight);
+  const d = r.top < b.top ? r.top - b.top : r.bottom > bottom ? Math.min(r.bottom - bottom, r.top - b.top) : 0;
+  if (d) box.scrollBy({ top: d, behavior: reduceMotion ? 'auto' : 'smooth' });
+}
+/* iPhone con app salvata sulla Home: porta la pagina all'altezza piena dello schermo */
+(() => {
+  const de = document.documentElement, ios = /iPhone|iPod/.test(navigator.userAgent);
+  const stand = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  if (!ios) return;
+  let probe = null, fell = false;
+  const full = () => Math.max(screen.width, screen.height), portrait = () => innerHeight > innerWidth;
+  const typing = () => document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'search';
+  function run() {
+    if (!stand() || !portrait()) { de.classList.remove('ios-sa'); return; }
+    if (typing()) return;
+    de.style.setProperty('--full', full() + 'px'); de.classList.add('ios-sa');
+    setTimeout(() => {
+      if (fell || typing() || !portrait()) return;
+      if (!probe) { probe = h('div', { style: 'position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none' }); document.body.append(probe); }
+      if (full() - probe.offsetHeight > 8) {     // ripiego: il layout parte sotto la barra di stato e arriva in fondo
+        fell = true; const m = $('meta[name=viewport]'); m.setAttribute('content', m.getAttribute('content').replace('viewport-fit=cover', 'viewport-fit=auto'));
+      }
+    }, 350);
+  }
+  run();
+  ['orientationchange', 'pageshow', 'focus', 'resize'].forEach(ev => addEventListener(ev, () => setTimeout(run, 100)));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(run, 100); });
+  // dopo la tastiera iOS puo' lasciare il viewport corto: si fa ricalcolare
+  document.addEventListener('focusout', e => { if (e.target.tagName !== 'INPUT') return; setTimeout(() => {
+    if (!stand() || !portrait() || typing() || full() - innerHeight <= 4) return;
+    const app = $('#app'), box = $('#b-places'), top = box.scrollTop; app.style.display = 'none'; void app.offsetHeight; app.style.display = ''; box.scrollTop = top; run(); resize(); dirty();
+  }, 250); });
+})();
+
+/* tastiera: serve solo a lasciare spazio in fondo all'elenco */
+(() => {
+  const vv = window.visualViewport; if (!vv) return;
+  const root = document.documentElement.style;
+  const upd = () => {
+    const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop);
+    root.setProperty('--kbh', (kb + 64) + 'px');
+    document.body.classList.toggle('kb', kb > 80 && !wide());
+  };
+  vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); upd();
+})();
+/* niente zoom di pagina col pizzico (iOS); la mappa gestisce il suo zoom da sola */
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+let kbProxyEl = null;
+function kbProxy() {
+  if (!kbProxyEl) {
+    kbProxyEl = h('input', { type: 'search', 'aria-hidden': 'true', tabindex: '-1', autocomplete: 'off', style: 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0;font-size:16px;pointer-events:none' });
+    document.body.append(kbProxyEl);
+  }
+  return kbProxyEl;
+}
 
 function setHash(s) { try { history.replaceState(null, '', s ? '#' + s : location.pathname + location.search); } catch (e) {} }
 function applyHash() {
@@ -1723,7 +2151,7 @@ function applyHash() {
     const bi = books.findIndex(b => b.id.toLowerCase() === m[1].toLowerCase());
     if (bi >= 0) {
       const ps = placesInChapter(bi + 1, +m[2]);
-      if (ps.length) { setChapter({ set: new Set(ps.map(p => p.id)), label: `${books[bi].n} ${+m[2]}`, b: bi + 1, c: +m[2] }, true); return true; }
+      if (ps.length) { setTab('places', true); if (!wide()) setSheet('mid'); setChapter({ set: new Set(ps.map(p => p.id)), label: `${books[bi].n} ${+m[2]}`, b: bi + 1, c: +m[2] }, true); return true; }
       toast(`Nessun luogo localizzato in ${books[bi].n} ${+m[2]}`);
     }
   }
@@ -1747,7 +2175,7 @@ function bindLayers() {
     seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === prefs.rstyle));
     rint.value = Math.round(prefs.rint * 100); rtint.value = Math.round(prefs.rtint * 100);
     $('#v-int').textContent = rint.value + '%'; $('#v-tint').textContent = rtint.value + '%';
-    $('#r-tint').classList.toggle('off', prefs.rstyle === 'atlas' && !atlasFail);
+    $('#r-tint').classList.toggle('off', !(prefs.rstyle === 'atlas' && !atlasFail));
   };
   seg.querySelectorAll('button').forEach(x => x.onclick = () => { prefs.rstyle = x.dataset.v; if (x.dataset.v === 'atlas') { atlasFail = false; failedBy.atlas = 0; } syncRel(); savePrefs(); dirty(); });
   rint.oninput = () => { prefs.rint = rint.value / 100; syncRel(); savePrefs(); dirty(); };
@@ -1779,9 +2207,13 @@ $('#zin').onclick = () => zoomAnimated(S.z + 1); $('#zout').onclick = () => zoom
 $('#home').onclick = () => { homeView(); };
 $$('#pback,#fback').forEach(a => a.addEventListener('click', e => {
   const from = new URLSearchParams(location.search).get('from');
-  if (from) { e.preventDefault(); location.href = '../beta.html#' + from; }
+  if (from) { e.preventDefault(); location.href = '../index.html#' + from; }
 }));
-addEventListener('resize', () => { resize(); });
+addEventListener('resize', () => {
+  if (wide()) { sheetEl.style.transform = ''; $$('.pbody').forEach(p => { p.style.paddingBottom = ''; }); delete document.body.dataset.sheet; }
+  else setSheet(sheetState);
+  resize();
+});
 addEventListener('storage', e => { if (e.key === LS) { applyTheme(); dirty(); } });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); dirty(); });
 addEventListener('online', () => { prefs.relief_failed = false; atlasFail = false; terrOff = false; terrFail = 0; failedBy.shade = failedBy.atlas = 0; dirty(); });
@@ -1789,16 +2221,33 @@ addEventListener('popstate', () => applyHash());
 
 async function boot() {
   applyTheme();
-  SERIF_F = SERIF(); UI_F = UIF();
+  UI_F = UIF();
   try { await loadAll(); } catch (e) {
     $('#boot div').innerHTML = 'Non riesco a caricare i dati della mappa.<br><small>Controlla la connessione e riprova.</small>'; console.error(e); return;
   }
   P.forEach(p => { if (p.t === 'river' || p.t === 'wadi') riverNames.add(norm(p.e.replace(/\s+\d+$/, ''))); });
   riverNames.add('jordan'); riverNames.add('nile'); riverNames.add('euphrates'); riverNames.add('tigris');
   bindLayers();
-  setSheet('mid');
+  if (PER) {
+    const ico = d => `<svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="${d}"/></svg>`;
+    $('#eraflag').append(
+      h('button', { id: 'eraprev', 'aria-label': 'Epoca precedente', onclick: () => setEra(S.era - 1), html: ico('M15 5l-7 7 7 7') }),
+      h('span', { id: 'eraft' }),
+      h('button', { id: 'eranext', 'aria-label': 'Epoca successiva', onclick: () => setEra(S.era + 1), html: ico('M9 5l7 7-7 7') }),
+      h('button', { id: 'erax', 'aria-label': 'Mostra tutte le epoche', onclick: () => setEra(0), html: ico('M6 6l12 12M18 6L6 18') }));
+  }
+  $('#phide').addEventListener('click', () => setPanel(true));
+  $('#pshow').addEventListener('click', () => setPanel(false));
+  addEventListener('keydown', e => {
+    if (e.key.toLowerCase() !== 'p' || e.ctrlKey || e.metaKey || e.altKey || !wide()) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return;
+    e.preventDefault(); setPanel(!document.body.classList.contains('phidden'));
+  });
+  if (prefs.phide && wide()) document.body.classList.add('phidden');
+  updateEraUI();
+  setSheet('hidden');
   resize();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { SERIF_F = SERIF(); UI_F = UIF(); textW.clear(); dirty(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { UI_F = UIF(); textW.clear(); dirty(); });
   renderPlaces(); renderJourneys();
   // vista iniziale
   const pd = pad(); S.z = clamp(7.0, S.minZ, S.maxZ);
@@ -1808,7 +2257,7 @@ async function boot() {
   S.dirty = true; draw(); kick();
   applyHash();
   setTimeout(() => $('#boot').classList.add('off'), 60);
-  window.__map = { S, P, JR, byId, selectPlace, openJourney, flyTo, setChapter, draw: () => { S.dirty = true; draw(); }, setSheet, hits: () => hits, prefs };
+  window.__map = { S, P, JR, byId, selectPlace, openJourney, flyTo, setChapter, setEra, setPanel, curFrame, draw: () => { S.dirty = true; draw(); }, setSheet, hits: () => hits, prefs };
 }
 boot();
 })();
