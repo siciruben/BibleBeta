@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v9';
+const CACHE_NAME = 'bibbia-shell-v10';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
@@ -36,8 +36,9 @@ self.addEventListener('install', event => {
     })()
   );
 
-  // Non attiviamo forzatamente la nuova versione.
-  // Aspetta che le finestre della vecchia versione vengano chiuse.
+  // Le pagine vengono sempre rilette dalla rete (vedi sotto), quindi la nuova versione
+  // puo' attivarsi subito: non resta "in attesa" e non genera falsi avvisi di aggiornamento.
+  self.skipWaiting();
 });
 
 /* ATTIVAZIONE */
@@ -86,7 +87,8 @@ self.addEventListener('fetch', event => {
       (async () => {
         try {
           // Cerca sempre online la versione più recente.
-          const response = await fetch(request);
+          // 'no-cache' obbliga a controllare col server, cosi' non si riusa una copia vecchia della pagina.
+          const response = await fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' });
 
           if (response && response.ok) {
             const cache = await caches.open(CACHE_NAME);
