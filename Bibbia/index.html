@@ -1545,6 +1545,23 @@ body.home-on #navpill{visibility:hidden}
   .hm-tools .hm-tt{align-self:end}
   .hm-tools .hm-td{align-self:start}
 }
+/* logo B: stessa misura dei pulsanti della barra (38px su computer e tablet, 40px nella Home su telefono) */
+@media (min-width:761px){#bar .blogo{width:38px;height:38px}}
+@media (max-width:760px){.hlogo{width:40px;height:40px}}
+/* Note beta: stessi pulsanti a cerchio della barra del lettore */
+.nbtop{--pb-h:38px;--pb-on:color-mix(in srgb,var(--accent) 12%,var(--bg));gap:6px}
+.nbtop .ibtn{width:var(--pb-h);height:var(--pb-h);border-radius:999px;color:var(--ink2);-webkit-tap-highlight-color:transparent}
+.nbtop .ibtn svg{width:20px;height:20px}
+.nbtop .ibtn:hover:not(:disabled){background:var(--accent-soft);color:var(--accent)}
+.nbtop .ibtn.on,.nbtop .ibtn[aria-pressed="true"],.nbtop .ibtn[aria-expanded="true"]{background:var(--pb-on);color:var(--accent)}
+@media (max-width:760px){
+  .nbtop{--pb-h:40px;gap:4px}
+  .nbtop .ibtn{background:var(--bg2)}
+  .nbtop .ibtn:hover:not(:disabled){background:var(--accent-soft)}
+  .nbtop .ibtn.on,.nbtop .ibtn[aria-pressed="true"],.nbtop .ibtn[aria-expanded="true"]{background:var(--pb-on)}
+  .nbtop .nbst{max-width:60px}
+}
+@media (max-width:940px) and (max-height:520px) and (orientation:landscape) and (hover:none){.nbtop{--pb-h:38px}}
 </style>
 </head>
 <body>
