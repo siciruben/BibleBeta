@@ -158,7 +158,7 @@ input,textarea,select,[contenteditable=""],[contenteditable="true"]{-webkit-user
 .word-layout .layout-label{font-size:12px;color:var(--ink2);font-weight:600}
 .word-layout .seg{width:auto;display:flex}
 .word-layout .seg button{font-size:12px;padding:5px 9px}
-@media(max-width:760px){#multiCopyToggle,#mapbtn{display:none}.words{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;direction:ltr!important;unicode-bidi:isolate;overflow-x:auto;overflow-y:hidden;padding:2px 2px 12px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.words .w{flex:0 0 auto;direction:ltr!important;unicode-bidi:isolate;scroll-snap-align:start}.word-layout{display:none!important}}
+@media(max-width:760px){#multiCopyToggle,#mapbtn,#stobtn{display:none}.words{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;direction:ltr!important;unicode-bidi:isolate;overflow-x:auto;overflow-y:hidden;padding:2px 2px 12px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.words .w{flex:0 0 auto;direction:ltr!important;unicode-bidi:isolate;scroll-snap-align:start}.word-layout{display:none!important}}
 
 .w{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:68px;max-width:140px;padding:10px 8px 8px;border-radius:12px;background:var(--card);box-shadow:0 0 0 1px var(--line) inset;text-align:center;transition:transform .12s,box-shadow .12s}
 .w:hover,.w.word-hover{box-shadow:0 0 0 2px var(--accent) inset}
@@ -346,7 +346,7 @@ body.home-on #prev,body.home-on #next,body.home-on #titlebtn{visibility:hidden}
 .hrn{font-family:var(--serif);font-weight:600;font-size:18px}
 .ex{font-family:var(--serif);font-size:14px;color:var(--ink2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tabbar{display:none}
-@media (min-width:761px){.hbtns #home-ver,.hbtns #home-off,.hbtns #home-set{display:none}}
+@media (min-width:761px){.hbtns #home-sto,.hbtns #home-ver,.hbtns #home-off,.hbtns #home-set{display:none}}
 /* Home: con un pannello aperto il velo lascia passare il tocco, cosi' un altro pulsante in alto si attiva al primo tocco */
 body.home-on.pop-open .scrim{pointer-events:none}
 @media (max-width:760px){
@@ -1633,6 +1633,7 @@ body.home-on #navpill{visibility:hidden}
     <div class="baract" id="baract">
     <button class="ibtn" id="searchbtn" aria-label="Cerca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
     <button class="ibtn" id="mapbtn" aria-label="Mappa biblica" title="Mappa biblica"><svg viewBox="0 0 24 24"><path d="M12 20.5s-6-5.4-6-10.5a6 6 0 0 1 12 0c0 5.1-6 10.5-6 10.5z"/><circle cx="12" cy="10" r="2"/></svg></button>
+    <button class="ibtn" id="stobtn" aria-label="Storia biblica" title="Storia biblica"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button>
     <button class="ibtn vbtn pillb" id="verbtn" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button>
     <button class="ibtn pillb" id="trbtn" type="button" hidden aria-pressed="false" aria-label="Traduci"><svg viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.6 3.2 2.7 5.8 6 7.5M10 5c-.6 3.4-3 6.4-6.5 8M13 21l4-9 4 9M14.4 18h5.2"/></svg><span class="plbl">Traduci</span></button>
     <button class="ibtn pillb" id="multiCopyToggle" type="button" aria-label="Attiva selezione multipla" title="Selezione multipla"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><span class="plbl">Seleziona</span></button>
@@ -1643,7 +1644,7 @@ body.home-on #navpill{visibility:hidden}
   <div id="prog"></div></header>
   <div id="body">
     <section id="home" aria-label="Home"><div class="hwrap">
-      <div class="htop"><div class="hid"><svg class="hlogo" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="15" fill="#1f1e1d"/><text x="15" y="21.7" text-anchor="middle" font-size="19" font-weight="700" fill="#e08b6b">B</text></svg><div class="hidt"><span class="hbrand">Bibbia</span><span class="hdate" id="hdate"></span></div></div><div class="hbtns"><button class="ibtn vbtn" id="home-ver" type="button" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button><button class="ibtn" id="home-off" type="button" data-pop="opop" aria-label="Scarica per uso offline"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button><button class="ibtn" id="home-set" type="button" data-pop="pop" aria-label="Aspetto del testo"><svg viewBox="0 0 24 24"><path d="M3 19l5-13 5 13M5 14h6M15 19l3.5-8 3.5 8M16.3 16.5h4.4"/></svg></button></div></div>
+      <div class="htop"><div class="hid"><svg class="hlogo" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="15" fill="#1f1e1d"/><text x="15" y="21.7" text-anchor="middle" font-size="19" font-weight="700" fill="#e08b6b">B</text></svg><div class="hidt"><span class="hbrand">Bibbia</span><span class="hdate" id="hdate"></span></div></div><div class="hbtns"><button class="ibtn" id="home-sto" type="button" aria-label="Storia biblica" title="Storia biblica"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button><button class="ibtn vbtn" id="home-ver" type="button" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button><button class="ibtn" id="home-off" type="button" data-pop="opop" aria-label="Scarica per uso offline"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button><button class="ibtn" id="home-set" type="button" data-pop="pop" aria-label="Aspetto del testo"><svg viewBox="0 0 24 24"><path d="M3 19l5-13 5 13M5 14h6M15 19l3.5-8 3.5 8M16.3 16.5h4.4"/></svg></button></div></div>
       <div class="hm-hero">
         <div class="hm-pill rv"><i></i><span>Testo, lessico e studio in un solo posto</span></div>
         <h1 class="hhead hm-title" aria-label="Cosa cerchi oggi?"><span class="hmw" style="--i:0">Cosa</span> <span class="hmw" style="--i:1">cerchi</span> <span class="hmw" style="--i:2">oggi?</span></h1>
@@ -1736,6 +1737,7 @@ body.home-on #navpill{visibility:hidden}
   <button type="button" role="menuitemcheckbox" class="mitem" id="mi-multi" aria-checked="false"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><span>Selezione multipla</span><i class="msw"></i></button>
   <button type="button" role="menuitemcheckbox" class="mitem" id="mi-ink" aria-checked="false"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg><span>Penna</span><i class="msw"></i></button>
   <div class="msep" role="separator"></div>
+  <button type="button" role="menuitem" class="mitem" id="mi-sto"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Storia biblica</span></button>
   <button type="button" role="menuitem" class="mitem" id="mi-off"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Scarica per uso offline</span></button>
 </div>
 <div class="pop" id="opop" role="dialog" aria-label="Uso offline">
@@ -3482,13 +3484,14 @@ setInterval(homeTick,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)homeTick();});
 addEventListener('focus',homeTick);
 function lastPos(){const l=store.last;if(!l)return null;const bi=idIdx(l.id);return bi<0?null:{bi,c:Math.min(l.c,B[bi].v.length),v:null};}
+function openStoria(){location.href='storia/index.html';}
 function openMap(){const id=B[S.bi].id.toLowerCase(),c=S.c;location.href='mappa/index.html?from='+encodeURIComponent(id+'-'+c+(S.v?'-'+S.v:''))+'#ch='+id+'-'+c;}
 function setNavView(v){S.navView=v;$$('#navseg button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));buildNav();syncNavFlags();}
 function bindExtra(){setTimeout(bindMobile,0);setTimeout(bindDiag,0);setTimeout(bindHeal,0);
   $('#tb-books').onclick=()=>{setNavView('books');openNav();};
   $('#tb-saved').onclick=()=>{setNavView('saved');openNav();};
   $('#tb-search').onclick=openSearch;
-  $('#tb-map').onclick=openMap;$('#mapbtn').onclick=openMap;
+  $('#tb-map').onclick=openMap;$('#mapbtn').onclick=openMap;$('#stobtn').onclick=openStoria;$('#home-sto').onclick=openStoria;
   $('#tb-home').onclick=showHome;$('.brand').onclick=showHome;$('.hbrand').onclick=showHome;
   $('#hsearch').onclick=openSearch;
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!['light','dark','pergamena','custom'].includes(store.set.th))applySettings();});
@@ -3741,7 +3744,7 @@ if(SW_OK){
    toglie la copia dell'app salvata sul dispositivo e la riscarica, cosi' alla riapertura parte la versione nuova.
    I dati scaricati per l'uso offline (cache "data") restano. */
 (function(){
-  const APP_BUILD='2026-12-04T18:00:00+01:00';
+  const APP_BUILD='2026-12-04T19:00:00+01:00';
   const btn=document.getElementById('appupdatebtn'),hint=document.getElementById('appupdatehint');if(!btn)return;
   const say=(t,n)=>{hint.textContent=t;hint.classList.toggle('new',!!n);};
   /* bollino rosso sui pulsanti (download, menu \u22ef) e avviso nel pannello */
@@ -4743,6 +4746,7 @@ mo.observe(document.body,{attributes:true,attributeFilter:['class']});
 const proxy=(mi,id)=>{const el=g(mi);if(el)el.addEventListener('click',()=>{const b=g(id);if(b)b.click();if(typeof closePops==='function')closePops();sync();});};
 proxy('mi-tr','trbtn');proxy('mi-multi','multiCopyToggle');proxy('mi-ink','inkbtn');
 /* "Scarica per uso offline" apre il suo pannello al posto del menu */
+g('mi-sto').addEventListener('click',e=>{e.stopPropagation();openStoria();});
 g('mi-off').addEventListener('click',e=>{e.stopPropagation();if(typeof togglePop==='function')togglePop('opop',e);});
 /* v22: il pulsante del pannello aperto (Aa, versione, offline, menu) si colora tutto */
 const popBtns=()=>document.querySelectorAll('#bar [data-pop]');
