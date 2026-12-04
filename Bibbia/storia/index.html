@@ -154,10 +154,17 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .ev.sp{display:flex;align-items:stretch}.sp .th{flex:none;width:92px;font-size:30px}.sp .bd{flex:1;min-width:0;padding:12px 14px}.sp h3{font-size:16.5px;margin-top:3px}
 .nums{display:flex;gap:18px;margin-top:8px}.nums div{font:400 24px/1 Georgia,serif}.nums span{display:block;font:500 11px var(--ui);color:var(--ink2);margin-top:2px}
 .hero .nums{margin-top:10px}
-.tabbar{position:fixed;z-index:20;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;height:64px;padding:6px;display:flex;border-radius:32px;background:var(--panel);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);box-shadow:var(--shadow);border:1px solid var(--line)}
-.tabbar button{flex:1;border:0;border-radius:26px;background:transparent;color:var(--ink3);font:600 10.5px var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.tabbar button.on{background:var(--bg2);color:var(--accent)}.tabbar svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.tabbar .aa{font:600 17px/21px Georgia,serif;font-style:normal}
-@media(min-width:900px){body.p-open .tabbar{right:456px}}
+.tabbar{position:fixed;z-index:35;display:flex;align-items:center;gap:2px;left:0;right:0;width:max-content;max-width:calc(100vw - 28px);margin:0 auto;height:58px;padding:0 7px;border-radius:999px;bottom:calc(max(env(safe-area-inset-bottom) - 14px,0px) + 6px);background:var(--card);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.10);transition:opacity .2s,transform .25s}
+.tabbar button{display:flex;align-items:center;justify-content:center;height:44px;min-width:46px;padding:0 11px;border:0;border-radius:999px;background:transparent;color:var(--ink2);font:600 13px/1 var(--ui);transition:background .25s,color .25s,padding .25s}
+.tabbar button svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tabbar .aa{font:600 17px/22px Georgia,serif;font-style:normal;flex:none;width:22px;text-align:center}
+.tabbar .tl{display:block;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .28s cubic-bezier(.2,.8,.2,1),opacity .2s,margin .28s}
+.tabbar button.on{background:color-mix(in srgb,var(--accent) 12%,var(--bg));color:var(--accent);padding:0 15px 0 12px}
+.tabbar button.on .tl{max-width:90px;opacity:1;margin-left:7px}
+.tabbar button:active{transform:scale(.94)}
+@media(prefers-reduced-motion:reduce){.tabbar button,.tabbar .tl{transition:none}}
+@media(max-width:760px){body.p-open .tabbar{opacity:0;transform:translateY(120%);pointer-events:none;visibility:hidden}}
+@media(min-width:900px){body.p-open .tabbar{right:440px}}
 </style>
 </head>
 <body>
@@ -167,7 +174,7 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
   <div class="chips" id="chips"></div>
 </header>
 <main id="main"></main>
-<nav class="tabbar" id="seg" role="group" aria-label="Sezione"><button data-v="ev" class="on" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Eventi</button><button data-v="pe" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Personaggi</button><button data-v="bk" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 4.5h10a3 3 0 013 3V20H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h10"/></svg>Libri</button><button data-v="di" aria-pressed="false"><i class="aa">Aa</i>Dizionario</button></nav>
+<nav class="tabbar" id="seg" role="group" aria-label="Sezione"><button type="button" data-v="ev" class="on" aria-pressed="true" aria-label="Eventi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg><span class="tl">Eventi</span></button><button type="button" data-v="pe" aria-pressed="false" aria-label="Personaggi"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 20c.8-4 3.2-6 6.5-6s5.7 2 6.5 6"/></svg><span class="tl">Personaggi</span></button><button type="button" data-v="bk" aria-pressed="false" aria-label="Libri"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/></svg><span class="tl">Libri</span></button><button type="button" data-v="di" aria-pressed="false" aria-label="Dizionario"><i class="aa">Aa</i><span class="tl">Dizionario</span></button></nav>
 <div id="bd"></div>
 <aside id="panel" role="dialog" aria-label="Dettaglio"><div class="ph"><i class="grab"></i><span class="phl" id="phl"></span><button class="trb" id="ptr" type="button" hidden aria-pressed="false" aria-label="Traduci in italiano"><svg viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.6 3.2 2.7 5.8 6 7.5M10 5c-.6 3.4-3 6.4-6.5 8M13 21l4-9 4 9M14.4 18h5.2"/></svg><span class="trl">Traduci</span></button><button id="px" type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pb" id="pb"></div></aside>
 <footer>Date in cronologia: dove gli studiosi non concordano sono mostrate entrambe le ipotesi. Immagini da Wikipedia e Wikimedia Commons: ogni licenza è indicata nella pagina collegata.<br>Personaggi: parentele, numero di versetti e prima menzione da <a href="https://github.com/robertrouse/theographic-bible-metadata" target="_blank" rel="noopener" style="color:var(--accent)">Theographic Bible Metadata</a>, licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" style="color:var(--accent)">CC BY-SA 4.0</a>; le date di Theographic non sono usate. Nomi, riassunti, epoche e date sono scritti per questo portale.<br>Cronologia completa: eventi e collegamenti da Theographic (CC BY-SA 4.0), con le date di Ussher e F. N. Jones. Dizionario: <i>Easton’s Bible Dictionary</i> (1897, pubblico dominio) nella versione di Theographic, CC BY-SA 4.0. Libri: autori e datazioni scritti per questo portale.</footer>
@@ -487,13 +494,24 @@ drawChips();
 $('#chips').addEventListener('click',async e=>{const b=e.target.closest('.chip');if(!b)return;$('#q').value='';
   if(b.dataset.m){closePanel();evMode=b.dataset.m;try{history.replaceState(null,'',evMode==='all'?'#cronologia':location.pathname+location.search);}catch(x){}drawChips();draw();scrollTo(0,0);if(!(await ensure('ev')))peState='err';if(view==='ev'){drawChips();draw();}return;}
   if(b.dataset.l){dLet=b.dataset.l;drawChips();draw();scrollTo(0,0);return;}
-  draw();document.querySelectorAll('.chip[data-e]').forEach(c=>c.classList.toggle('on',c===b));const t=document.getElementById('e-'+b.dataset.e);if(t)t.scrollIntoView({behavior:'smooth'});});
+  draw();document.querySelectorAll('.chip[data-e]').forEach(c=>c.classList.toggle('on',c===b));goEra(b.dataset.e);});
 draw();
 {const h=location.hash;
   if(/^#p-/.test(h))openPerson(h.slice(3));
   else if(h==='#personaggi')setView('pe');else if(h==='#libri')setView('bk');else if(h==='#dizionario')setView('di');
   else if(h==='#cronologia'){evMode='all';setView('ev');}}
-addEventListener('scroll',()=>{let cur=null;document.querySelectorAll('.era').forEach(e=>{if(e.getBoundingClientRect().top<190)cur=e.id.slice(2);});document.querySelectorAll('.chip[data-e]').forEach(c=>c.classList.toggle('on',c.dataset.e===cur));},{passive:true});
+let spyLock=0;
+const hdrH=()=>document.querySelector('header').getBoundingClientRect().height;
+function markEra(cur){document.querySelectorAll('.chip[data-e]').forEach(c=>{const on=c.dataset.e===cur,was=c.classList.contains('on');c.classList.toggle('on',on);
+  if(on&&!was){const ch=$('#chips');ch.scrollTo({left:c.offsetLeft-(ch.clientWidth-c.offsetWidth)/2,behavior:'smooth'});}});}
+function goEra(id){const t=document.getElementById('e-'+id);if(!t)return;spyLock=Date.now()+900;markEra(id);
+  scrollTo({top:Math.max(0,t.getBoundingClientRect().top+scrollY-hdrH()-12),behavior:'smooth'});}
+addEventListener('scroll',()=>{
+  if(Date.now()<spyLock){spyLock=Date.now()+120;return;}
+  const eras=[...document.querySelectorAll('.era')],th=hdrH()+40;let cur=null;
+  eras.forEach(e=>{if(e.getBoundingClientRect().top<=th)cur=e.id.slice(2);});
+  if(eras.length&&innerHeight+scrollY>=document.documentElement.scrollHeight-4)cur=eras[eras.length-1].id.slice(2);
+  markEra(cur);},{passive:true});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('../sw.js').catch(()=>{});
 </script>
 </body>
