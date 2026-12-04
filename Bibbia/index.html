@@ -1393,7 +1393,7 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
 .nbsw>.nbcard,.nbsw>.nbitem{width:100%;box-sizing:border-box;height:100%;margin:0!important;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .nbsw-fg{position:relative;z-index:1;will-change:transform}
 .nbside .nbsw-fg:not(.on){background:var(--bg2)}
-.nbsw-act{position:absolute;top:0;right:0;bottom:0;width:96px;border:0;background:#d64545;color:#fff;font:600 14px var(--ui);visibility:hidden}
+.nbsw-act{position:absolute;top:0;right:0;bottom:0;width:96px;border:0;border-radius:16px;background:#d64545;color:#fff;font:600 14px var(--ui);visibility:hidden}
 .nbsw.sw-on .nbsw-act{visibility:visible}
 /* conferma in stile app */
 .nbask{position:absolute;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:nbaskin .16s ease-out}
@@ -4118,7 +4118,7 @@ async function delItem(i){
 /* scorrimento verso sinistra (touch/penna) che scopre «Elimina», come su iPhone */
 let swOpen=null;
 function swipable(el,onDel){
-  const w=h('div',{class:'nbsw'}),act=h('button',{type:'button',class:'nbsw-act',text:'Elimina','aria-label':'Elimina'}),W=96;
+  const w=h('div',{class:'nbsw'}),act=h('button',{type:'button',class:'nbsw-act',text:'Elimina','aria-label':'Elimina'}),W=104;
   el.classList.add('nbsw-fg');w.append(act,el);
   let x0=0,y0=0,base=0,dx=0,lock=null,open=false,moved=false,id=null,tm=0;
   const set=(v,anim)=>{el.style.transition=anim?'transform .24s cubic-bezier(.2,.7,.2,1)':'none';el.style.transform=v?'translateX('+v+'px)':'';};
