@@ -1290,6 +1290,11 @@ body.ink-on #inktb{display:flex}
 <style id="notes-v4">
 /* ===== Blocco note v4: telefono a schermo intero che segue la tastiera, barra strumenti in basso, tablet, bersagli tocco ===== */
 html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
+/* interlinea: l'icona fa parte del menu (non è più un elemento a sé che sembra cliccabile) */
+.nblhw{position:relative;padding-left:0;color:var(--ink2);cursor:pointer}
+.nblhw:hover{color:inherit}
+.nblhw svg{position:absolute;left:6px;top:50%;transform:translateY(-50%);pointer-events:none}
+.nbbar select.nblh{max-width:none;width:auto;padding-left:28px;padding-right:2px}
 #nbov{overscroll-behavior:contain}
 #nbov button:focus-visible,#nbov [role=switch]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nbbar .tb:focus-visible{outline-offset:-2px}
@@ -1315,7 +1320,6 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
   .nbbar .tb b,.nbbar .tb span{font-size:14px}
   .nbbar .sep{height:22px;margin:0 6px}
   .nbbar select{height:42px;padding:0 6px}
-  .nbbar select.nblh{max-width:58px}
   .nbpal{gap:8px;padding:10px 12px}
   .nbpal button{width:34px;height:34px}
   #nbov input:not([type=checkbox]),#nbov textarea,#nbov select:not(.nbvsel){font-size:16px!important}
@@ -1332,10 +1336,10 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
 /* Telefono: schermo intero, segue la tastiera */
 @media(max-width:760px){
   #nbov,#nbov.on{inset:0!important;height:100dvh!important;max-height:none!important;border-radius:0!important;box-shadow:none!important;padding-bottom:0!important;transform:none}
-  body.kb #nbov{top:var(--vvt,0px)!important;height:var(--vvh,100dvh)!important}
+  /* con la tastiera lo sfondo copre sempre tutto lo schermo; il contenuto occupa solo l'area visibile */
+  body.kb #nbov{top:0!important;height:100dvh!important;padding-top:var(--vvt,0px)!important;padding-bottom:var(--kb,0px)!important;background:var(--bg)!important}
   #nbov:before{display:none!important}
   .nbtop{padding:calc(env(safe-area-inset-top) + var(--topx,0px) + 6px) calc(env(safe-area-inset-right) + 8px) 6px calc(env(safe-area-inset-left) + 6px);gap:2px}
-  body.kb .nbtop{padding-top:6px}
   .nbtop h2{padding-left:6px}
   .nbtop .nbbeta{display:none}
   .nbtop .nbdel{display:none}
@@ -1350,10 +1354,11 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
   .nbsheetw{order:2;padding:0!important;align-items:stretch}
   .nbrt{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;padding:12px 18px 40vh!important;min-height:100%;box-sizing:border-box;font-size:17px}
   /* barra degli strumenti in basso, sopra la tastiera, a larghezza piena */
-  .nbtbw{order:3;flex:none;margin:0!important;max-width:none!important;width:100%;box-sizing:border-box;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)!important;border-top:1px solid var(--line);background:var(--bg2)}
-  body.kb .nbtbw{padding-bottom:0!important}
-  .nbbar{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;-webkit-overflow-scrolling:touch;scroll-snap-type:none;mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 22px),transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 22px),transparent 100%)}
-  .nbpal,.nbqp{top:auto!important;bottom:calc(100% + 8px)}
+  .nbtbw{order:3;flex:none;margin:0!important;max-width:none!important;width:100%;box-sizing:border-box;padding:6px calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 10px)!important;background:var(--bg)}
+  body.kb .nbtbw{padding-bottom:8px!important}
+  /* pillola scorrevole in stile Note di Apple */
+  .nbbar{border:1px solid var(--line)!important;border-radius:999px!important;background:var(--card)!important;box-shadow:0 2px 12px rgba(0,0,0,.10)!important;padding:4px 10px!important;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 26px),transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 26px),transparent 100%)}
+  .nbpal,.nbqp{top:auto!important;bottom:calc(100% - 2px)}
   .nbpal{flex-wrap:wrap;max-width:calc(100vw - 24px)}
   .nbqp{left:12px!important;width:calc(100vw - 24px)!important;max-width:none}
   .nbskbar{width:calc(100% - 24px)}
