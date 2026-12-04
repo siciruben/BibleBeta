@@ -32,51 +32,61 @@ if(t!=='light'&&t!=='dark'&&t!=='pergamena')t=t==='custom'?'light':(matchMedia('
 }
 </style>
 <style>
-:root{--serif:"Iowan Old Style","Palatino Linotype",Georgia,serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui)}
-body{padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
-header{position:sticky;top:0;z-index:5;padding:calc(10px + var(--topx,0px)) 14px 8px;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border-bottom:1px solid var(--line)}
-.top{display:flex;align-items:center;gap:10px}
-.back{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--bg2);color:var(--ink);text-decoration:none;font-size:20px}
-h1{margin:0;font:700 22px/1.1 var(--serif)}
-.sub{font-size:12px;color:var(--ink2)}
-#q{width:100%;margin:10px 0 0;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:15px var(--ui)}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui);-webkit-font-smoothing:antialiased}
+button,input{font-family:var(--ui)}
+body{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+/* barra in alto: stesso vetro, stesse pillole della barra dell'app */
+header{position:sticky;top:0;z-index:10;padding:calc(env(safe-area-inset-top) + 8px + var(--topx,0px)) 14px 8px;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(26px);backdrop-filter:saturate(180%) blur(26px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:8px;max-width:720px;margin:0 auto}
+.back{flex:none;width:36px;height:36px;border-radius:999px;display:grid;place-items:center;background:var(--bg2);color:var(--ink2);text-decoration:none}
+.back svg,.sico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.ttl{display:flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;background:var(--bg2);font:600 14.5px var(--ui);color:var(--ink)}
+.sub{flex:1;min-width:0;font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srch{position:relative;max-width:720px;margin:10px auto 0}
+.sico{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--ink2);display:grid;pointer-events:none}
+#q{width:100%;height:38px;padding:0 14px 0 38px;border:0;border-radius:999px;background:var(--bg2);color:var(--ink);font:500 15px var(--ui);outline:0;-webkit-appearance:none;appearance:none}
+#q::placeholder{color:var(--ink3)}
+#q:focus{box-shadow:0 0 0 2px var(--accent-soft),0 0 0 1px var(--accent) inset}
+.chips{display:flex;gap:6px;overflow-x:auto;max-width:720px;margin:10px auto 0;padding:0 0 2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;padding:6px 12px;border-radius:99px;background:var(--bg2);color:var(--ink2);font:600 12.5px var(--ui);border:0}
+.chip{flex:none;height:34px;padding:0 13px;border-radius:999px;border:0;background:var(--bg2);color:var(--ink2);font:600 13px/1 var(--ui);white-space:nowrap}
 .chip.on{background:var(--accent-soft);color:var(--accent)}
-main{max-width:720px;margin:0 auto;padding:6px 14px}
-.era{margin:26px 0 8px;scroll-margin-top:150px}
-.era b{display:block;font:700 11px/1.3 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-.era h2{margin:2px 0;font:700 24px/1.2 var(--serif)}
-.era p{margin:2px 0 0;font-size:14px;color:var(--ink2)}
-.tl{position:relative;margin-left:8px;padding-left:18px;border-left:2px solid var(--line)}
-.ev{position:relative;margin:12px 0;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);cursor:pointer}
-.ev::before{content:"";position:absolute;left:-27px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--bg)}
-.date{font:600 12.5px var(--ui);color:var(--ink2)}
-.ev h3{margin:2px 0 0;font:700 18px/1.25 var(--serif)}
-.badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;font:600 10.5px var(--ui);letter-spacing:.04em;text-transform:uppercase;background:var(--bg2);color:var(--ink2)}
-.badge.d{background:var(--accent-soft);color:var(--accent)}
-.more{display:none;margin-top:10px}
+main{max-width:720px;margin:0 auto;padding:4px 14px}
+.era{margin:30px 4px 10px;scroll-margin-top:170px}
+.era b{display:block;font:600 12px/1.3 var(--ui);color:var(--accent);letter-spacing:.02em}
+.era h2{margin:2px 0 0;font:700 26px/1.15 var(--ui);letter-spacing:-.02em}
+.era p{margin:4px 0 0;font-size:14.5px;color:var(--ink2)}
+.tl{display:grid;gap:10px}
+.ev{padding:14px 16px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.04);cursor:pointer;transition:transform .12s ease}
+.ev:active{transform:scale(.99)}
+.meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.date{padding:3px 10px;border-radius:999px;background:var(--bg2);font:600 12px/1.4 var(--ui);color:var(--ink2)}
+.badge{display:inline-flex;align-items:center;gap:5px;font:600 12px/1.4 var(--ui);color:var(--ink2)}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#4a9d6b}
+.badge.p::before{background:#d0a032}
+.badge.d{color:var(--accent)}.badge.d::before{background:var(--accent)}
+.ev h3{margin:8px 0 0;font:650 18px/1.3 var(--ui);letter-spacing:-.01em}
+.more{display:none;margin-top:8px}
 .ev.open .more{display:block}
-.more p{margin:0 0 10px;font-size:15px}
-.alt{padding:10px 12px;border-radius:12px;background:var(--accent-soft);font-size:14px;margin-bottom:10px}
-.alt b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:2px}
-.img{margin:0 0 10px}
-.img img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:12px;background:var(--bg2)}
-.img figcaption{font-size:11.5px;color:var(--ink2);margin-top:4px}
-.img a,.lk{color:var(--accent)}
+.more p{margin:0 0 12px;font-size:15px;color:var(--ink2)}
+.alt{padding:11px 13px;border-radius:14px;background:var(--accent-soft);font-size:14px;margin-bottom:12px}
+.alt b{display:block;font:600 12px var(--ui);color:var(--accent);margin-bottom:2px}
+.img{margin:0 0 12px}
+.img img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:14px;background:var(--bg2)}
+.img figcaption{font-size:11.5px;color:var(--ink3);margin-top:5px}
+.img a{color:var(--accent)}
 .acts{display:flex;flex-wrap:wrap;gap:6px}
-.acts a{padding:7px 12px;border-radius:99px;background:var(--bg2);color:var(--ink);text-decoration:none;font:600 13px var(--ui)}
-.none{padding:30px 0;text-align:center;color:var(--ink2)}
-footer{max-width:720px;margin:20px auto 0;padding:0 14px;font-size:12px;color:var(--ink2)}
+.acts a{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;background:var(--bg2);color:var(--ink2);text-decoration:none;font:600 13px var(--ui)}
+.acts a:first-child:not(:last-child){background:var(--accent-soft);color:var(--accent)}
+.none{padding:40px 0;text-align:center;color:var(--ink2)}
+footer{max-width:720px;margin:24px auto 0;padding:0 18px;font-size:12px;line-height:1.5;color:var(--ink3)}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><a class="back" href="../index.html" aria-label="Torna alla Bibbia">‹</a><div><h1>Storia</h1><div class="sub">Il mondo della Bibbia, epoca per epoca</div></div></div>
-  <input id="q" type="search" placeholder="Cerca evento, persona o anno" autocomplete="off">
+  <div class="top"><a class="back" href="../index.html" aria-label="Torna alla Bibbia"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><span class="ttl">Storia</span><span class="sub">Il mondo della Bibbia, epoca per epoca</span></div>
+  <div class="srch"><span class="sico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></span><input id="q" type="search" placeholder="Cerca evento, persona o anno" autocomplete="off"></div>
   <div class="chips" id="chips"></div>
 </header>
 <main id="main"></main>
@@ -128,7 +138,7 @@ function draw(q){
     if(!list.length)return;
     html+=`<section class="era" id="e-${id}"><b>${rg}</b><h2>${nm}</h2><p>${ds}</p></section><div class="tl">`+list.map(x=>{
       const i=EV.indexOf(x),b=CL[x.c];
-      return `<article class="ev" data-i="${i}"><div class="date">${x.d}<span class="badge ${b[1]}">${b[0]}</span></div><h3>${x.t}</h3><div class="more"><p>${x.s}</p>${x.alt?`<div class="alt"><b>Ipotesi a confronto</b>${x.alt}</div>`:''}<figure class="img" hidden></figure><div class="acts">${(x.r||[]).map(r=>`<a href="../index.html#${r[1]}">Leggi ${r[0]}</a>`).join('')}<a href="../mappa/index.html">Sulla mappa</a></div></div></article>`;}).join('')+'</div>';
+      return `<article class="ev" data-i="${i}"><div class="meta"><span class="date">${x.d}</span><span class="badge ${x.c=='p'?'p':b[1]}">${b[0]}</span></div><h3>${x.t}</h3><div class="more"><p>${x.s}</p>${x.alt?`<div class="alt"><b>Ipotesi a confronto</b>${x.alt}</div>`:''}<figure class="img" hidden></figure><div class="acts">${(x.r||[]).map(r=>`<a href="../index.html#${r[1]}">Leggi ${r[0]}</a>`).join('')}<a href="../mappa/index.html">Sulla mappa</a></div></div></article>`;}).join('')+'</div>';
   });
   main.innerHTML=html||'<div class="none">Nessun risultato.</div>';
 }
@@ -149,6 +159,7 @@ $('#q').addEventListener('input',e=>draw(e.target.value));
 $('#chips').innerHTML=ERAS.map(e=>`<button class="chip" data-e="${e[0]}">${e[1]}</button>`).join('');
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('#q').value='';draw();document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));const t=document.getElementById('e-'+b.dataset.e);if(t)t.scrollIntoView({behavior:'smooth'});});
 draw();
+addEventListener('scroll',()=>{let cur=null;document.querySelectorAll('.era').forEach(e=>{if(e.getBoundingClientRect().top<190)cur=e.id.slice(2);});document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.e===cur));},{passive:true});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('../sw.js').catch(()=>{});
 </script>
 </body>
