@@ -1298,6 +1298,7 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
 #nbov{overscroll-behavior:contain}
 #nbov button:focus-visible,#nbov [role=switch]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nbbar .tb:focus-visible{outline-offset:-2px}
+.nbchips .nbchip.more{width:auto;margin:0;padding:2px 4px 2px 2px;background:transparent;border:0;border-radius:0;font-weight:500;flex:none}
 .nbmenu button.nbm-mobonly{display:none}
 .nbmenu button.nbm-danger{color:#d64545}
 .nbsheetw{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -4146,7 +4147,7 @@ function libItems(){
   return out;}
 function navNodes(){
   const all=libItems(),cnt=c=>all.filter(i=>c==='Tutte'||i.cat===c).length;
-  const out=[h('div',{class:'nbsh'},h('span',{text:'Le mie note'}),h('span',{text:String(all.length)}))];
+  const out=[h('div',{class:'nbsh'},h('span',{text:'Le mie note'}))];
   ['Tutte',...CATS].forEach(c=>out.push(h('button',{type:'button',class:'nbnav'+(listCategory===c?' on':''),on:{click:()=>{listCategory=c;libBook=null;libTag=null;paintLib();}}},h('span',{text:CATLABEL[c]||c}),h('span',{text:String(cnt(c))}))));
   const bc=new Map();all.forEach(i=>new Set((i.r||[]).map(x=>x[0])).forEach(b=>bc.set(b,(bc.get(b)||0)+1)));
   if(bc.size){out.push(h('div',{class:'nbdiv'}),h('div',{class:'nblsection'},'Per libro'));
