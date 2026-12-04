@@ -1421,7 +1421,6 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
 #navpill .ibtn{width:30px;height:30px;flex:none;color:var(--ink2)}
 #navpill .ibtn svg{width:17px;height:17px;stroke-width:2.1}
 #navpill .titlebtn{height:30px;padding:0 6px;border-radius:999px;font:600 14.5px var(--ui);color:var(--ink);min-width:0}
-#navpill .ibtn:hover,#navpill .titlebtn:hover{background:var(--accent-soft);color:var(--accent)}
 body.home-on #navpill{visibility:hidden}
 .baract{display:flex;align-items:center;gap:6px;min-width:0}
 #bar .pillb{width:auto;min-width:0;height:34px;padding:0 13px;border-radius:999px;background:var(--bg2);color:var(--ink2);display:inline-flex;align-items:center;gap:7px;font:600 13px/1 var(--ui);white-space:nowrap;flex:none}
@@ -1461,7 +1460,7 @@ body.home-on #navpill{visibility:hidden}
   #navpill .titlebtn{flex:none!important;height:32px;padding:0 4px!important;justify-content:center}
   #navpill #titleab{font-size:14.5px}
   .baract{flex:1 1 auto;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;padding:4px 12px 4px 6px;
-    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 6px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 6px,#000 calc(100% - 18px),transparent 100%)}
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 4px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 4px,#000 calc(100% - 18px),transparent 100%)}
   .baract::-webkit-scrollbar{display:none}
   #bar .pillb{height:36px;padding:0 14px}
   #bar #notesbtn{display:inline-flex!important}
@@ -1480,6 +1479,47 @@ body.home-on #navpill{visibility:hidden}
   #tabbar button:active{transform:scale(.94)}
 }
 @media (max-width:760px) and (prefers-reduced-motion:reduce){#tabbar button,#tabbar .tl{transition:none}}
+/* ===== v22: pillola del riferimento senza illuminazione, stato "aperto" sui pulsanti, misure un po' piu' grandi ===== */
+#bar #navpill button,#bar #navpill button:hover,#bar #navpill button:active,#bar #navpill button:focus{background:transparent!important;-webkit-tap-highlight-color:transparent;box-shadow:none}
+#bar #navpill .ibtn,#bar #navpill .ibtn:hover{color:var(--ink2)}
+#bar #navpill .titlebtn,#bar #navpill .titlebtn:hover{color:var(--ink)}
+#bar #navpill button:focus:not(:focus-visible){outline:none}
+#bar #navpill button:active{transform:none}
+#bar .act,#bar .act:hover{background:color-mix(in srgb,var(--accent) 12%,var(--bg))!important;color:var(--accent)!important}
+#bar button{-webkit-tap-highlight-color:transparent}
+@media (min-width:761px){
+  #bar .ibtn:not(.pillb){width:38px;height:38px}
+  #bar .ibtn svg{width:21px;height:21px}
+  #bar .pillb{height:37px;padding:0 14px;font-size:13.5px}
+  #bar .pillb svg{width:19px;height:19px}
+  #bar #verbtn .vabbr{font-size:13px}
+  #bar #notesbtn{font-size:14px;padding:0 15px 0 12px}
+  #bar #navpill{height:37px}
+  #bar #navpill .ibtn{width:32px;height:33px}
+  #bar #navpill .ibtn svg{width:18px;height:18px}
+  #bar #navpill .titlebtn{height:33px;font-size:15.5px}
+}
+@media (max-width:760px){
+  #bar{padding-left:6px!important}
+  #bar .baract{padding-left:4px}
+  #bar #navpill{order:0;flex:none;height:40px}
+  #bar #navpill .ibtn{width:34px;height:38px}
+  #bar #navpill .ibtn svg{width:18px;height:18px}
+  #bar #navpill .titlebtn{height:38px}
+  #bar #navpill #titleab{font-size:15.5px}
+  #bar .pillb{height:40px;padding:0 15px;font-size:14px}
+  #bar .pillb svg{width:20px;height:20px}
+  #bar #verbtn .vabbr{font-size:13.5px}
+  #bar #notesbtn{font-size:14.5px}
+  #bar #setbtn{width:40px;height:40px}
+  #bar #setbtn svg{width:21px;height:21px}
+  #tabbar{height:64px;padding:0 8px}
+  #tabbar button{height:50px;min-width:52px;padding:0 13px;font-size:14px}
+  #tabbar button svg{width:24px;height:24px}
+  #tabbar button.on{padding:0 17px 0 14px}
+  #tabbar button.on .tl{max-width:90px;margin-left:8px}
+  #tabbar button{-webkit-tap-highlight-color:transparent}
+}
 </style>
 </head>
 <body>
@@ -4547,6 +4587,15 @@ const proxy=(mi,id)=>{const el=g(mi);if(el)el.addEventListener('click',()=>{cons
 proxy('mi-tr','trbtn');proxy('mi-multi','multiCopyToggle');proxy('mi-ink','inkbtn');
 /* "Scarica per uso offline" apre il suo pannello al posto del menu */
 g('mi-off').addEventListener('click',e=>{e.stopPropagation();if(typeof togglePop==='function')togglePop('opop',e);});
+/* v22: il pulsante del pannello aperto (Aa, versione, offline, menu) si colora tutto */
+const popBtns=()=>document.querySelectorAll('#bar [data-pop]');
+function syncAct(){popBtns().forEach(b=>{const p=document.getElementById(b.dataset.pop);b.classList.toggle('act',!!p&&p.classList.contains('on'));});}
+['pop','vpop','opop','mpop'].forEach(id=>{const p=g(id);if(p)new MutationObserver(syncAct).observe(p,{attributes:true,attributeFilter:['class']});});
+syncAct();
+/* v22: su telefono la pillola del riferimento scorre insieme alle altre */
+const navp=g('navpill'),act=g('baract'),bar=g('bar'),spacer=bar&&bar.querySelector('.spacer'),mq=matchMedia('(max-width:760px)');
+function placeNav(){if(!navp||!act)return;if(mq.matches){if(navp.parentNode!==act)act.prepend(navp);}else if(navp.parentNode!==bar){bar.insertBefore(navp,spacer);}}
+placeNav();if(mq.addEventListener)mq.addEventListener('change',placeNav);else mq.addListener(placeNav);
 sync();
 })();
 </script>
