@@ -132,6 +132,65 @@ body.p-open #bd{opacity:1;pointer-events:auto}
   body.p-open{padding-right:440px}
 }
 @media(max-width:480px){.ttl{display:none}.trl{display:none}.trb{width:34px;padding:0;justify-content:center}.seg button{font-size:12.5px}}
+
+/* Storia: layout editoriale ispirato ai mockup */
+body{background:var(--bg2)}
+header{border:0;background:var(--bg);padding-left:18px;padding-right:18px}
+.top{max-width:760px}
+.ttl{background:transparent;padding-left:4px;font-size:16px}
+#seg{background:var(--bg2);padding:3px;border-radius:999px}
+#seg button{height:32px}
+#seg button.on{background:var(--card);color:var(--accent);box-shadow:0 2px 8px rgba(31,30,29,.09)}
+#q{height:44px;border-radius:15px;background:var(--card);box-shadow:0 1px 5px rgba(31,30,29,.04)}
+.chips{padding:3px 2px 5px}
+.chip{height:36px;background:var(--card);box-shadow:0 1px 4px rgba(31,30,29,.04)}
+.chip.on{background:var(--accent-soft);color:var(--accent)}
+main{max-width:760px;padding:8px 18px 30px}
+.era{margin:27px 4px 12px;scroll-margin-top:185px}
+.era b{font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+.era h2{font-size:27px;letter-spacing:-.035em}
+.era p{font-size:14px}
+.tl{gap:12px}
+.ev{position:relative;overflow:hidden;padding:15px 16px;border:1px solid rgba(31,30,29,.07);border-radius:22px;background:var(--card);box-shadow:0 5px 16px rgba(31,30,29,.055);transition:transform .16s ease,box-shadow .16s ease}
+.ev:active{transform:scale(.985)}
+.ev h3{font-size:19px;letter-spacing:-.025em}
+.ev .meta{gap:7px}
+.date{background:var(--bg2);font-size:11px}
+.ev.hero{padding:0 0 15px}
+.ev.hero .cover{display:block;margin:0 0 12px;height:176px;border-radius:0;overflow:hidden;background:linear-gradient(135deg,#e7a25e,#b65b32)}
+.ev.hero .cover img{width:100%;height:100%;max-height:none;object-fit:cover;border-radius:0}
+.ev.hero .cover figcaption{display:none}
+.ev.hero .meta,.ev.hero h3,.ev.hero .role,.ev.hero .more{margin-left:16px;margin-right:16px}
+.ev.hero h3{margin-top:7px;font-size:21px}
+.ev.hero .cover:empty{display:block}
+.ev.thumb{display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:13px;align-items:center;min-height:112px}
+.ev.thumb .cover{grid-row:1/4;grid-column:1;width:88px;height:88px;margin:0;border-radius:17px;overflow:hidden;background:linear-gradient(135deg,#e9c66c,#b7a17b)}
+.ev.thumb .cover img{width:100%;height:100%;max-height:none;object-fit:cover;border-radius:0}
+.ev.thumb .cover figcaption{display:none}
+.ev.thumb .meta,.ev.thumb h3,.ev.thumb .role{grid-column:2}
+.ev.thumb h3{margin-top:2px;font-size:16px;line-height:1.22}
+.ev.thumb .meta .date{padding:0;background:none;color:var(--accent);font-weight:700}
+.ev.thumb .more{grid-column:1/-1}
+.ev .more{padding-top:2px}
+.ev .more p{font-size:14px;line-height:1.55}
+.ev .acts a{height:36px;border-radius:999px;padding:0 15px;background:var(--bg2)}
+.ev .acts a:first-child:not(:last-child){background:var(--accent);color:white}
+.badge{font-size:11px}
+.note{border-radius:17px;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(31,30,29,.04)}
+#panel{border-radius:26px 26px 0 0}
+#pb{padding-left:20px;padding-right:20px}
+#pb .img img{max-height:300px;border-radius:18px}
+@media(min-width:650px){main{padding-left:24px;padding-right:24px}.ev.hero .cover{height:220px}}
+@media(max-width:480px){
+ header{padding-left:14px;padding-right:14px}
+ main{padding-left:14px;padding-right:14px}
+ .ttl{display:flex;font-size:15px}
+ #seg{gap:1px}
+ #seg button{font-size:11px;padding:0 7px}
+ .ev.hero .cover{height:165px}
+ .ev.thumb{grid-template-columns:76px minmax(0,1fr);column-gap:11px}
+ .ev.thumb .cover{width:76px;height:76px;border-radius:15px}
+}
 </style>
 </head>
 <body>
@@ -192,8 +251,8 @@ const msg=t=>{main.innerHTML=`<div class="none">${t}</div>`;};
 const wait=()=>msg(peState==='err'?'Non riesco a caricare i dati. Controlla la connessione e riprova.':'Caricamento…');
 const REL=[['father','Padre'],['mother','Madre'],['partners','Coniugi'],['children','Figli'],['siblings','Fratelli']];
 const eraName=id=>(ERAS.find(e=>e[0]===id)||[])[1]||'';
-function evCard(x){const i=EV.indexOf(x),b=CL[x.c];
-  return `<article class="ev" data-i="${i}"><div class="meta"><span class="date">${x.d}</span><span class="badge ${x.c=='p'?'p':b[1]}">${b[0]}</span></div><h3>${x.t}</h3><div class="more"><p>${x.s}</p>${x.alt?`<div class="alt"><b>Ipotesi a confronto</b>${x.alt}</div>`:''}<figure class="img" hidden></figure><div class="acts">${(x.r||[]).map(r=>`<a href="../index.html#${r[1]}">Leggi ${r[0]}</a>`).join('')}<a href="../mappa/index.html">Sulla mappa</a></div></div></article>`;}
+function evCard(x){const i=EV.indexOf(x),b=CL[x.c],hero=EV.findIndex(v=>v.e===x.e)===i;
+  return `<article class="ev ${hero?'hero':''}" data-i="${i}"><figure class="cover"></figure><div class="meta"><span class="date">${x.d}</span><span class="badge ${x.c=='p'?'p':b[1]}">${b[0]}</span></div><h3>${x.t}</h3><div class="more"><p>${x.s}</p>${x.alt?`<div class="alt"><b>Ipotesi a confronto</b>${x.alt}</div>`:''}<figure class="img" hidden></figure><div class="acts">${(x.r||[]).map(r=>`<a href="../index.html#${r[1]}">Leggi ${r[0]}</a>`).join('')}<a href="../mappa/index.html">Sulla mappa</a></div></div></article>`;}
 function peCard(p){
   const by=Object.fromEntries(PE.map(x=>[x.id,x]));
   const fam=REL.filter(([k])=>p.f&&p.f[k]).map(([k,l])=>`<div class="row"><span>${l}</span>${p.f[k].map(t=>`<button class="rel" data-id="${t}">${by[t].n}</button>`).join('')}</div>`).join('');
@@ -202,7 +261,7 @@ function peCard(p){
 function eraSection(id,n){const e=ERAS.find(x=>x[0]===id);return `<section class="era" id="e-${id}"><b>${e[2]}</b><h2>${e[1]}</h2><p>${e[3]}</p></section><div class="tl">`+n+'</div>';}
 function eaCard(x,j){
   const pe=(x.p||[]).map(([n,i])=>i?`<button class="rel" data-id="${i}">${esc(n)}</button>`:`<span class="rel plain">${esc(n)}</span>`).join('');
-  return `<article class="ev ea" data-j="${j}"><div class="meta"><span class="date">${x.d}</span>${x.u?`<span class="badge x">${x.u}</span>`:''}</div><h3>${esc(x.n)}</h3><div class="more">${pe?`<div class="fam"><b>Persone</b><div class="row">${pe}</div></div>`:''}${x.l?`<p>Luoghi: ${esc(x.l.join(', '))}</p>`:''}<div class="acts">${x.r?`<a href="../index.html#${x.r[1]}">Leggi ${x.r[0]}</a>`:''}<a href="../mappa/index.html">Sulla mappa</a></div></div></article>`;}
+  return `<article class="ev ea thumb" data-j="${j}"><figure class="cover"></figure><div class="meta"><span class="date">${x.d}</span>${x.u?`<span class="badge x">${x.u}</span>`:''}</div><h3>${esc(x.n)}</h3><div class="more">${pe?`<div class="fam"><b>Persone</b><div class="row">${pe}</div></div>`:''}${x.l?`<p>Luoghi: ${esc(x.l.join(', '))}</p>`:''}<div class="acts">${x.r?`<a href="../index.html#${x.r[1]}">Leggi ${x.r[0]}</a>`:''}<a href="../mappa/index.html">Sulla mappa</a></div></div></article>`;}
 function bkCard(b){const k=CL[b.c];
   return `<article class="ev"><div class="meta"><span class="date">${b.d}</span><span class="badge ${b.c=='p'?'p':k[1]}">${k[0]}</span></div><h3>${b.n}</h3><div class="role">${b.a}</div><div class="more">${b.alt?`<div class="alt"><b>Ipotesi a confronto</b>${b.alt}</div>`:''}<div class="acts"><a href="../index.html#${b.id.toLowerCase()}-1-1">Leggi ${b.n}</a></div><div class="cnt">${b.cap} capitoli · ${b.ver} versetti</div></div></article>`;}
 function draw(q){
@@ -233,6 +292,8 @@ function draw(q){
       if(list.length)html+=eraSection(e[0],list.map(evCard).join(''));});
   }
   main.innerHTML=html||'<div class="none">Nessun risultato.</div>';
+  if(view==='ev'&&evMode==='key')document.querySelectorAll('.ev[data-i] .cover').forEach(f=>loadImg(EV[+f.parentElement.dataset.i],f));
+  if(view==='ev'&&evMode==='all'&&EA)document.querySelectorAll('.ea[data-j] .cover').forEach(f=>loadImg(EA[+f.parentElement.dataset.j],f));
   updTr();if(TR.on&&view==='ev'&&evMode==='all'&&EA)trTitles();
 }
 function drawChips(){
@@ -319,11 +380,11 @@ function panelTitle(){
 /* immagine e credito da Wikipedia (caricati dal vivo, ricordati sul dispositivo) */
 const IC=(()=>{try{return JSON.parse(localStorage.getItem('storia:img')||'{}')}catch(e){return{}}})();
 async function loadImg(x,fg){
-  if(!x||!x.w||!fg||fg.dataset.done)return;fg.dataset.done=1;
+  const page=x&&(x.w||x.n);if(!page||!fg||fg.dataset.done)return;fg.dataset.done=1;
   try{
-    let d=IC[x.w];
-    if(!d){const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(x.w.replace(/ /g,'_')));if(!r.ok)return;const j=await r.json();
-      d=j.thumbnail?{u:j.thumbnail.source,p:j.content_urls.desktop.page,t:j.title}:{};IC[x.w]=d;try{localStorage.setItem('storia:img',JSON.stringify(IC));}catch(e){}}
+    let d=IC[page];
+    if(!d){const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(page.replace(/ /g,'_')));if(!r.ok)return;const j=await r.json();
+      d=j.thumbnail?{u:j.thumbnail.source,p:j.content_urls.desktop.page,t:j.title}:{};IC[page]=d;try{localStorage.setItem('storia:img',JSON.stringify(IC));}catch(e){}}
     if(!d.u)return;
     fg.innerHTML=`<img alt="${d.t}" loading="lazy" src="${d.u}"><figcaption>Immagine: Wikipedia / Wikimedia Commons · <a href="${d.p}" target="_blank" rel="noopener">fonte e licenza</a></figcaption>`;fg.hidden=false;
   }catch(e){}
