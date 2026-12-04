@@ -1320,7 +1320,7 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
   .nbbar .tb svg{width:20px;height:20px}
   .nbbar .tb b,.nbbar .tb span{font-size:14px}
   .nbbar .sep{height:22px;margin:0 6px}
-  .nbbar select{height:42px;padding:0 6px}
+  .nbbar select{height:42px}
   .nbpal{gap:8px;padding:10px 12px}
   .nbpal button{width:34px;height:34px}
   #nbov input:not([type=checkbox]),#nbov textarea,#nbov select:not(.nbvsel){font-size:16px!important}
@@ -1351,7 +1351,6 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
   .nbmeta::-webkit-scrollbar{display:none}
   .nbmeta>*{flex:none}
   .nbmeta .nbmetatags input{width:150px}
-  .nbbar select:not(.nbsz):not(.nblh){max-width:112px}
   .nbsheetw{order:2;padding:0!important;align-items:stretch}
   .nbrt{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;padding:12px 18px 40vh!important;min-height:100%;box-sizing:border-box;font-size:17px}
   /* barra degli strumenti in basso, sopra la tastiera, a larghezza piena */
@@ -1383,10 +1382,11 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
 }
 /* menu della barra: stessa forma a pillola degli altri pulsanti (niente rettangolo alla selezione) */
 #nbov button,#nbov select,#nbov input,#nbov label{-webkit-tap-highlight-color:transparent}
-.nbbar select{border-radius:999px;padding:0 10px;outline:0;transition:background-color .15s,color .15s}
+.nbbar select{-webkit-appearance:none;appearance:none;box-sizing:border-box;border-radius:999px;padding:0 28px 0 14px;max-width:none;outline:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23736f67' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:12px;transition:background-color .15s,color .15s;text-overflow:clip;white-space:nowrap}
 .nbbar select:hover,.nbbar select:focus{background-color:var(--accent-soft);color:var(--accent)}
 .nbbar select:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
-.nbbar select.nblh{padding-left:28px;padding-right:8px}
+.nbbar select.nblh{padding-left:30px;padding-right:28px}
+.nbbar{gap:4px}
 .nbbar select option{color:var(--ink);background:var(--card)}
 .nblib-sort,.nblib-search,.nblib-new{border-radius:999px!important}
 /* scorri a sinistra per eliminare */
@@ -4018,7 +4018,15 @@ function toolbar(ea,ch){
     al('justifyCenter','ac','Centra'),al('justifyRight','ar','Allinea a destra'),
     mk(ic('hr'),'Linea di separazione',()=>ex('insertHorizontalRule')),sep(),qbtn,sep(),
     mk(ic('undo'),'Annulla',()=>ex('undo')),mk(ic('redo'),'Ripeti',()=>ex('redo')));
-  syncFn=()=>{if(document.activeElement!==ea)return;sts.forEach(a=>{let on=false;try{on=a[1]();}catch(e){}a[0].classList.toggle('on',!!on);});
+  /* le tendine prendono la larghezza del testo scelto: pillola con spazi uguali a sinistra e a destra */
+  const fit=x=>{try{const c=fit.c||(fit.c=document.createElement('canvas').getContext('2d')),cs=getComputedStyle(x);if(!x.isConnected||!x.options.length)return;
+    c.font=cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
+    x.style.width=Math.ceil(c.measureText(x.options[x.selectedIndex].text).width+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+4)+'px';}catch(e){}};
+  const fitAll=()=>[sel,sz,lh].forEach(fit);
+  [sel,sz,lh].forEach(x=>x.addEventListener('change',()=>fit(x)));
+  requestAnimationFrame(fitAll);setTimeout(fitAll,400);try{document.fonts.ready.then(fitAll);}catch(e){}
+  addEventListener('resize',fitAll);
+  syncFn=()=>{fitAll();if(document.activeElement!==ea)return;sts.forEach(a=>{let on=false;try{on=a[1]();}catch(e){}a[0].classList.toggle('on',!!on);});
     try{const z=parseFloat(styleAt('fontSize'))||DEF;sz.value=SIZES.reduce((a,b)=>Math.abs(b-z)<Math.abs(a-z)?b:a,DEF);}catch(e){}
     try{const v=parseFloat(lhAt())||1.8;lh.value=LH.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a,LHD);}catch(e){}
     try{const f=(document.queryCommandValue('fontName')||'').replace(/["']/g,'').split(',')[0].trim();sel.value=fkey(f)||'Literata';}catch(e){}};
