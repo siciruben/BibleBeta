@@ -141,23 +141,23 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .chip.on{background:var(--bg2)}.chip.on small{color:var(--ink2)}.chip.on b{color:var(--ink);font-weight:700}
 .chip.on::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);margin-top:2px}
 .tb{margin:18px 4px 0}.tb small{font:700 12px var(--ui);color:var(--accent);letter-spacing:.04em}.tb h1{margin:2px 0 0;font:800 32px/1.1 var(--ui);letter-spacing:-.03em}.tb p{margin:4px 0 0;font-size:14.5px;color:var(--ink2)}
-.stats{display:flex;gap:8px;margin:14px 0 0}.st{flex:1;padding:9px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line)}.st b{display:block;font:700 21px/1.2 Georgia,serif}.st span{font-size:11.5px;color:var(--ink2)}
+.stats{display:flex;gap:8px;margin:14px 0 0}.st{flex:1;padding:9px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line)}.st b{display:block;font:700 21px/1.2 var(--ui)}.st span{font-size:11.5px;color:var(--ink2)}
 .mseg{display:flex;gap:3px;padding:3px;margin-top:12px;border-radius:999px;background:var(--bg2)}.mseg button{flex:1;height:32px;border:0;border-radius:999px;background:transparent;color:var(--ink2);font:600 13.5px var(--ui)}.mseg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.13)}
 .ev .date{padding:0;background:none;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;font-size:11px;font-weight:700}
 .ev.hero,.ev.sp{padding:0;overflow:hidden}.ev.hero{border-radius:26px;box-shadow:0 8px 24px rgba(31,30,29,.12)}
-.th{position:relative;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font:400 44px Georgia,serif;color:rgba(255,255,255,.75)}
+.th{position:relative;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font:600 40px var(--ui);color:rgba(255,255,255,.75)}
 .hero .th{height:170px}.hero .th .dchip{position:absolute;left:12px;top:12px;padding:5px 12px;border-radius:999px;background:var(--card);color:var(--ink);font:700 12px var(--ui)}
 .hero .meta .date{display:none}.hero .bd{padding:12px 16px 14px}.hero h3{font-size:21px;margin-top:2px}
 .sum{margin:3px 0 0;font-size:13px;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hr{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font:600 12.5px var(--ui);color:var(--ink2)}
 .btn{background:var(--accent);color:var(--accent-ink);font:700 14px var(--ui);padding:9px 26px;border-radius:999px}
 .ev.sp{display:flex;align-items:stretch}.sp .th{flex:none;width:92px;font-size:30px}.sp .bd{flex:1;min-width:0;padding:12px 14px}.sp h3{font-size:16.5px;margin-top:3px}
-.nums{display:flex;gap:18px;margin-top:8px}.nums div{font:400 24px/1 Georgia,serif}.nums span{display:block;font:500 11px var(--ui);color:var(--ink2);margin-top:2px}
+.nums{display:flex;gap:18px;margin-top:8px}.nums div{font:600 22px/1 var(--ui);letter-spacing:-.01em}.nums span{display:block;font:500 11px var(--ui);color:var(--ink2);margin-top:2px}
 .hero .nums{margin-top:10px}
 .tabbar{position:fixed;z-index:35;display:flex;align-items:center;gap:2px;left:0;right:0;width:max-content;max-width:calc(100vw - 28px);margin:0 auto;height:58px;padding:0 7px;border-radius:999px;bottom:calc(max(env(safe-area-inset-bottom) - 14px,0px) + 6px);background:var(--card);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.10);transition:opacity .2s,transform .25s}
 .tabbar button{display:flex;align-items:center;justify-content:center;height:44px;min-width:46px;padding:0 11px;border:0;border-radius:999px;background:transparent;color:var(--ink2);font:600 13px/1 var(--ui);transition:background .25s,color .25s,padding .25s}
 .tabbar button svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.tabbar .aa{font:600 17px/22px Georgia,serif;font-style:normal;flex:none;width:22px;text-align:center}
+.tabbar .aa{font:600 16px/22px var(--ui);font-style:normal;flex:none;width:22px;text-align:center}
 .tabbar .tl{display:block;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .28s cubic-bezier(.2,.8,.2,1),opacity .2s,margin .28s}
 .tabbar button.on{background:color-mix(in srgb,var(--accent) 12%,var(--bg));color:var(--accent);padding:0 15px 0 12px}
 .tabbar button.on .tl{max-width:90px;opacity:1;margin-left:7px}
@@ -165,6 +165,7 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){.tabbar button,.tabbar .tl{transition:none}}
 @media(max-width:760px){body.p-open .tabbar{opacity:0;transform:translateY(120%);pointer-events:none;visibility:hidden}}
 @media(min-width:900px){body.p-open .tabbar{right:440px}}
+.th.im{background-position:center 22%}.bkn{margin:9px 4px 0;font-size:13px;color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -232,7 +233,7 @@ function peCard(p){
   const by=Object.fromEntries(PE.map(x=>[x.id,x]));
   const fam=REL.filter(([k])=>p.f&&p.f[k]).map(([k,l])=>`<div class="row"><span>${l}</span>${p.f[k].map(t=>`<button class="rel" data-id="${t}">${by[t].n}</button>`).join('')}</div>`).join('');
   const links=(p.k||[]).concat(p.p?[p.p]:[]).map((r,i,a)=>`<a href="../index.html#${r[1]}">${p.p&&i===a.length-1?'Prima menzione ':'Leggi '}${r[0]}</a>`).join('');
-  return `<article class="ev pe" id="p-${p.id}" data-id="${p.id}"><div class="meta">${p.d?`<span class="date">${p.d}</span>`:''}</div><h3>${p.n}</h3><div class="role">${p.r}</div><div class="more"><p>${p.s}</p>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam?`<div class="fam"><b>Parenti presenti in questa sezione</b>${fam}</div>`:''}<div class="acts">${links}</div><div class="cnt">Citato in ${p.c} versetti</div></div></article>`;}
+  return `<article class="ev pe" id="p-${p.id}" data-id="${p.id}"><div class="meta">${p.d?`<span class="date">${p.d}</span>`:''}</div><h3>${p.n}</h3><div class="role">${p.r}</div><div class="more"><p>${p.s}</p><figure class="img" hidden></figure>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam?`<div class="fam"><b>Parenti presenti in questa sezione</b>${fam}</div>`:''}<div class="acts">${links}</div><div class="cnt">Citato in ${p.c} versetti</div></div></article>`;}
 function eraSection(id,n){const e=ERAS.find(x=>x[0]===id);return `<section class="era" id="e-${id}"><b>${e[2]}</b><h2>${e[1]}</h2><p>${e[3]}</p></section><div class="tl">`+n+'</div>';}
 function eaCard(x,j){
   const pe=(x.p||[]).map(([n,i])=>i?`<button class="rel" data-id="${i}">${esc(n)}</button>`:`<span class="rel plain">${esc(n)}</span>`).join('');
@@ -246,42 +247,275 @@ const SH={ori:['Origini','Gen 1'],pat:['Patriarchi','2100'],esodo:['Esodo','1446
 const thumb=(k,w,txt,chip)=>`<div class="th" style="background-image:linear-gradient(135deg,${(GR[k]||GR.div)[0]},${(GR[k]||GR.div)[1]})"${w?` data-w="${esc(w)}"`:''}>${txt||''}${chip?`<span class="dchip">${chip}</span>`:''}</div>`;
 const cards=(l,fn,n,sc)=>{if(n||l.length<2)return l.map(x=>fn(x,false)).join('');const h=l.reduce((a,b)=>sc(b)>sc(a)?b:a);return fn(h,true)+l.filter(x=>x!==h).map(x=>fn(x,false)).join('');};
 const nums=a=>`<div class="nums">${a.map(([n,l])=>`<div>${n}<span>${l}</span></div>`).join('')}</div>`;
-async function imgData(w){let d=IC[w];if(!d){try{const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(w.replace(/ /g,'_')));if(!r.ok)return null;const j=await r.json();d=j.thumbnail?{u:j.thumbnail.source,p:j.content_urls.desktop.page,t:j.title}:{};IC[w]=d;try{localStorage.setItem('storia:img',JSON.stringify(IC));}catch(e){}}catch(e){return null;}}return d;}
-function hydrate(){document.querySelectorAll('.th[data-w]').forEach(async el=>{const d=await imgData(el.dataset.w);if(d&&d.u&&el.isConnected){el.style.backgroundImage=`url("${d.u}")`;el.querySelector('.ini')&&(el.querySelector('.ini').style.display='none');}});}
+async function imgData(w){
+  if(IC[w])return IC[w];let d={};
+  for(const t of w.split('|')){
+    try{const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t.replace(/ /g,'_')));if(!r.ok)continue;const j=await r.json();
+      if(j.thumbnail){d={u:j.thumbnail.source,p:j.content_urls.desktop.page,t:j.title};break;}}catch(e){return null;}}
+  IC[w]=d;try{localStorage.setItem('storia:img',JSON.stringify(IC));}catch(e){}return d;}
+async function fillTh(el){const d=await imgData(el.dataset.w);if(d&&d.u&&el.isConnected){el.style.backgroundImage=`url("${d.u}")`;el.classList.add('im');const i=el.querySelector('.ini');if(i)i.style.display='none';}}
+const IOB='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){IOB.unobserve(en.target);fillTh(en.target);}}),{rootMargin:'400px'}):null;
+function hydrate(){document.querySelectorAll('.th[data-w]').forEach(el=>IOB?IOB.observe(el):fillTh(el));}
 const wrap=(hero,th,bd,more)=>`${th}<div class="bd">${bd}${more}</div>`;
 function evCard(x,hero){const i=EV.indexOf(x),b=CL[x.c];
   const meta=`<div class="meta"><span class="date">${x.d}</span><span class="badge ${x.c=='p'?'p':b[1]}">${b[0]}</span></div>`;
   const more=`<div class="more"><p>${x.s}</p>${x.alt?`<div class="alt"><b>Ipotesi a confronto</b>${x.alt}</div>`:''}<figure class="img" hidden></figure><div class="acts">${(x.r||[]).map(r=>`<a href="../index.html#${r[1]}">Leggi ${r[0]}</a>`).join('')}<a href="../mappa/index.html">Sulla mappa</a></div></div>`;
   const body=meta+`<h3>${x.t}</h3><p class="sum">${x.s}</p>`+(hero?`<div class="hr"><span>${x.r?x.r[0][0]:eraName(x.e)}</span><span class="btn">Apri</span></div>`:'');
-  return `<article class="ev ${hero?'hero':'sp'}" data-i="${i}">${thumb(x.e,x.w,'',hero?x.d:'')}<div class="bd">${body}${more}</div></article>`;}
+  return `<article class="ev ${hero?'hero':'sp'}" data-i="${i}"${x.w?` data-w="${esc(x.w)}"`:''}>${thumb(x.e,x.w,'',hero?x.d:'')}<div class="bd">${body}${more}</div></article>`;}
 function peCard(p,hero){
   const by=Object.fromEntries(PE.map(x=>[x.id,x]));
   const fam=REL.filter(([k])=>p.f&&p.f[k]).map(([k,l])=>`<div class="row"><span>${l}</span>${p.f[k].map(t=>`<button class="rel" data-id="${t}">${by[t].n}</button>`).join('')}</div>`).join('');
   const links=(p.k||[]).concat(p.p?[p.p]:[]).map((r,i,a)=>`<a href="../index.html#${r[1]}">${p.p&&i===a.length-1?'Prima menzione ':'Leggi '}${r[0]}</a>`).join('');
-  const more=`<div class="more"><p>${p.s}</p>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam?`<div class="fam"><b>Parenti presenti in questa sezione</b>${fam}</div>`:''}<div class="acts">${links}</div><div class="cnt">Citato in ${p.c} versetti</div></div>`;
+  const more=`<div class="more"><p>${p.s}</p><figure class="img" hidden></figure>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam?`<div class="fam"><b>Parenti presenti in questa sezione</b>${fam}</div>`:''}<div class="acts">${links}</div><div class="cnt">Citato in ${p.c} versetti</div></div>`;
   const nf=Object.values(p.f||{}).reduce((a,v)=>a+v.length,0);
   const body=`<div class="meta">${p.d?`<span class="date">${p.d}</span>`:`<span class="date">${eraName(p.e)}</span>`}</div><h3>${p.n}</h3><div class="role">${p.r}</div>`+nums([[p.c,'versetti']].concat(nf?[[nf,'parenti']]:[]));
-  return `<article class="ev pe ${hero?'hero':'sp'}" id="p-${p.id}" data-id="${p.id}">${thumb(p.e,'',`<span class="ini">${p.n[0]}</span>`,hero?eraName(p.e):'')}<div class="bd">${body}${more}</div></article>`;}
-function bkCard(b,hero){const k=CL[b.c];
-  const meta=`<div class="meta"><span class="date">${b.d}</span><span class="badge ${b.c=='p'?'p':k[1]}">${k[0]}</span></div>`;
-  const more=`<div class="more">${b.alt?`<div class="alt"><b>Ipotesi a confronto</b>${b.alt}</div>`:''}<div class="acts"><a href="../index.html#${b.id.toLowerCase()}-1-1">Leggi ${b.n}</a></div><div class="cnt">${b.cap} capitoli · ${b.ver} versetti</div></div>`;
-  return `<article class="ev ${hero?'hero':'sp'}">${thumb(b.t==1?'at':'nt','',`<span class="ini">${b.n[0]}</span>`,hero?(b.t==1?'Antico Testamento':'Nuovo Testamento'):'')}<div class="bd">${meta}<h3>${b.n}</h3><div class="role">${b.a}</div>${nums([[b.cap,'capitoli'],[b.ver,'versetti']])}${more}</div></article>`;}
+  return `<article class="ev pe ${hero?'hero':'sp'}" id="p-${p.id}" data-id="${p.id}"${PW[p.id]?` data-w="${esc(PW[p.id])}"`:''}>${thumb(p.e,PW[p.id],`<span class="ini">${p.n[0]}</span>`,hero?eraName(p.e):'')}<div class="bd">${body}${more}</div></article>`;}
+function bkCard(b,hero){const k=CL[b.c],ty=TY[b.id];
+  const dt=bkMode==='tra'?'circa '+Math.abs(ty)+(ty<0?' a.C.':' d.C.'):b.d;
+  const meta=`<div class="meta"><span class="date">${dt}</span>${bkMode==='tra'?'':`<span class="badge ${b.c=='p'?'p':k[1]}">${k[0]}</span>`}</div>`;
+  const more=`<div class="more"><figure class="img" hidden></figure>${b.alt?`<div class="alt"><b>Ipotesi a confronto</b>${b.alt}</div>`:''}<div class="acts"><a href="../index.html#${b.id.toLowerCase()}-1-1">Leggi ${b.n}</a></div><div class="cnt">${b.cap} capitoli · ${b.ver} versetti</div></div>`;
+  const w=BW[b.id]||'';
+  return `<article class="ev ${hero?'hero':'sp'}"${w?` data-w="${esc(w)}"`:''}>${thumb(b.t==1?'at':'nt',w,`<span class="ini">${b.n[0]}</span>`,hero?(b.t==1?'Antico Testamento':'Nuovo Testamento'):'')}<div class="bd">${meta}<h3>${b.n}</h3><div class="role">${b.a}</div>${nums([[b.cap,'capitoli'],[b.ver,'versetti']])}${more}</div></article>`;}
 function eaCard(x,j){
   const pe=(x.p||[]).map(([n,i])=>i?`<button class="rel" data-id="${i}">${esc(n)}</button>`:`<span class="rel plain">${esc(n)}</span>`).join('');
-  const more=`<div class="more">${pe?`<div class="fam"><b>Persone</b><div class="row">${pe}</div></div>`:''}${x.l?`<p>Luoghi: ${esc(x.l.join(', '))}</p>`:''}<div class="acts">${x.r?`<a href="../index.html#${x.r[1]}">Leggi ${x.r[0]}</a>`:''}<a href="../mappa/index.html">Sulla mappa</a></div></div>`;
-  return `<article class="ev ea sp" data-j="${j}">${thumb(x.e,'','')}<div class="bd"><div class="meta"><span class="date">${x.d}</span>${x.u?`<span class="badge x">${x.u}</span>`:''}</div><h3>${esc(x.n)}</h3>${x.l?`<p class="sum">${esc(x.l.join(', '))}</p>`:''}${more}</div></article>`;}
+  const more=`<div class="more"><figure class="img" hidden></figure>${pe?`<div class="fam"><b>Persone</b><div class="row">${pe}</div></div>`:''}${x.l?`<p>Luoghi: ${esc(x.l.join(', '))}</p>`:''}<div class="acts">${x.r?`<a href="../index.html#${x.r[1]}">Leggi ${x.r[0]}</a>`:''}<a href="../mappa/index.html">Sulla mappa</a></div></div>`;
+  const ew=(x.p||[]).map(q=>PW[q[1]]).find(Boolean)||'';return `<article class="ev ea sp" data-j="${j}"${ew?` data-w="${esc(ew)}"`:''}>${thumb(x.e,ew,'')}<div class="bd"><div class="meta"><span class="date">${x.d}</span>${x.u?`<span class="badge x">${x.u}</span>`:''}</div><h3>${esc(x.n)}</h3>${x.l?`<p class="sum">${esc(x.l.join(', '))}</p>`:''}${more}</div></article>`;}
 function topBlock(){
   const st=a=>`<div class="stats">${a.map(([n,l])=>`<div class="st"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`;
   const nE=l=>new Set(l.map(x=>x.e)).size,yr=y=>Math.abs(y)+(y<0?' a.C.':' d.C.');
   let k,t,p,s;
   if(view==='pe'){k='PERSONAGGI';t='Chi c’è nella Bibbia';p='Divisi per epoca, dal più citato in evidenza';s=st([[PE.length,'personaggi'],[nE(PE),'epoche']]);}
-  else if(view==='bk'){k='LIBRI';t='I libri della Bibbia';p='Ordinati per data di composizione';const a=BK.filter(b=>b.t===1).length;s=st([[BK.length,'libri'],[a,'Antico Test.'],[BK.length-a,'Nuovo Test.']]);}
+  else if(view==='bk'){k='LIBRI';t='I libri della Bibbia';p='Tre modi di ordinarli: Bibbia, tradizione, storici';const a=BK.filter(b=>b.t===1).length;s=st([[BK.length,'libri'],[a,'Antico Test.'],[BK.length-a,'Nuovo Test.']]);}
   else if(view==='di'){k='DIZIONARIO';t='Voci bibliche';p='Scorri per lettera o cerca una voce';s=st([[DI.length,'voci'],[new Set(DI.map(x=>x[1])).size,'lettere']]);}
   else if(evMode==='all'){const ys=EA.map(x=>x.y).filter(Number.isFinite);k='CRONOLOGIA COMPLETA';t='Tutta la storia';p='Dal '+yr(Math.min(...ys))+' al '+yr(Math.max(...ys));s=st([[EA.length,'eventi'],[nE(EA),'epoche']]);}
   else{const ys=EV.map(x=>x.y);k='STORIA BIBLICA';t='Eventi chiave';p=ERAS.length+' epoche · dal 2100 a.C. al 70 d.C.';s=st([[EV.length,'eventi'],[ERAS.length,'epoche'],['2.170','anni coperti']]);}
   const seg=view==='ev'?`<div class="mseg"><button data-m="key" class="${evMode==='key'?'on':''}">Eventi chiave</button><button data-m="all" class="${evMode==='all'?'on':''}">Cronologia completa</button></div>`:'';
-  return `<div class="tb"><small>${k}</small><h1>${t}</h1><p>${p}</p></div>${s}${seg}`;}
+  const bs=view==='bk'?`<div class="mseg">${[['can','Nella Bibbia'],['tra','Tradizione'],['sto','Storici']].map(([q,l])=>`<button data-b="${q}" class="${bkMode===q?'on':''}">${l}</button>`).join('')}</div><p class="bkn">${BKN[bkMode]}</p>`:'';
+  return `<div class="tb"><small>${k}</small><h1>${t}</h1><p>${p}</p></div>${s}${seg}${bs}`;}
 async function setMode(m){closePanel();evMode=m;try{history.replaceState(null,'',m==='all'?'#cronologia':location.pathname+location.search);}catch(x){}drawChips();draw();scrollTo(0,0);if(!(await ensure('ev')))peState='err';if(view==='ev'){drawChips();draw();}}
+
+/* ===== libri: tre ordini; tabelle immagini ===== */
+let bkMode=(()=>{try{return localStorage.getItem('storia:bk')||'can'}catch(e){return 'can'}})();
+const BKN={can:'L’ordine in cui li trovi nella Bibbia, divisi per genere.',tra:'Ordinati per l’epoca indicata dalla tradizione ebraica e cristiana (date approssimative): Mosè per il Pentateuco, Davide per i Salmi, Paolo per le sue lettere.',sto:'Ordinati per la datazione degli studiosi, cioè quando il libro prese forma: spesso più tardi della tradizione. Dove non c’è accordo trovi le ipotesi a confronto.'};
+const TY=Object.fromEntries('GEN-1400,EXO-1400,LEV-1400,NUM-1400,DEU-1400,JOS-1370,JDG-1050,RUT-1050,1SA-1000,2SA-1000,1KI-560,2KI-560,1CH-430,2CH-430,EZR-450,NEH-430,EST-470,JOB-1500,PSA-1000,PRO-950,ECC-935,SNG-965,ISA-700,JER-600,LAM-586,EZK-570,DAN-535,HOS-750,JOL-835,AMO-760,OBA-845,JON-780,MIC-720,NAM-650,HAB-607,ZEP-630,HAG-520,ZEC-520,MAL-430,MAT55,MRK60,LUK62,JHN95,ACT63,ROM57,1CO55,2CO56,GAL53,EPH61,PHP61,COL61,1TH51,2TH51,1TI63,2TI66,TIT64,PHM61,HEB65,JAS46,1PE63,2PE66,1JN90,2JN90,3JN90,JUD65,REV95'.split(',').map(x=>{const m=x.match(/^(\w{3})(-?\d+)$/);return [m[1],+m[2]];}));
+const PW=Object.fromEntries(`adam_78=Adam
+eve_1231=Eve
+cain_533=Cain
+abel_13=Abel
+seth_2504=Seth
+noah_2210=Noah
+terah_2841=Terah
+abraham_58=Abraham
+sarah_2473=Sarah
+hagar_1348=Hagar
+ishmael_630=Ishmael
+lot_1830=Lot (biblical person)
+isaac_616=Isaac
+rebekah_2401=Rebecca
+israel_682=Jacob
+esau_1216=Esau
+laban_1803=Laban (Bible)
+leah_1813=Leah
+rachel_2386=Rachel
+judah_1751=Judah (son of Jacob)
+joseph_1710=Joseph (Genesis)
+benjamin_463=Benjamin
+moses_2108=Moses
+aaron_1=Aaron
+miriam_2087=Miriam
+jethro_2431=Jethro (Bible)
+joshua_1727=Joshua
+caleb_537=Caleb
+rahab_2388=Rahab
+ehud_1039=Ehud
+deborah_997=Deborah
+gideon_1314=Gideon
+jephthah_839=Jephthah
+samson_2468=Samson
+naomi_2147=Naomi (biblical figure)
+ruth_2450=Ruth (biblical figure)
+boaz_519=Boaz
+hannah_1400=Hannah (biblical figure)
+eli_1072=Eli (Bible)
+samuel_2469=Samuel
+saul_2478=Saul
+david_994=David
+jonathan_1692=Jonathan (1 Samuel)
+michal_2073=Michal
+goliath_1327=Goliath
+abigail_26=Abigail
+abner_57=Abner
+joab_1617=Joab
+mephibosheth_1999=Mephibosheth
+bathsheba_416=Bathsheba
+uriah_2898=Uriah the Hittite
+nathan_2153=Nathan the Prophet
+absalom_59=Absalom
+amnon_232=Amnon
+hushai_1577=Hushai
+abiathar_20=Abiathar
+zadok_2973=Zadok
+adonijah_97=Adonijah
+solomon_2762=Solomon
+hiram_1532=Hiram I
+rehoboam_2412=Rehoboam
+jeroboam_872=Jeroboam
+asa_318=Asa of Judah
+jehoshaphat_808=Jehoshaphat
+ahab_113=Ahab
+jezebel_1605=Jezebel
+elijah_1131=Elijah
+elisha_1153=Elisha
+jehu_817=Jehu
+uzziah_375=Uzziah
+amos_238=Amos (prophet)
+hosea_1555=Hosea
+isaiah_617=Isaiah
+micah_2053=Micah (prophet)
+jonah_1689=Jonah
+ahaz_118=Ahaz
+hezekiah_1512=Hezekiah
+sennacherib_2489=Sennacherib
+manasseh_1930=Manasseh of Judah
+josiah_1730=Josiah
+jeremiah_853=Jeremiah
+jehoiakim_1085=Jehoiakim
+jehoiachin_791=Jehoiachin
+zedekiah_1950=Zedekiah
+nebuchadnezzar_2167=Nebuchadnezzar II
+daniel_975=Daniel (biblical figure)
+belshazzar_437=Belshazzar
+ezekiel_1237=Ezekiel
+cyrus_968=Cyrus the Great
+zerubbabel_3054=Zerubbabel
+haggai_1349=Haggai
+zechariah_3016=Zechariah (prophet)
+ahasuerus_117=Xerxes I
+esther_1343=Esther
+mordecai_2107=Mordecai
+haman_1360=Haman (Bible)
+artaxerxes_314=Artaxerxes I of Persia
+ezra_1245=Ezra
+nehemiah_2172=Nehemiah
+malachi_1899=Malachi
+herod_1504=Herod the Great
+jesus_905=Jesus
+mary_1938=Mary, mother of Jesus
+joseph_1715=Saint Joseph
+elisabeth_1152=Elizabeth (biblical figure)
+john_1676=John the Baptist
+peter_2745=Saint Peter
+andrew_264=Andrew the Apostle
+james_717=James, son of Zebedee
+john_1677=John the Apostle
+philip_2344=Philip the Apostle
+matthew_1971=Matthew the Apostle
+thomas_2851=Thomas the Apostle
+judas_1760=Judas Iscariot
+mary_1943=Mary Magdalene
+martha_1937=Martha
+mary_1939=Mary of Bethany
+lazarus_1812=Lazarus of Bethany
+nicodemus_2204=Nicodemus
+caiaphas_532=Joseph Caiaphas
+pilate_2365=Pontius Pilate
+herod_1505=Herod Antipas
+paul_2479=Paul the Apostle
+stephen_2802=Saint Stephen
+philip_2347=Philip the Evangelist
+cornelius_956=Cornelius the Centurion
+barnabas_1722=Barnabas
+mark_1679=Mark the Evangelist
+silas_2740=Silas
+timotheus_2863=Saint Timothy
+titus_2869=Saint Titus
+luke_1836=Luke the Evangelist
+lydia_1837=Lydia of Thyatira
+priscilla_2370=Priscilla and Aquila
+aquila_279=Priscilla and Aquila
+apollos_276=Apollos
+james_719=James, brother of Jesus
+herod_1506=Herod Agrippa
+agrippa_111=Herod Agrippa II
+felix_1257=Marcus Antonius Felix
+portius_2367=Porcius Festus`.split('\n').map(l=>l.split('=')));
+const BW=Object.fromEntries(`GEN=Book of Genesis
+EXO=Book of Exodus
+LEV=Book of Leviticus
+NUM=Book of Numbers
+DEU=Deuteronomy
+JOS=Book of Joshua
+JDG=Book of Judges
+RUT=Book of Ruth
+1SA=Books of Samuel
+2SA=Books of Samuel
+1KI=Books of Kings
+2KI=Books of Kings
+1CH=Books of Chronicles
+2CH=Books of Chronicles
+EZR=Book of Ezra
+NEH=Book of Nehemiah
+EST=Book of Esther
+JOB=Book of Job
+PSA=Psalms
+PRO=Book of Proverbs
+ECC=Ecclesiastes
+SNG=Song of Songs
+ISA=Book of Isaiah
+JER=Book of Jeremiah
+LAM=Lamentations
+EZK=Book of Ezekiel
+DAN=Book of Daniel
+HOS=Book of Hosea
+JOL=Book of Joel
+AMO=Book of Amos
+OBA=Book of Obadiah
+JON=Book of Jonah
+MIC=Book of Micah
+NAM=Book of Nahum
+HAB=Book of Habakkuk
+ZEP=Book of Zephaniah
+HAG=Book of Haggai
+ZEC=Book of Zechariah
+MAL=Book of Malachi
+MAT=Gospel of Matthew|Matthew the Apostle
+MRK=Gospel of Mark|Mark the Evangelist
+LUK=Gospel of Luke|Luke the Evangelist
+JHN=Gospel of John|John the Apostle
+ACT=Acts of the Apostles
+ROM=Epistle to the Romans|Paul the Apostle
+1CO=First Epistle to the Corinthians|Paul the Apostle
+2CO=Second Epistle to the Corinthians|Paul the Apostle
+GAL=Epistle to the Galatians|Paul the Apostle
+EPH=Epistle to the Ephesians|Paul the Apostle
+PHP=Epistle to the Philippians|Paul the Apostle
+COL=Epistle to the Colossians|Paul the Apostle
+1TH=First Epistle to the Thessalonians|Paul the Apostle
+2TH=Second Epistle to the Thessalonians|Paul the Apostle
+1TI=First Epistle to Timothy|Paul the Apostle
+2TI=Second Epistle to Timothy|Paul the Apostle
+TIT=Epistle to Titus|Paul the Apostle
+PHM=Epistle to Philemon|Paul the Apostle
+HEB=Epistle to the Hebrews
+JAS=Epistle of James|James, brother of Jesus
+1PE=First Epistle of Peter|Saint Peter
+2PE=Second Epistle of Peter|Saint Peter
+1JN=First Epistle of John|John the Apostle
+2JN=Second Epistle of John|John the Apostle
+3JN=Third Epistle of John|John the Apostle
+JUD=Epistle of Jude
+REV=Book of Revelation`.split('\n').map(l=>l.split('=')));
+const roman=n=>{let r='';[[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']].forEach(([v,c])=>{while(n>=v){r+=c;n-=v;}});return r;};
+function bkGroups(){
+  const L=BK||[];
+  if(bkMode==='can')return [[0,4,'La Legge','AT','Legge'],[5,16,'I libri storici','AT','Storici'],[17,21,'I libri sapienziali','AT','Sapienz.'],[22,38,'I Profeti','AT','Profeti'],[39,42,'I Vangeli','NT','Vangeli'],[43,43,'Atti degli Apostoli','NT','Atti'],[44,64,'Le lettere','NT','Lettere'],[65,65,'Apocalisse','NT','Apoc.']].map(([a,z,lb,cs,cb])=>({id:'k'+a,label:lb,cs,cb,list:L.slice(a,z+1)}));
+  const val=b=>bkMode==='tra'?TY[b.id]:b.y,m=new Map();
+  L.forEach(b=>{const y=val(b),k=y<0?'a'+Math.ceil(-y/100):'d'+Math.floor(y/20)*20;if(!m.has(k))m.set(k,[]);m.get(k).push(b);});
+  const ks=[...m.keys()].sort((p,q)=>{const sp=p[0]==='a'?-1:1,sq=q[0]==='a'?-1:1;if(sp!==sq)return sp-sq;const a=+p.slice(1),b=+q.slice(1);return p[0]==='a'?b-a:a-b;});
+  return ks.map(k=>{const a=k[0]==='a',n=+k.slice(1);
+    return {id:'b'+k,label:a?roman(n)+' sec. a.C.':n+'–'+(n+19)+' d.C.',cs:a?'sec. a.C.':'d.C.',cb:a?roman(n):String(n),list:m.get(k).sort((p,q)=>val(p)-val(q)||L.indexOf(p)-L.indexOf(q))};});
+}
+function setBk(m){bkMode=m;try{localStorage.setItem('storia:bk',m);}catch(e){}drawChips();draw();scrollTo(0,0);}
 function draw(q){
   const n=fold(q||'');let html='';
   if(view==='pe'){
@@ -291,9 +525,8 @@ function draw(q){
       if(list.length)html+=eraSection(e[0],cards(list,peCard,n,p=>p.c));});
   }else if(view==='bk'){
     if(!BK){wait();return;}
-    html='<div class="note">Le date sono approssimative: dove gli studiosi non concordano sono mostrate entrambe le ipotesi. I libri sono ordinati per data di composizione, non per posto nel canone.</div>';
-    [1,2].forEach(t=>{const l=BK.filter(b=>b.t===t&&(!n||fold(b.n+' '+b.a+' '+b.d+' '+(b.alt||'')).includes(n))).sort((x,y)=>x.y-y.y);
-      if(l.length)html+=`<section class="era" id="e-${t==1?'at':'nt'}"><b>${l.length} libri</b><h2>${t==1?'Antico Testamento':'Nuovo Testamento'}</h2></section><div class="tl">${cards(l,bkCard,n,b=>b.ver)}</div>`;});
+    bkGroups().forEach(g=>{const l=g.list.filter(b=>!n||fold(b.n+' '+b.a+' '+b.d+' '+(b.alt||'')).includes(n));
+      if(l.length)html+=`<section class="era" id="e-${g.id}"><b>${l.length} libri</b><h2>${g.label}</h2></section><div class="tl">${cards(l,bkCard,n,()=>0)}</div>`;});
   }else if(view==='di'){
     if(!DI){wait();return;}
     let l=n?DI.filter(t=>fold(t[0]).includes(n)).sort((x,y)=>fold(y[0]).startsWith(n)-fold(x[0]).startsWith(n)):DI.filter(t=>t[1]===dLet);
@@ -326,7 +559,7 @@ function drawChips(){
   const era=l=>ERAS.filter(e=>new Set(l.map(x=>x.e)).has(e[0])).map(e=>ch(`data-e="${e[0]}"`,SH[e[0]][0],SH[e[0]][1])).join('');
   let h='';
   if(view==='di'){const c={};(DI||[]).forEach(t=>c[t[1]]=(c[t[1]]||0)+1);h=Object.keys(c).map(L=>ch(`data-l="${L}"`,c[L]+' voci',L,L===dLet)).join('');}
-  else if(view==='bk')h=ch('data-e="at"','Antico','AT')+ch('data-e="nt"','Nuovo','NT');
+  else if(view==='bk')h=bkGroups().map(g=>ch(`data-e="${g.id}"`,g.cs,g.cb)).join('');
   else if(view==='pe')h=era(PE||[]);
   else h=era(evMode==='all'?(EA||[]):EV);
   $('#chips').innerHTML=h;
@@ -390,7 +623,7 @@ function openPanel(c){
   $('#pb').innerHTML=(q('.meta')?q('.meta').outerHTML:'')+q('h3').outerHTML+(q('.role')?q('.role').outerHTML:'')+'<div class="more">'+q('.more').innerHTML+'</div>';
   $('#phl').textContent=PL[view];$('#pb').scrollTop=0;
   document.body.classList.add('p-open');
-  if(c.dataset.i!==undefined)loadImg(EV[+c.dataset.i],$('#pb .img'));
+  if(c.dataset.i!==undefined)loadImg(EV[+c.dataset.i],$('#pb .img'));if(c.dataset.w)loadImg({w:c.dataset.w},$('#pb .img'));
   if(c.dataset.k!==undefined)showDict(c);
   if(c.dataset.j!==undefined)panelTitle();
   updTr();
@@ -408,13 +641,8 @@ function panelTitle(){
 const IC=(()=>{try{return JSON.parse(localStorage.getItem('storia:img')||'{}')}catch(e){return{}}})();
 async function loadImg(x,fg){
   if(!x||!x.w||!fg||fg.dataset.done)return;fg.dataset.done=1;
-  try{
-    let d=IC[x.w];
-    if(!d){const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(x.w.replace(/ /g,'_')));if(!r.ok)return;const j=await r.json();
-      d=j.thumbnail?{u:j.thumbnail.source,p:j.content_urls.desktop.page,t:j.title}:{};IC[x.w]=d;try{localStorage.setItem('storia:img',JSON.stringify(IC));}catch(e){}}
-    if(!d.u)return;
-    fg.innerHTML=`<img alt="${d.t}" loading="lazy" src="${d.u}"><figcaption>Immagine: Wikipedia / Wikimedia Commons · <a href="${d.p}" target="_blank" rel="noopener">fonte e licenza</a></figcaption>`;fg.hidden=false;
-  }catch(e){}
+  const d=await imgData(x.w);if(!d||!d.u)return;
+  fg.innerHTML=`<img alt="${esc(d.t)}" loading="lazy" src="${d.u}"><figcaption>Immagine: Wikipedia / Wikimedia Commons · <a href="${d.p}" target="_blank" rel="noopener">fonte e licenza</a></figcaption>`;fg.hidden=false;
 }
 /* traduzione in italiano (Google Translate, ripiego MyMemory). Resta attiva finché non la spegni. */
 const TR={on:false,t:{},d:{}};
@@ -485,7 +713,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closePanel();});
  ph.addEventListener('touchmove',e=>{if(y0===null)return;const dy=Math.max(0,e.touches[0].clientY-y0);pn.style.transform='translateY('+dy+'px)';},{passive:true});
  ph.addEventListener('touchend',e=>{if(y0===null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;pn.style.transition='';if(dy>90)closePanel();else pn.style.transform='';});}
 const onRel=e=>{const r=e.target.closest('.rel');if(r&&r.dataset.id){openPerson(r.dataset.id);return true;}};
-main.addEventListener('click',e=>{const mb=e.target.closest('.mseg button');if(mb){setMode(mb.dataset.m);return;}if(e.target.closest('a'))return;if(onRel(e))return;const c=e.target.closest('.ev');if(!c)return;
+main.addEventListener('click',e=>{const mb=e.target.closest('.mseg button');if(mb){if(mb.dataset.b)setBk(mb.dataset.b);else setMode(mb.dataset.m);return;}if(e.target.closest('a'))return;if(onRel(e))return;const c=e.target.closest('.ev');if(!c)return;
   if(c===curCard&&document.body.classList.contains('p-open'))closePanel();else openPanel(c);});
 $('#pb').addEventListener('click',e=>{if(e.target.closest('a'))return;onRel(e);});
 $('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==view)setView(b.dataset.v);});
