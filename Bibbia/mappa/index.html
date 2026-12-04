@@ -933,13 +933,17 @@ function draw(offscreen) {
   ctx.strokeStyle = alpha(pal.sea2, pal.dark ? .7 : .6); ctx.lineWidth = 7; ctx.stroke(landPath);
   ctx.fillStyle = pal.land; ctx.fill(landPath, 'evenodd');
   const rs = reliefStyle(), rI = clamp(prefs.rint, 0, 1) / .5;
-  // colori per altitudine
-  if (prefs.rtint > 0 && rs === 'shade' && !terrOff && online()) {
+  // colori per altitudine: solo nello stile "Atlante colorato"; "Ombreggiato" resta in sole sfumature
+  const tintOn = prefs.rtint > 0 && rs === 'atlas' && !terrOff && online();
+  const drawTint = () => {
     ctx.save(); ctx.clip(landPath, 'evenodd');
-    ctx.globalCompositeOperation = pal.dark ? 'source-over' : 'multiply'; ctx.globalAlpha = clamp(prefs.rtint, 0, 1) * (pal.dark ? .75 : .9);
+    // chiaro: moltiplica sotto l'ombreggiatura; scuro: sopra, con fusione "color" (tinta/saturazione dei colori, luminosita' del rilievo)
+    ctx.globalCompositeOperation = pal.dark ? 'color' : 'multiply';
+    ctx.globalAlpha = clamp(prefs.rtint, 0, 1) * (pal.dark ? .85 : .9);
     drawTerr(vb, 'land');
     ctx.restore();
-  }
+  };
+  if (tintOn && !pal.dark) drawTint();
   // ombreggiatura: piu' morbida da lontano, piu' netta da vicino
   if (prefs.relief && !prefs.relief_failed && S.z >= 4.2 && prefs.rint > 0) {
     ctx.save(); ctx.clip(landPath, 'evenodd');
@@ -953,6 +957,7 @@ function draw(offscreen) {
     drawRelief(vb, rs);
     ctx.restore();
   }
+  if (tintOn && pal.dark) drawTint();
   ctx.strokeStyle = alpha(pal.coast, .95); ctx.lineWidth = .9; ctx.stroke(landPath);
   lastLand = landPath; drawTerritories(landPath, vb);
 
@@ -2170,7 +2175,7 @@ function bindLayers() {
     seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === prefs.rstyle));
     rint.value = Math.round(prefs.rint * 100); rtint.value = Math.round(prefs.rtint * 100);
     $('#v-int').textContent = rint.value + '%'; $('#v-tint').textContent = rtint.value + '%';
-    $('#r-tint').classList.toggle('off', prefs.rstyle === 'atlas' && !atlasFail);
+    $('#r-tint').classList.toggle('off', !(prefs.rstyle === 'atlas' && !atlasFail));
   };
   seg.querySelectorAll('button').forEach(x => x.onclick = () => { prefs.rstyle = x.dataset.v; if (x.dataset.v === 'atlas') { atlasFail = false; failedBy.atlas = 0; } syncRel(); savePrefs(); dirty(); });
   rint.oninput = () => { prefs.rint = rint.value / 100; syncRel(); savePrefs(); dirty(); };
