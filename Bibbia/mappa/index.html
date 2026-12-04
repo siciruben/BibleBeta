@@ -263,14 +263,12 @@ body{touch-action:manipulation}
   -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
 #layers[hidden]{display:none}
 /* telefono: pulsanti in alto alla stessa altezza della barra della Bibbia (segue lo slider "Abbassa la barra in alto");
-   con la tastiera aperta la tendina resta nella parte visibile dello schermo */
+   con la tastiera aperta la tendina resta tutta in piedi (copre la mappa anche dietro la barra della tastiera) */
 @media(max-width:819.98px){
   #ctl,#layers{top:calc(env(safe-area-inset-top) + 7px + var(--topx,0px))}
   #layers{max-height:calc(100% - 14px - var(--topx,0px))}
   .sbox{position:sticky;top:0;z-index:3;background:var(--bg);margin:0;padding:2px 0 8px}
-  body.kb #panel{top:calc(var(--vvt,0px) + env(safe-area-inset-top) + 62px + var(--topx,0px));bottom:auto;
-    height:calc(var(--vvh,100%) - env(safe-area-inset-top) - 62px - var(--topx,0px))}
-  body.kb #fback{transform:translateY(var(--vvt,0px))}
+  body.kb #b-places{padding-bottom:calc(var(--kbh,0px) + 24px)!important}
 }
 #layers h4{margin:0 0 8px;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2)}
 .sw-row{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:14px;width:100%;text-align:left}
@@ -1726,6 +1724,20 @@ function renderPlaces() {
   const inp = sb.querySelector('input');
   inp.addEventListener('input', () => { S.q = inp.value; listLimit = 60; renderList(); sb.querySelector('.x').hidden = !S.q; });
   inp.addEventListener('focus', () => { if (!wide()) { setSheet('full'); [0, 250, 600].forEach(t => setTimeout(() => { if (document.activeElement === inp) window.scrollTo(0, 0); }, t)); } });
+  /* touch con tendina non aperta del tutto: il campo e' sotto la tastiera, e iOS sposterebbe tutta la pagina in su (e poi di scatto in giu').
+     Si apre la tastiera con un campo d'appoggio in alto, la tendina sale con la sua animazione e solo dopo il focus passa al campo vero. */
+  let tp = null;
+  inp.addEventListener('touchstart', e => { tp = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+  inp.addEventListener('touchend', e => {
+    const t = e.changedTouches[0];
+    if (!tp || wide() || sheetState === 'full' || document.activeElement === inp) { tp = null; return; }
+    const moved = Math.abs(t.clientX - tp.x) > 8 || Math.abs(t.clientY - tp.y) > 8; tp = null;
+    if (moved) return;
+    if (e.cancelable) e.preventDefault();
+    const kp = kbProxy(); kp.focus({ preventScroll: true });
+    setSheet('full');
+    setTimeout(() => { if (document.activeElement === kp) { inp.focus({ preventScroll: true }); } }, 400);
+  }, { passive: false });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const first = $('.pi', elPlaces); first && first.click(); inp.blur(); } });
   // filtri
   const chips = h('div', { class: 'chips' });
@@ -2101,19 +2113,28 @@ function reveal(el) {
   }, 250); });
 })();
 
-/* tastiera: la tendina segue l'area realmente visibile, cosi' la barra di ricerca non finisce sotto il bordo alto */
+/* tastiera: serve solo a lasciare spazio in fondo all'elenco */
 (() => {
   const vv = window.visualViewport; if (!vv) return;
   const root = document.documentElement.style;
   const upd = () => {
     const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop);
-    root.setProperty('--vvh', vv.height + 'px'); root.setProperty('--vvt', vv.offsetTop + 'px');
+    root.setProperty('--kbh', (kb + 64) + 'px');
     document.body.classList.toggle('kb', kb > 80 && !wide());
   };
   vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); upd();
 })();
 /* niente zoom di pagina col pizzico (iOS); la mappa gestisce il suo zoom da sola */
 document.addEventListener('gesturestart', e => e.preventDefault());
+
+let kbProxyEl = null;
+function kbProxy() {
+  if (!kbProxyEl) {
+    kbProxyEl = h('input', { type: 'search', 'aria-hidden': 'true', tabindex: '-1', autocomplete: 'off', style: 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0;font-size:16px;pointer-events:none' });
+    document.body.append(kbProxyEl);
+  }
+  return kbProxyEl;
+}
 
 function setHash(s) { try { history.replaceState(null, '', s ? '#' + s : location.pathname + location.search); } catch (e) {} }
 function applyHash() {
