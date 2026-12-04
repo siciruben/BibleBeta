@@ -3728,7 +3728,7 @@ if(SW_OK){
    toglie la copia dell'app salvata sul dispositivo e la riscarica, cosi' alla riapertura parte la versione nuova.
    I dati scaricati per l'uso offline (cache "data") restano. */
 (function(){
-  const APP_BUILD='2026-12-04T12:00:00+01:00';
+  const APP_BUILD='2026-12-04T14:00:00+01:00';
   const btn=document.getElementById('appupdatebtn'),hint=document.getElementById('appupdatehint');if(!btn)return;
   const say=(t,n)=>{hint.textContent=t;hint.classList.toggle('new',!!n);};
   /* bollino rosso sui pulsanti (download, menu \u22ef) e avviso nel pannello */
@@ -3740,13 +3740,15 @@ if(SW_OK){
   /* impronta (ETag o data di modifica) della pagina online: letta all'apertura e riletta al tocco su Aggiorna.
      Se cambia, c'e' una nuova versione anche quando APP_BUILD non e' stato aggiornato. */
   const pageTag=async()=>{try{const x=new URL(location.href);x.hash='';x.search='';const r=await fetch(x.toString(),{method:'HEAD',cache:'no-store'});return r.ok?(r.headers.get('etag')||r.headers.get('last-modified')||''):'';}catch(e){return '';}};
-  let baseTag='';
+  let baseTag='',netOk=false;
   if(SW_OK)addEventListener('load',()=>{pageTag().then(t=>{baseTag=t;});},{once:true});
   async function remoteIsNewer(){
+    netOk=false;
     try{
       const u=new URL(location.href);u.hash='';u.searchParams.set('chk','1');
       const r=await fetch(u.toString(),{cache:'no-store'});
       if(r.ok){
+        netOk=true;
         const m=(await r.text()).match(/APP_BUILD\s*=\s*'([^']+)'/);
         if(m){const remote=new Date(m[1]).getTime(),local=new Date(APP_BUILD).getTime();if(!Number.isNaN(remote)&&remote>local)return true;}
       }
@@ -3759,29 +3761,44 @@ if(SW_OK){
     try{const keys=await caches.keys();await Promise.all(keys.filter(k=>!/data/i.test(k)).map(k=>caches.delete(k)));}catch(e){}
     try{const u=new URL(location.href);u.hash='';await fetch(u.toString(),{cache:'reload'});u.search='';await fetch(u.toString(),{cache:'reload'});}catch(e){}
   }
-  /* controllo automatico (senza scaricare nulla): all'apertura, al ritorno sull'app e ogni 30 minuti */
-  let lastCheck=0;
+  /* controllo automatico: all'apertura, al ritorno sull'app e ogni tanto mentre e' aperta.
+     Nell'app aggiunta alla Home (iOS) l'app resta "congelata" in memoria e al ritorno visibilitychange puo' non arrivare,
+     oppure arriva quando la rete non e' ancora pronta: per questo si ascoltano piu' eventi, non ci si fida di navigator.onLine
+     e il blocco anti-ripetizione scatta solo se il controllo ha davvero raggiunto il server (altrimenti si riprova a breve). */
+  let lastCheck=0,running=false,retries=0,marked=false;
   async function checkNow(force){
-    if(!SW_OK||!navigator.onLine||document.hidden||btn.disabled)return;
-    if(!force&&Date.now()-lastCheck<10*60*1000)return;lastCheck=Date.now();
-    let pending=false;
+    if(!SW_OK||running||btn.disabled||marked||document.visibilityState==='hidden')return;
+    if(!force&&Date.now()-lastCheck<2*60*1000)return;
+    running=true;
+    let pending=false,newer=false;
     try{
-      const reg=await navigator.serviceWorker.getRegistration();
-      if(reg){
-        await reg.update();
-        const w=reg.installing;
-        if(w&&w.state!=='installed'&&w.state!=='activated'&&w.state!=='redundant'){
-          await new Promise(res=>{const t=setTimeout(res,20000);w.addEventListener('statechange',()=>{if(w.state==='installed'||w.state==='activated'||w.state==='redundant'){clearTimeout(t);res();}});});
+      try{
+        const reg=await navigator.serviceWorker.getRegistration();
+        if(reg){
+          await reg.update();
+          const w=reg.installing;
+          if(w&&w.state!=='installed'&&w.state!=='activated'&&w.state!=='redundant'){
+            await new Promise(res=>{const t=setTimeout(res,20000);w.addEventListener('statechange',()=>{if(w.state==='installed'||w.state==='activated'||w.state==='redundant'){clearTimeout(t);res();}});});
+          }
+          pending=!!(reg.waiting&&navigator.serviceWorker.controller);
         }
-        pending=!!(reg.waiting&&navigator.serviceWorker.controller);
-      }
-    }catch(e){}
-    if(pending||await remoteIsNewer())mark(true);
+      }catch(e){}
+      newer=pending||await remoteIsNewer();
+      if(newer){marked=true;mark(true);}
+      if(netOk||newer){lastCheck=Date.now();retries=0;}
+      else if(retries<4){retries++;setTimeout(()=>checkNow(true),12000);}
+    }finally{running=false;}
   }
   if(SW_OK){
-    addEventListener('load',()=>setTimeout(checkNow,4000),{once:true});
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNow();});
-    setInterval(()=>checkNow(),30*60*1000);
+    addEventListener('load',()=>setTimeout(()=>checkNow(true),2500),{once:true});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(checkNow,400);});
+    document.addEventListener('resume',()=>setTimeout(checkNow,400));
+    addEventListener('pageshow',()=>setTimeout(checkNow,400));
+    addEventListener('focus',()=>setTimeout(checkNow,400));
+    addEventListener('online',()=>setTimeout(()=>checkNow(true),800));
+    /* rete di sicurezza: se l'app non riceve alcun evento al ritorno, il primo tocco o il timer avviano comunque il controllo (limitato a uno ogni 2 minuti) */
+    addEventListener('pointerdown',()=>checkNow(),{passive:true});
+    setInterval(()=>checkNow(),60*1000);
   }
   btn.onclick=async()=>{
     if(!SW_OK){say('L\u2019aggiornamento funziona solo quando l\u2019app \u00e8 aperta da un indirizzo web (https).');return;}
@@ -3800,9 +3817,9 @@ if(SW_OK){
       if(pending||await remoteIsNewer()){
         say('Aggiornamento in corso\u2026');
         await applyUpdate();
-        reloading=true;mark(false);say('Nuova versione pronta: l\u2019app si riavvia\u2026');
+        reloading=true;mark(false);marked=false;say('Nuova versione pronta: l\u2019app si riavvia\u2026');
         setTimeout(()=>location.reload(),700);
-      }else{mark(false);say('L\u2019app \u00e8 gi\u00e0 aggiornata.');}
+      }else{mark(false);marked=false;say('L\u2019app \u00e8 gi\u00e0 aggiornata.');}
     }catch(e){say('Controllo non riuscito. Verifica la connessione e riprova.');}
     finally{if(!reloading)btn.disabled=false;}
   };
