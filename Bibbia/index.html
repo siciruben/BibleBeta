@@ -1390,7 +1390,9 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
 .nbbar select option{color:var(--ink);background:var(--card)}
 .nblib-sort,.nblib-search,.nblib-new{border-radius:999px!important}
 /* scorri a sinistra per eliminare */
-.nbsw{position:relative;overflow:hidden;border-radius:16px;margin-bottom:4px}
+.nbsw{position:relative;border-radius:16px;margin-bottom:4px}
+.nbsw:has(>.nbitem){border-radius:14px}
+.nbsw.sw-on{overflow:hidden}
 .nbsw>.nbcard,.nbsw>.nbitem{width:100%;box-sizing:border-box;height:100%;margin:0!important;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .nbsw-fg{position:relative;z-index:1;will-change:transform}
 .nbside .nbsw-fg:not(.on){background:var(--bg2)}
