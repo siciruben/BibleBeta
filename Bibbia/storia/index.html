@@ -53,7 +53,7 @@ header{position:sticky;top:0;z-index:10;padding:calc(env(safe-area-inset-top) + 
 .chip{flex:none;height:34px;padding:0 13px;border-radius:999px;border:0;background:var(--bg2);color:var(--ink2);font:600 13px/1 var(--ui);white-space:nowrap}
 .chip.on{background:var(--accent-soft);color:var(--accent)}
 main{max-width:720px;margin:0 auto;padding:4px 14px}
-.era{margin:30px 4px 10px;scroll-margin-top:170px}
+.era{margin:26px 4px 10px;scroll-margin-top:200px}
 .era b{display:block;font:600 12px/1.3 var(--ui);color:var(--accent);letter-spacing:.02em}
 .era h2{margin:2px 0 0;font:700 26px/1.15 var(--ui);letter-spacing:-.02em}
 .era p{margin:4px 0 0;font-size:14.5px;color:var(--ink2)}
@@ -133,73 +133,41 @@ body.p-open #bd{opacity:1;pointer-events:auto}
 }
 @media(max-width:480px){.ttl{display:none}.trl{display:none}.trb{width:34px;padding:0;justify-content:center}.seg button{font-size:12.5px}}
 
-/* Storia: layout editoriale ispirato ai mockup */
-body{background:var(--bg2)}
-header{border:0;background:var(--bg);padding-left:18px;padding-right:18px}
-.top{max-width:760px}
-.ttl{background:transparent;padding-left:4px;font-size:16px}
-#seg{background:var(--bg2);padding:3px;border-radius:999px}
-#seg button{height:32px}
-#seg button.on{background:var(--card);color:var(--accent);box-shadow:0 2px 8px rgba(31,30,29,.09)}
-#q{height:44px;border-radius:15px;background:var(--card);box-shadow:0 1px 5px rgba(31,30,29,.04)}
-.chips{padding:3px 2px 5px}
-.chip{height:36px;background:var(--card);box-shadow:0 1px 4px rgba(31,30,29,.04)}
-.chip.on{background:var(--accent-soft);color:var(--accent)}
-main{max-width:760px;padding:8px 18px 30px}
-.era{margin:27px 4px 12px;scroll-margin-top:185px}
-.era b{font-size:11px;letter-spacing:.07em;text-transform:uppercase}
-.era h2{font-size:27px;letter-spacing:-.035em}
-.era p{font-size:14px}
-.tl{gap:12px}
-.ev{position:relative;overflow:hidden;padding:15px 16px;border:1px solid rgba(31,30,29,.07);border-radius:22px;background:var(--card);box-shadow:0 5px 16px rgba(31,30,29,.055);transition:transform .16s ease,box-shadow .16s ease}
-.ev:active{transform:scale(.985)}
-.ev h3{font-size:19px;letter-spacing:-.025em}
-.ev .meta{gap:7px}
-.date{background:var(--bg2);font-size:11px}
-.ev.hero{padding:0 0 15px}
-.ev.hero .cover{display:block;margin:0 0 12px;height:176px;border-radius:0;overflow:hidden;background:linear-gradient(135deg,#e7a25e,#b65b32)}
-.ev.hero .cover img{width:100%;height:100%;max-height:none;object-fit:cover;border-radius:0}
-.ev.hero .cover figcaption{display:none}
-.ev.hero .meta,.ev.hero h3,.ev.hero .role,.ev.hero .more{margin-left:16px;margin-right:16px}
-.ev.hero h3{margin-top:7px;font-size:21px}
-.ev.hero .cover:empty{display:block}
-.ev.thumb{display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:13px;align-items:center;min-height:112px}
-.ev.thumb .cover{grid-row:1/4;grid-column:1;width:88px;height:88px;margin:0;border-radius:17px;overflow:hidden;background:linear-gradient(135deg,#e9c66c,#b7a17b)}
-.ev.thumb .cover img{width:100%;height:100%;max-height:none;object-fit:cover;border-radius:0}
-.ev.thumb .cover figcaption{display:none}
-.ev.thumb .meta,.ev.thumb h3,.ev.thumb .role{grid-column:2}
-.ev.thumb h3{margin-top:2px;font-size:16px;line-height:1.22}
-.ev.thumb .meta .date{padding:0;background:none;color:var(--accent);font-weight:700}
-.ev.thumb .more{grid-column:1/-1}
-.ev .more{padding-top:2px}
-.ev .more p{font-size:14px;line-height:1.55}
-.ev .acts a{height:36px;border-radius:999px;padding:0 15px;background:var(--bg2)}
-.ev .acts a:first-child:not(:last-child){background:var(--accent);color:white}
-.badge{font-size:11px}
-.note{border-radius:17px;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(31,30,29,.04)}
-#panel{border-radius:26px 26px 0 0}
-#pb{padding-left:20px;padding-right:20px}
-#pb .img img{max-height:300px;border-radius:18px}
-@media(min-width:650px){main{padding-left:24px;padding-right:24px}.ev.hero .cover{height:220px}}
-@media(max-width:480px){
- header{padding-left:14px;padding-right:14px}
- main{padding-left:14px;padding-right:14px}
- .ttl{display:flex;font-size:15px}
- #seg{gap:1px}
- #seg button{font-size:11px;padding:0 7px}
- .ev.hero .cover{height:165px}
- .ev.thumb{grid-template-columns:76px minmax(0,1fr);column-gap:11px}
- .ev.thumb .cover{width:76px;height:76px;border-radius:15px}
-}
+/* ===== restyling: card con immagine, dati in alto, barra epoche, tab bar ===== */
+body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+.chips{gap:2px;margin-top:6px}
+.chip{height:auto;min-width:58px;padding:7px 9px 6px;border-radius:22px;background:transparent;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative}
+.chip small{font:500 11px/1.2 var(--ui);color:var(--ink3)}.chip b{font:600 16px/1.2 var(--ui);color:var(--ink3)}
+.chip.on{background:var(--bg2)}.chip.on small{color:var(--ink2)}.chip.on b{color:var(--ink);font-weight:700}
+.chip.on::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);margin-top:2px}
+.tb{margin:18px 4px 0}.tb small{font:700 12px var(--ui);color:var(--accent);letter-spacing:.04em}.tb h1{margin:2px 0 0;font:800 32px/1.1 var(--ui);letter-spacing:-.03em}.tb p{margin:4px 0 0;font-size:14.5px;color:var(--ink2)}
+.stats{display:flex;gap:8px;margin:14px 0 0}.st{flex:1;padding:9px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line)}.st b{display:block;font:700 21px/1.2 Georgia,serif}.st span{font-size:11.5px;color:var(--ink2)}
+.mseg{display:flex;gap:3px;padding:3px;margin-top:12px;border-radius:999px;background:var(--bg2)}.mseg button{flex:1;height:32px;border:0;border-radius:999px;background:transparent;color:var(--ink2);font:600 13.5px var(--ui)}.mseg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.13)}
+.ev .date{padding:0;background:none;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;font-size:11px;font-weight:700}
+.ev.hero,.ev.sp{padding:0;overflow:hidden}.ev.hero{border-radius:26px;box-shadow:0 8px 24px rgba(31,30,29,.12)}
+.th{position:relative;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font:400 44px Georgia,serif;color:rgba(255,255,255,.75)}
+.hero .th{height:170px}.hero .th .dchip{position:absolute;left:12px;top:12px;padding:5px 12px;border-radius:999px;background:var(--card);color:var(--ink);font:700 12px var(--ui)}
+.hero .meta .date{display:none}.hero .bd{padding:12px 16px 14px}.hero h3{font-size:21px;margin-top:2px}
+.sum{margin:3px 0 0;font-size:13px;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hr{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font:600 12.5px var(--ui);color:var(--ink2)}
+.btn{background:var(--accent);color:var(--accent-ink);font:700 14px var(--ui);padding:9px 26px;border-radius:999px}
+.ev.sp{display:flex;align-items:stretch}.sp .th{flex:none;width:92px;font-size:30px}.sp .bd{flex:1;min-width:0;padding:12px 14px}.sp h3{font-size:16.5px;margin-top:3px}
+.nums{display:flex;gap:18px;margin-top:8px}.nums div{font:400 24px/1 Georgia,serif}.nums span{display:block;font:500 11px var(--ui);color:var(--ink2);margin-top:2px}
+.hero .nums{margin-top:10px}
+.tabbar{position:fixed;z-index:20;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;height:64px;padding:6px;display:flex;border-radius:32px;background:var(--panel);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);box-shadow:var(--shadow);border:1px solid var(--line)}
+.tabbar button{flex:1;border:0;border-radius:26px;background:transparent;color:var(--ink3);font:600 10.5px var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tabbar button.on{background:var(--bg2);color:var(--accent)}.tabbar svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.tabbar .aa{font:600 17px/21px Georgia,serif;font-style:normal}
+@media(min-width:900px){body.p-open .tabbar{right:456px}}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><a class="back" href="../index.html" aria-label="Torna alla Bibbia"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><span class="ttl">Storia</span><button class="trb" id="trb" type="button" hidden aria-pressed="false" aria-label="Traduci in italiano"><svg viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.6 3.2 2.7 5.8 6 7.5M10 5c-.6 3.4-3 6.4-6.5 8M13 21l4-9 4 9M14.4 18h5.2"/></svg><span class="trl">Traduci</span></button><div class="seg" id="seg" role="group" aria-label="Sezione"><button data-v="ev" class="on" aria-pressed="true">Eventi</button><button data-v="pe" aria-pressed="false">Personaggi</button><button data-v="bk" aria-pressed="false">Libri</button><button data-v="di" aria-pressed="false">Dizionario</button></div></div>
+  <div class="top"><a class="back" href="../index.html" aria-label="Torna alla Bibbia"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><span class="ttl">Storia</span><button class="trb" id="trb" type="button" hidden aria-pressed="false" aria-label="Traduci in italiano"><svg viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.6 3.2 2.7 5.8 6 7.5M10 5c-.6 3.4-3 6.4-6.5 8M13 21l4-9 4 9M14.4 18h5.2"/></svg><span class="trl">Traduci</span></button></div>
   <div class="srch"><span class="sico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></span><input id="q" type="search" placeholder="Cerca evento, persona o anno" autocomplete="off"></div>
   <div class="chips" id="chips"></div>
 </header>
 <main id="main"></main>
+<nav class="tabbar" id="seg" role="group" aria-label="Sezione"><button data-v="ev" class="on" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Eventi</button><button data-v="pe" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Personaggi</button><button data-v="bk" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 4.5h10a3 3 0 013 3V20H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h10"/></svg>Libri</button><button data-v="di" aria-pressed="false"><i class="aa">Aa</i>Dizionario</button></nav>
 <div id="bd"></div>
 <aside id="panel" role="dialog" aria-label="Dettaglio"><div class="ph"><i class="grab"></i><span class="phl" id="phl"></span><button class="trb" id="ptr" type="button" hidden aria-pressed="false" aria-label="Traduci in italiano"><svg viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.6 3.2 2.7 5.8 6 7.5M10 5c-.6 3.4-3 6.4-6.5 8M13 21l4-9 4 9M14.4 18h5.2"/></svg><span class="trl">Traduci</span></button><button id="px" type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pb" id="pb"></div></aside>
 <footer>Date in cronologia: dove gli studiosi non concordano sono mostrate entrambe le ipotesi. Immagini da Wikipedia e Wikimedia Commons: ogni licenza è indicata nella pagina collegata.<br>Personaggi: parentele, numero di versetti e prima menzione da <a href="https://github.com/robertrouse/theographic-bible-metadata" target="_blank" rel="noopener" style="color:var(--accent)">Theographic Bible Metadata</a>, licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" style="color:var(--accent)">CC BY-SA 4.0</a>; le date di Theographic non sono usate. Nomi, riassunti, epoche e date sono scritti per questo portale.<br>Cronologia completa: eventi e collegamenti da Theographic (CC BY-SA 4.0), con le date di Ussher e F. N. Jones. Dizionario: <i>Easton’s Bible Dictionary</i> (1897, pubblico dominio) nella versione di Theographic, CC BY-SA 4.0. Libri: autori e datazioni scritti per questo portale.</footer>
@@ -251,8 +219,8 @@ const msg=t=>{main.innerHTML=`<div class="none">${t}</div>`;};
 const wait=()=>msg(peState==='err'?'Non riesco a caricare i dati. Controlla la connessione e riprova.':'Caricamento…');
 const REL=[['father','Padre'],['mother','Madre'],['partners','Coniugi'],['children','Figli'],['siblings','Fratelli']];
 const eraName=id=>(ERAS.find(e=>e[0]===id)||[])[1]||'';
-function evCard(x){const i=EV.indexOf(x),b=CL[x.c],hero=EV.findIndex(v=>v.e===x.e)===i;
-  return `<article class="ev ${hero?'hero':''}" data-i="${i}"><figure class="cover"></figure><div class="meta"><span class="date">${x.d}</span><span class="badge ${x.c=='p'?'p':b[1]}">${b[0]}</span></div><h3>${x.t}</h3><div class="more"><p>${x.s}</p>${x.alt?`<div class="alt"><b>Ipotesi a confronto</b>${x.alt}</div>`:''}<figure class="img" hidden></figure><div class="acts">${(x.r||[]).map(r=>`<a href="../index.html#${r[1]}">Leggi ${r[0]}</a>`).join('')}<a href="../mappa/index.html">Sulla mappa</a></div></div></article>`;}
+function evCard(x){const i=EV.indexOf(x),b=CL[x.c];
+  return `<article class="ev" data-i="${i}"><div class="meta"><span class="date">${x.d}</span><span class="badge ${x.c=='p'?'p':b[1]}">${b[0]}</span></div><h3>${x.t}</h3><div class="more"><p>${x.s}</p>${x.alt?`<div class="alt"><b>Ipotesi a confronto</b>${x.alt}</div>`:''}<figure class="img" hidden></figure><div class="acts">${(x.r||[]).map(r=>`<a href="../index.html#${r[1]}">Leggi ${r[0]}</a>`).join('')}<a href="../mappa/index.html">Sulla mappa</a></div></div></article>`;}
 function peCard(p){
   const by=Object.fromEntries(PE.map(x=>[x.id,x]));
   const fam=REL.filter(([k])=>p.f&&p.f[k]).map(([k,l])=>`<div class="row"><span>${l}</span>${p.f[k].map(t=>`<button class="rel" data-id="${t}">${by[t].n}</button>`).join('')}</div>`).join('');
@@ -261,21 +229,64 @@ function peCard(p){
 function eraSection(id,n){const e=ERAS.find(x=>x[0]===id);return `<section class="era" id="e-${id}"><b>${e[2]}</b><h2>${e[1]}</h2><p>${e[3]}</p></section><div class="tl">`+n+'</div>';}
 function eaCard(x,j){
   const pe=(x.p||[]).map(([n,i])=>i?`<button class="rel" data-id="${i}">${esc(n)}</button>`:`<span class="rel plain">${esc(n)}</span>`).join('');
-  return `<article class="ev ea thumb" data-j="${j}"><figure class="cover"></figure><div class="meta"><span class="date">${x.d}</span>${x.u?`<span class="badge x">${x.u}</span>`:''}</div><h3>${esc(x.n)}</h3><div class="more">${pe?`<div class="fam"><b>Persone</b><div class="row">${pe}</div></div>`:''}${x.l?`<p>Luoghi: ${esc(x.l.join(', '))}</p>`:''}<div class="acts">${x.r?`<a href="../index.html#${x.r[1]}">Leggi ${x.r[0]}</a>`:''}<a href="../mappa/index.html">Sulla mappa</a></div></div></article>`;}
+  return `<article class="ev ea" data-j="${j}"><div class="meta"><span class="date">${x.d}</span>${x.u?`<span class="badge x">${x.u}</span>`:''}</div><h3>${esc(x.n)}</h3><div class="more">${pe?`<div class="fam"><b>Persone</b><div class="row">${pe}</div></div>`:''}${x.l?`<p>Luoghi: ${esc(x.l.join(', '))}</p>`:''}<div class="acts">${x.r?`<a href="../index.html#${x.r[1]}">Leggi ${x.r[0]}</a>`:''}<a href="../mappa/index.html">Sulla mappa</a></div></div></article>`;}
 function bkCard(b){const k=CL[b.c];
   return `<article class="ev"><div class="meta"><span class="date">${b.d}</span><span class="badge ${b.c=='p'?'p':k[1]}">${k[0]}</span></div><h3>${b.n}</h3><div class="role">${b.a}</div><div class="more">${b.alt?`<div class="alt"><b>Ipotesi a confronto</b>${b.alt}</div>`:''}<div class="acts"><a href="../index.html#${b.id.toLowerCase()}-1-1">Leggi ${b.n}</a></div><div class="cnt">${b.cap} capitoli · ${b.ver} versetti</div></div></article>`;}
+
+/* ===== nuove card e barra epoche ===== */
+const GR={ori:['#4c8a5a','#a6cf8a'],pat:['#f2b66b','#d9763b'],esodo:['#d9763b','#f2b66b'],reg:['#d6a93d','#f3dc8a'],div:['#8c7b66','#cdbfa5'],esi:['#27304a','#5a6aa0'],int:['#2f4bd1','#6a8bff'],ges:['#e0527f','#f49ab0'],chi:['#b8532f','#e9a07f'],at:['#27304a','#5a6aa0'],nt:['#b8532f','#e9a07f']};
+const SH={ori:['Origini','Gen 1'],pat:['Patriarchi','2100'],esodo:['Esodo','1446'],reg:['Regno','1050'],div:['Divisi','931'],esi:['Esilio','586'],int:['Tra i due','332'],ges:['Gesù','4'],chi:['Chiesa','33']};
+const thumb=(k,w,txt,chip)=>`<div class="th" style="background-image:linear-gradient(135deg,${(GR[k]||GR.div)[0]},${(GR[k]||GR.div)[1]})"${w?` data-w="${esc(w)}"`:''}>${txt||''}${chip?`<span class="dchip">${chip}</span>`:''}</div>`;
+const cards=(l,fn,n,sc)=>{if(n||l.length<2)return l.map(x=>fn(x,false)).join('');const h=l.reduce((a,b)=>sc(b)>sc(a)?b:a);return fn(h,true)+l.filter(x=>x!==h).map(x=>fn(x,false)).join('');};
+const nums=a=>`<div class="nums">${a.map(([n,l])=>`<div>${n}<span>${l}</span></div>`).join('')}</div>`;
+async function imgData(w){let d=IC[w];if(!d){try{const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(w.replace(/ /g,'_')));if(!r.ok)return null;const j=await r.json();d=j.thumbnail?{u:j.thumbnail.source,p:j.content_urls.desktop.page,t:j.title}:{};IC[w]=d;try{localStorage.setItem('storia:img',JSON.stringify(IC));}catch(e){}}catch(e){return null;}}return d;}
+function hydrate(){document.querySelectorAll('.th[data-w]').forEach(async el=>{const d=await imgData(el.dataset.w);if(d&&d.u&&el.isConnected){el.style.backgroundImage=`url("${d.u}")`;el.querySelector('.ini')&&(el.querySelector('.ini').style.display='none');}});}
+const wrap=(hero,th,bd,more)=>`${th}<div class="bd">${bd}${more}</div>`;
+function evCard(x,hero){const i=EV.indexOf(x),b=CL[x.c];
+  const meta=`<div class="meta"><span class="date">${x.d}</span><span class="badge ${x.c=='p'?'p':b[1]}">${b[0]}</span></div>`;
+  const more=`<div class="more"><p>${x.s}</p>${x.alt?`<div class="alt"><b>Ipotesi a confronto</b>${x.alt}</div>`:''}<figure class="img" hidden></figure><div class="acts">${(x.r||[]).map(r=>`<a href="../index.html#${r[1]}">Leggi ${r[0]}</a>`).join('')}<a href="../mappa/index.html">Sulla mappa</a></div></div>`;
+  const body=meta+`<h3>${x.t}</h3><p class="sum">${x.s}</p>`+(hero?`<div class="hr"><span>${x.r?x.r[0][0]:eraName(x.e)}</span><span class="btn">Apri</span></div>`:'');
+  return `<article class="ev ${hero?'hero':'sp'}" data-i="${i}">${thumb(x.e,x.w,'',hero?x.d:'')}<div class="bd">${body}${more}</div></article>`;}
+function peCard(p,hero){
+  const by=Object.fromEntries(PE.map(x=>[x.id,x]));
+  const fam=REL.filter(([k])=>p.f&&p.f[k]).map(([k,l])=>`<div class="row"><span>${l}</span>${p.f[k].map(t=>`<button class="rel" data-id="${t}">${by[t].n}</button>`).join('')}</div>`).join('');
+  const links=(p.k||[]).concat(p.p?[p.p]:[]).map((r,i,a)=>`<a href="../index.html#${r[1]}">${p.p&&i===a.length-1?'Prima menzione ':'Leggi '}${r[0]}</a>`).join('');
+  const more=`<div class="more"><p>${p.s}</p>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam?`<div class="fam"><b>Parenti presenti in questa sezione</b>${fam}</div>`:''}<div class="acts">${links}</div><div class="cnt">Citato in ${p.c} versetti</div></div>`;
+  const nf=Object.values(p.f||{}).reduce((a,v)=>a+v.length,0);
+  const body=`<div class="meta">${p.d?`<span class="date">${p.d}</span>`:`<span class="date">${eraName(p.e)}</span>`}</div><h3>${p.n}</h3><div class="role">${p.r}</div>`+nums([[p.c,'versetti']].concat(nf?[[nf,'parenti']]:[]));
+  return `<article class="ev pe ${hero?'hero':'sp'}" id="p-${p.id}" data-id="${p.id}">${thumb(p.e,'',`<span class="ini">${p.n[0]}</span>`,hero?eraName(p.e):'')}<div class="bd">${body}${more}</div></article>`;}
+function bkCard(b,hero){const k=CL[b.c];
+  const meta=`<div class="meta"><span class="date">${b.d}</span><span class="badge ${b.c=='p'?'p':k[1]}">${k[0]}</span></div>`;
+  const more=`<div class="more">${b.alt?`<div class="alt"><b>Ipotesi a confronto</b>${b.alt}</div>`:''}<div class="acts"><a href="../index.html#${b.id.toLowerCase()}-1-1">Leggi ${b.n}</a></div><div class="cnt">${b.cap} capitoli · ${b.ver} versetti</div></div>`;
+  return `<article class="ev ${hero?'hero':'sp'}">${thumb(b.t==1?'at':'nt','',`<span class="ini">${b.n[0]}</span>`,hero?(b.t==1?'Antico Testamento':'Nuovo Testamento'):'')}<div class="bd">${meta}<h3>${b.n}</h3><div class="role">${b.a}</div>${nums([[b.cap,'capitoli'],[b.ver,'versetti']])}${more}</div></article>`;}
+function eaCard(x,j){
+  const pe=(x.p||[]).map(([n,i])=>i?`<button class="rel" data-id="${i}">${esc(n)}</button>`:`<span class="rel plain">${esc(n)}</span>`).join('');
+  const more=`<div class="more">${pe?`<div class="fam"><b>Persone</b><div class="row">${pe}</div></div>`:''}${x.l?`<p>Luoghi: ${esc(x.l.join(', '))}</p>`:''}<div class="acts">${x.r?`<a href="../index.html#${x.r[1]}">Leggi ${x.r[0]}</a>`:''}<a href="../mappa/index.html">Sulla mappa</a></div></div>`;
+  return `<article class="ev ea sp" data-j="${j}">${thumb(x.e,'','')}<div class="bd"><div class="meta"><span class="date">${x.d}</span>${x.u?`<span class="badge x">${x.u}</span>`:''}</div><h3>${esc(x.n)}</h3>${x.l?`<p class="sum">${esc(x.l.join(', '))}</p>`:''}${more}</div></article>`;}
+function topBlock(){
+  const st=a=>`<div class="stats">${a.map(([n,l])=>`<div class="st"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`;
+  const nE=l=>new Set(l.map(x=>x.e)).size,yr=y=>Math.abs(y)+(y<0?' a.C.':' d.C.');
+  let k,t,p,s;
+  if(view==='pe'){k='PERSONAGGI';t='Chi c’è nella Bibbia';p='Divisi per epoca, dal più citato in evidenza';s=st([[PE.length,'personaggi'],[nE(PE),'epoche']]);}
+  else if(view==='bk'){k='LIBRI';t='I libri della Bibbia';p='Ordinati per data di composizione';const a=BK.filter(b=>b.t===1).length;s=st([[BK.length,'libri'],[a,'Antico Test.'],[BK.length-a,'Nuovo Test.']]);}
+  else if(view==='di'){k='DIZIONARIO';t='Voci bibliche';p='Scorri per lettera o cerca una voce';s=st([[DI.length,'voci'],[new Set(DI.map(x=>x[1])).size,'lettere']]);}
+  else if(evMode==='all'){const ys=EA.map(x=>x.y).filter(Number.isFinite);k='CRONOLOGIA COMPLETA';t='Tutta la storia';p='Dal '+yr(Math.min(...ys))+' al '+yr(Math.max(...ys));s=st([[EA.length,'eventi'],[nE(EA),'epoche']]);}
+  else{const ys=EV.map(x=>x.y);k='STORIA BIBLICA';t='Eventi chiave';p=ERAS.length+' epoche · dal 2100 a.C. al 70 d.C.';s=st([[EV.length,'eventi'],[ERAS.length,'epoche'],['2.170','anni coperti']]);}
+  const seg=view==='ev'?`<div class="mseg"><button data-m="key" class="${evMode==='key'?'on':''}">Eventi chiave</button><button data-m="all" class="${evMode==='all'?'on':''}">Cronologia completa</button></div>`:'';
+  return `<div class="tb"><small>${k}</small><h1>${t}</h1><p>${p}</p></div>${s}${seg}`;}
+async function setMode(m){closePanel();evMode=m;try{history.replaceState(null,'',m==='all'?'#cronologia':location.pathname+location.search);}catch(x){}drawChips();draw();scrollTo(0,0);if(!(await ensure('ev')))peState='err';if(view==='ev'){drawChips();draw();}}
 function draw(q){
   const n=fold(q||'');let html='';
   if(view==='pe'){
     if(!PE){wait();return;}
     ERAS.forEach(e=>{const list=PE.filter(p=>p.e===e[0]&&(!n||fold(p.n+' '+(p.a||'')+' '+p.r+' '+p.s+' '+(p.d||'')).includes(n)));
       if(n)list.sort((x,y)=>fold(y.n+' '+(y.a||'')).includes(n)-fold(x.n+' '+(x.a||'')).includes(n));
-      if(list.length)html+=eraSection(e[0],list.map(peCard).join(''));});
+      if(list.length)html+=eraSection(e[0],cards(list,peCard,n,p=>p.c));});
   }else if(view==='bk'){
     if(!BK){wait();return;}
     html='<div class="note">Le date sono approssimative: dove gli studiosi non concordano sono mostrate entrambe le ipotesi. I libri sono ordinati per data di composizione, non per posto nel canone.</div>';
     [1,2].forEach(t=>{const l=BK.filter(b=>b.t===t&&(!n||fold(b.n+' '+b.a+' '+b.d+' '+(b.alt||'')).includes(n))).sort((x,y)=>x.y-y.y);
-      if(l.length)html+=`<section class="era" id="e-${t==1?'at':'nt'}"><b>${l.length} libri</b><h2>${t==1?'Antico Testamento':'Nuovo Testamento'}</h2></section><div class="tl">${l.map(bkCard).join('')}</div>`;});
+      if(l.length)html+=`<section class="era" id="e-${t==1?'at':'nt'}"><b>${l.length} libri</b><h2>${t==1?'Antico Testamento':'Nuovo Testamento'}</h2></section><div class="tl">${cards(l,bkCard,n,b=>b.ver)}</div>`;});
   }else if(view==='di'){
     if(!DI){wait();return;}
     let l=n?DI.filter(t=>fold(t[0]).includes(n)).sort((x,y)=>fold(y[0]).startsWith(n)-fold(x[0]).startsWith(n)):DI.filter(t=>t[1]===dLet);
@@ -289,11 +300,9 @@ function draw(q){
       if(l.length)html+=eraSection(e[0],l.map(([x,j])=>eaCard(x,j)).join(''));});
   }else{
     ERAS.forEach(e=>{const list=EV.filter(x=>x.e===e[0]&&(!n||fold(x.t+' '+x.d+' '+x.s).includes(n)));
-      if(list.length)html+=eraSection(e[0],list.map(evCard).join(''));});
+      if(list.length)html+=eraSection(e[0],cards(list,evCard,n,()=>0));});
   }
-  main.innerHTML=html||'<div class="none">Nessun risultato.</div>';
-  if(view==='ev'&&evMode==='key')document.querySelectorAll('.ev[data-i] .cover').forEach(f=>loadImg(EV[+f.parentElement.dataset.i],f));
-  if(view==='ev'&&evMode==='all'&&EA)document.querySelectorAll('.ea[data-j] .cover').forEach(f=>loadImg(EA[+f.parentElement.dataset.j],f));
+  main.innerHTML=(html&&!n?topBlock():'')+(html||'<div class="none">Nessun risultato.</div>');hydrate();
   updTr();if(TR.on&&view==='ev'&&evMode==='all'&&EA)trTitles();
 }
 function drawChips(){
@@ -302,6 +311,17 @@ function drawChips(){
   else if(view==='bk')h='<button class="chip" data-e="at">Antico Testamento</button><button class="chip" data-e="nt">Nuovo Testamento</button>';
   else if(view==='pe')h=era(PE||[]);
   else h=[['key','Eventi chiave'],['all','Cronologia completa']].map(([k,t])=>`<button class="chip m${evMode===k?' on':''}" data-m="${k}">${t}</button>`).join('')+era(evMode==='all'?(EA||[]):EV);
+  $('#chips').innerHTML=h;
+}
+
+function drawChips(){
+  const ch=(a,x,y,on)=>`<button class="chip${on?' on':''}" ${a}><small>${x}</small><b>${y}</b></button>`;
+  const era=l=>ERAS.filter(e=>new Set(l.map(x=>x.e)).has(e[0])).map(e=>ch(`data-e="${e[0]}"`,SH[e[0]][0],SH[e[0]][1])).join('');
+  let h='';
+  if(view==='di'){const c={};(DI||[]).forEach(t=>c[t[1]]=(c[t[1]]||0)+1);h=Object.keys(c).map(L=>ch(`data-l="${L}"`,c[L]+' voci',L,L===dLet)).join('');}
+  else if(view==='bk')h=ch('data-e="at"','Antico','AT')+ch('data-e="nt"','Nuovo','NT');
+  else if(view==='pe')h=era(PE||[]);
+  else h=era(evMode==='all'?(EA||[]):EV);
   $('#chips').innerHTML=h;
 }
 async function ensure(v){
@@ -380,11 +400,11 @@ function panelTitle(){
 /* immagine e credito da Wikipedia (caricati dal vivo, ricordati sul dispositivo) */
 const IC=(()=>{try{return JSON.parse(localStorage.getItem('storia:img')||'{}')}catch(e){return{}}})();
 async function loadImg(x,fg){
-  const page=x&&(x.w||x.n);if(!page||!fg||fg.dataset.done)return;fg.dataset.done=1;
+  if(!x||!x.w||!fg||fg.dataset.done)return;fg.dataset.done=1;
   try{
-    let d=IC[page];
-    if(!d){const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(page.replace(/ /g,'_')));if(!r.ok)return;const j=await r.json();
-      d=j.thumbnail?{u:j.thumbnail.source,p:j.content_urls.desktop.page,t:j.title}:{};IC[page]=d;try{localStorage.setItem('storia:img',JSON.stringify(IC));}catch(e){}}
+    let d=IC[x.w];
+    if(!d){const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(x.w.replace(/ /g,'_')));if(!r.ok)return;const j=await r.json();
+      d=j.thumbnail?{u:j.thumbnail.source,p:j.content_urls.desktop.page,t:j.title}:{};IC[x.w]=d;try{localStorage.setItem('storia:img',JSON.stringify(IC));}catch(e){}}
     if(!d.u)return;
     fg.innerHTML=`<img alt="${d.t}" loading="lazy" src="${d.u}"><figcaption>Immagine: Wikipedia / Wikimedia Commons · <a href="${d.p}" target="_blank" rel="noopener">fonte e licenza</a></figcaption>`;fg.hidden=false;
   }catch(e){}
@@ -458,7 +478,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closePanel();});
  ph.addEventListener('touchmove',e=>{if(y0===null)return;const dy=Math.max(0,e.touches[0].clientY-y0);pn.style.transform='translateY('+dy+'px)';},{passive:true});
  ph.addEventListener('touchend',e=>{if(y0===null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;pn.style.transition='';if(dy>90)closePanel();else pn.style.transform='';});}
 const onRel=e=>{const r=e.target.closest('.rel');if(r&&r.dataset.id){openPerson(r.dataset.id);return true;}};
-main.addEventListener('click',e=>{if(e.target.closest('a'))return;if(onRel(e))return;const c=e.target.closest('.ev');if(!c)return;
+main.addEventListener('click',e=>{const mb=e.target.closest('.mseg button');if(mb){setMode(mb.dataset.m);return;}if(e.target.closest('a'))return;if(onRel(e))return;const c=e.target.closest('.ev');if(!c)return;
   if(c===curCard&&document.body.classList.contains('p-open'))closePanel();else openPanel(c);});
 $('#pb').addEventListener('click',e=>{if(e.target.closest('a'))return;onRel(e);});
 $('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==view)setView(b.dataset.v);});
