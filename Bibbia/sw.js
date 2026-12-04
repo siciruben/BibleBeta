@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v10';
+const CACHE_NAME = 'bibbia-shell-v11';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
@@ -18,6 +18,7 @@ const FILES_TO_CACHE = [
   './icon-512.png',
   './apple-touch-icon.png',
   './mappa/index.html',
+  './storia/index.html',
   './mappa/data/places.json',
   './mappa/data/geo.json',
   './mappa/data/journeys.json',
@@ -74,6 +75,18 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
 
+  // Immagini di Wikimedia: prima la copia salvata, altrimenti rete (cosi' restano visibili offline).
+  if (url.hostname === 'upload.wikimedia.org') {
+    event.respondWith((async () => {
+      const c = await caches.open(RUNTIME_CACHE);
+      const hit = await c.match(request);
+      if (hit) return hit;
+      try { const r = await fetch(request); if (r && (r.ok || r.type === 'opaque')) c.put(request, r.clone()); return r; }
+      catch (e) { return Response.error(); }
+    })());
+    return;
+  }
+
   // Non intercettare richieste verso altri siti.
   if (url.origin !== self.location.origin) return;
 
@@ -82,7 +95,7 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate') {
     // La mappa e' una pagina a se': ha una voce di cache propria,
     // altrimenti sostituirebbe la pagina principale.
-    const key = url.pathname.includes('/mappa/') ? './mappa/index.html' : './index.html';
+    const key = url.pathname.includes('/mappa/') ? './mappa/index.html' : url.pathname.includes('/storia/') ? './storia/index.html' : './index.html';
     event.respondWith(
       (async () => {
         try {

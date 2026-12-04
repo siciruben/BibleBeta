@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Storia biblica</title>
+<meta name="theme-color" content="#1f1e1d">
+<script>(function(){var d=document.documentElement,t,s={};try{s=JSON.parse(localStorage.getItem('godeep:v1')||'{}').set||{};t=s.th}catch(e){}
+if(t!=='light'&&t!=='dark'&&t!=='pergamena')t=t==='custom'?'light':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');d.setAttribute('data-theme',t);d.style.setProperty('--topx',(Math.max(0,Math.min(80,+s.top||0)))+'px');})();</script>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Storia biblica">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+:root,:root[data-theme="light"]{
+  --bg:#faf9f5; --bg2:#f1efe8; --card:#ffffff; --ink:#1f1e1d; --ink2:#6a675f; --ink3:#9d998f;
+  --line:rgba(31,30,29,.11); --accent:#b8532f; --accent-ink:#fffaf5; --accent-soft:rgba(184,83,47,.09);
+  --glass:rgba(250,249,245,.72); --panel:rgba(250,249,245,.9); --shadow:0 14px 44px rgba(31,30,29,.18); color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#1f1e1d; --bg2:#262624; --card:#2d2c2a; --ink:#f3f0e8; --ink2:#aaa69c; --ink3:#77736b;
+  --line:rgba(243,240,232,.11); --accent:#e08b6b; --accent-ink:#2b1409; --accent-soft:rgba(224,139,107,.15);
+  --glass:rgba(31,30,29,.66); --panel:rgba(33,32,30,.9); --shadow:0 14px 50px rgba(0,0,0,.55); color-scheme:dark;
+}
+:root[data-theme="pergamena"]{
+  --bg:#f2e8d2; --bg2:#e9dcc0; --card:#f8f0dc; --ink:#3b2e1d; --ink2:#7b684a; --ink3:#a8956f;
+  --line:rgba(90,64,28,.17); --accent:#a24d29; --accent-ink:#fcf4e2; --accent-soft:rgba(162,77,41,.11);
+  --glass:rgba(242,232,210,.72); --panel:rgba(242,232,210,.92); --shadow:0 14px 44px rgba(90,64,28,.24); color-scheme:light;
+}
+</style>
+<style>
+:root{--serif:"Iowan Old Style","Palatino Linotype",Georgia,serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui)}
+body{padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;padding:calc(10px + var(--topx,0px)) 14px 8px;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px}
+.back{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--bg2);color:var(--ink);text-decoration:none;font-size:20px}
+h1{margin:0;font:700 22px/1.1 var(--serif)}
+.sub{font-size:12px;color:var(--ink2)}
+#q{width:100%;margin:10px 0 0;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:15px var(--ui)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:6px 12px;border-radius:99px;background:var(--bg2);color:var(--ink2);font:600 12.5px var(--ui);border:0}
+.chip.on{background:var(--accent-soft);color:var(--accent)}
+main{max-width:720px;margin:0 auto;padding:6px 14px}
+.era{margin:26px 0 8px;scroll-margin-top:150px}
+.era b{display:block;font:700 11px/1.3 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.era h2{margin:2px 0;font:700 24px/1.2 var(--serif)}
+.era p{margin:2px 0 0;font-size:14px;color:var(--ink2)}
+.tl{position:relative;margin-left:8px;padding-left:18px;border-left:2px solid var(--line)}
+.ev{position:relative;margin:12px 0;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);cursor:pointer}
+.ev::before{content:"";position:absolute;left:-27px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--bg)}
+.date{font:600 12.5px var(--ui);color:var(--ink2)}
+.ev h3{margin:2px 0 0;font:700 18px/1.25 var(--serif)}
+.badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;font:600 10.5px var(--ui);letter-spacing:.04em;text-transform:uppercase;background:var(--bg2);color:var(--ink2)}
+.badge.d{background:var(--accent-soft);color:var(--accent)}
+.more{display:none;margin-top:10px}
+.ev.open .more{display:block}
+.more p{margin:0 0 10px;font-size:15px}
+.alt{padding:10px 12px;border-radius:12px;background:var(--accent-soft);font-size:14px;margin-bottom:10px}
+.alt b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:2px}
+.img{margin:0 0 10px}
+.img img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:12px;background:var(--bg2)}
+.img figcaption{font-size:11.5px;color:var(--ink2);margin-top:4px}
+.img a,.lk{color:var(--accent)}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.acts a{padding:7px 12px;border-radius:99px;background:var(--bg2);color:var(--ink);text-decoration:none;font:600 13px var(--ui)}
+.none{padding:30px 0;text-align:center;color:var(--ink2)}
+footer{max-width:720px;margin:20px auto 0;padding:0 14px;font-size:12px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><a class="back" href="../index.html" aria-label="Torna alla Bibbia">‹</a><div><h1>Storia</h1><div class="sub">Il mondo della Bibbia, epoca per epoca</div></div></div>
+  <input id="q" type="search" placeholder="Cerca evento, persona o anno" autocomplete="off">
+  <div class="chips" id="chips"></div>
+</header>
+<main id="main"></main>
+<footer>Date in cronologia: dove gli studiosi non concordano sono mostrate entrambe le ipotesi. Immagini da Wikipedia e Wikimedia Commons: ogni licenza è indicata nella pagina collegata.</footer>
+<script>
+const ERAS=[
+['pat','Patriarchi','circa 2100–1500 a.C.','Abramo, Isacco, Giacobbe e Giuseppe: date molto discusse.'],
+['esodo','Esodo e conquista','circa 1450–1050 a.C.','Dalla schiavitù in Egitto ai Giudici.'],
+['reg','Il regno unito','circa 1050–931 a.C.','Saul, Davide e Salomone.'],
+['div','I regni divisi','931–586 a.C.','Israele a nord, Giuda a sud, e la pressione dell’Assiria.'],
+['esi','Esilio e ritorno','586–332 a.C.','Babilonia, poi la Persia e la ricostruzione.'],
+['int','Tra i due Testamenti','332–4 a.C.','Greci, Maccabei e Roma: gli anni che nessun libro del canone protestante racconta.'],
+['ges','Gesù e Roma','4 a.C.–33 d.C.','La Giudea sotto Erode e i governatori romani.'],
+['chi','Chiesa apostolica','33–100 d.C.','Paolo, i viaggi e la fine del Tempio.']];
+/* c: c=certo, p=probabile, d=discusso · r: [etichetta, ancora del lettore] · w: titolo Wikipedia (inglese) per l’immagine */
+const EV=[
+{e:'pat',y:-2000,d:'circa 2100–1800 a.C.',c:'d',t:'Abramo lascia Ur',s:'Abramo parte con la famiglia verso Canaan: l’inizio della storia di Israele.',alt:'Le datazioni vanno dal XXI al XIX secolo a.C. e dipendono da come si leggono le genealogie di Genesi.',r:[['Genesi 12:1','gen-12-1']],w:'Abraham'},
+{e:'esodo',y:-1446,d:'1446 a.C. oppure circa 1260 a.C.',c:'d',t:'L’Esodo',s:'Mosè guida gli ebrei fuori dall’Egitto, verso il Sinai.',alt:'Cronologia alta: 1446 a.C., sommando i 480 anni di 1 Re 6:1. Cronologia bassa: circa 1260 a.C., sotto Ramses II, secondo molti storici.',r:[['Esodo 12:31','exo-12-31']],w:'The Exodus'},
+{e:'esodo',y:-1208,d:'circa 1208 a.C.',c:'p',t:'Israele nella stele di Merneptah',s:'La più antica menzione di «Israele» fuori dalla Bibbia: un faraone dice di averlo sconfitto in Canaan.',w:'Merneptah Stele'},
+{e:'reg',y:-1050,d:'circa 1050 a.C.',c:'p',t:'Saul primo re',s:'Samuele unge Saul: Israele passa dalle tribù alla monarchia.',r:[['1 Samuele 10:1','1sa-10-1']],w:'Saul'},
+{e:'reg',y:-1010,d:'circa 1010 a.C.',c:'p',t:'Davide re, Gerusalemme capitale',s:'Davide conquista Gerusalemme e ne fa la capitale.',r:[['2 Samuele 5:3','2sa-5-3']],w:'David'},
+{e:'reg',y:-966,d:'circa 970–960 a.C.',c:'p',t:'Salomone costruisce il Tempio',s:'Il primo Tempio sorge a Gerusalemme.',alt:'Il calcolo di 1 Re 6:1 porta a circa 966 a.C. con l’Esodo nel 1446; con la cronologia bassa le date si spostano.',r:[['1 Re 6:1','1ki-6-1']],w:'Solomon\'s Temple'},
+{e:'div',y:-931,d:'circa 931 a.C.',c:'p',t:'Il regno si divide',s:'Alla morte di Salomone le tribù del nord si separano da Giuda.',r:[['1 Re 12:16','1ki-12-16']],w:'Kingdom of Judah'},
+{e:'div',y:-840,d:'IX secolo a.C.',c:'p',t:'La stele di Tel Dan',s:'Un’iscrizione aramaica nomina la «casa di Davide»: una delle prove esterne più importanti per la dinastia.',w:'Tel Dan Stele'},
+{e:'div',y:-722,d:'722–721 a.C.',c:'c',t:'Cade Samaria',s:'L’Assiria conquista il regno del nord e deporta gran parte della popolazione.',r:[['2 Re 17:6','2ki-17-6']],w:'Assyrian captivity'},
+{e:'div',y:-701,d:'701 a.C.',c:'c',t:'Sennacherib contro Gerusalemme',s:'L’esercito assiro assedia la città sotto il re Ezechia; le fonti assire e la Bibbia raccontano l’episodio ciascuna a suo modo.',r:[['2 Re 18:13','2ki-18-13']],w:'Hezekiah'},
+{e:'div',y:-622,d:'622 a.C.',c:'p',t:'La riforma di Giosia',s:'Si ritrova il libro della Legge nel Tempio e il re avvia una riforma religiosa.',r:[['2 Re 22:3','2ki-22-3']],w:'Josiah'},
+{e:'esi',y:-586,d:'587 o 586 a.C.',c:'c',t:'Babilonia distrugge Gerusalemme',s:'Nabucodonosor brucia il Tempio e deporta il popolo: comincia l’esilio.',alt:'Gli studiosi si dividono tra 587 e 586 a.C. a seconda del calendario usato per gli anni dei re.',r:[['2 Re 25:8','2ki-25-8']],w:'Siege of Jerusalem (587 BC)'},
+{e:'esi',y:-538,d:'538 a.C.',c:'c',t:'L’editto di Ciro',s:'Il re persiano permette agli esuli di tornare e ricostruire il Tempio.',r:[['Esdra 1:1','ezr-1-1']],w:'Cyrus Cylinder'},
+{e:'esi',y:-516,d:'516 a.C.',c:'p',t:'Il Secondo Tempio',s:'Il Tempio ricostruito viene dedicato.',r:[['Esdra 6:15','ezr-6-15']],w:'Second Temple'},
+{e:'esi',y:-445,d:'445 a.C.',c:'p',t:'Neemia ricostruisce le mura',s:'Il coppiere del re persiano torna a Gerusalemme e rimette in piedi le mura.',r:[['Neemia 2:1','neh-2-1']],w:'Nehemiah'},
+{e:'int',y:-332,d:'332 a.C.',c:'c',t:'Alessandro Magno in Levante',s:'La conquista greca porta la lingua e la cultura ellenistica in tutta la regione.',w:'Alexander the Great'},
+{e:'int',y:-167,d:'167–164 a.C.',c:'c',t:'La rivolta dei Maccabei',s:'Contro la persecuzione di Antioco IV, una rivolta ebraica riporta il culto nel Tempio. Il racconto è nei libri dei Maccabei, fuori dal canone protestante.',w:'Maccabean Revolt'},
+{e:'int',y:-63,d:'63 a.C.',c:'c',t:'Pompeo conquista Gerusalemme',s:'Da qui la Giudea entra nell’orbita di Roma.',w:'Siege of Jerusalem (63 BC)'},
+{e:'int',y:-37,d:'37–4 a.C.',c:'c',t:'Erode il Grande',s:'Re della Giudea per conto di Roma, rinnova il Tempio.',r:[['Matteo 2:1','mat-2-1']],w:'Herod the Great'},
+{e:'ges',y:-5,d:'tra il 6 e il 4 a.C.',c:'p',t:'Nasce Gesù',s:'Nasce sotto Erode il Grande: per questo la data è anteriore al nostro anno 1.',r:[['Luca 2:1','luk-2-1']],w:'Jesus'},
+{e:'ges',y:30,d:'30 o 33 d.C.',c:'d',t:'La crocifissione di Gesù',s:'Gesù è condannato sotto Ponzio Pilato.',alt:'Le due datazioni più sostenute sono il 30 e il 33 d.C., in base al giorno della Pasqua e al periodo di governo di Pilato.',r:[['Giovanni 19:18','jhn-19-18']],w:'Crucifixion of Jesus'},
+{e:'chi',y:34,d:'circa 34 d.C.',c:'p',t:'La conversione di Paolo',s:'Sulla via di Damasco, il persecutore diventa apostolo.',r:[['Atti 9:3','act-9-3']],w:'Paul the Apostle'},
+{e:'chi',y:49,d:'circa 49 d.C.',c:'p',t:'Il concilio di Gerusalemme',s:'La Chiesa decide che i credenti non ebrei non devono seguire tutta la legge mosaica.',r:[['Atti 15:6','act-15-6']],w:'Council of Jerusalem'},
+{e:'chi',y:64,d:'64 d.C.',c:'c',t:'L’incendio di Roma',s:'Nerone accusa i cristiani: inizia la persecuzione romana.',w:'Great Fire of Rome'},
+{e:'chi',y:70,d:'70 d.C.',c:'c',t:'Roma distrugge il Tempio',s:'Al termine della prima guerra giudaica il Secondo Tempio va in fiamme.',r:[['Matteo 24:2','mat-24-2']],w:'Siege of Jerusalem (70 CE)'}];
+const CL={c:['Certo',''],p:['Probabile',''],d:['Discusso','d']};
+const $=s=>document.querySelector(s),main=$('#main');
+const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function draw(q){
+  const n=fold(q||'');let html='';
+  ERAS.forEach(([id,nm,rg,ds])=>{
+    const list=EV.filter(x=>x.e===id&&(!n||fold(x.t+' '+x.d+' '+x.s).includes(n)));
+    if(!list.length)return;
+    html+=`<section class="era" id="e-${id}"><b>${rg}</b><h2>${nm}</h2><p>${ds}</p></section><div class="tl">`+list.map(x=>{
+      const i=EV.indexOf(x),b=CL[x.c];
+      return `<article class="ev" data-i="${i}"><div class="date">${x.d}<span class="badge ${b[1]}">${b[0]}</span></div><h3>${x.t}</h3><div class="more"><p>${x.s}</p>${x.alt?`<div class="alt"><b>Ipotesi a confronto</b>${x.alt}</div>`:''}<figure class="img" hidden></figure><div class="acts">${(x.r||[]).map(r=>`<a href="../index.html#${r[1]}">Leggi ${r[0]}</a>`).join('')}<a href="../mappa/index.html">Sulla mappa</a></div></div></article>`;}).join('')+'</div>';
+  });
+  main.innerHTML=html||'<div class="none">Nessun risultato.</div>';
+}
+/* immagine e credito da Wikipedia (caricati dal vivo, ricordati sul dispositivo) */
+const IC=(()=>{try{return JSON.parse(localStorage.getItem('storia:img')||'{}')}catch(e){return{}}})();
+async function loadImg(card){
+  const x=EV[+card.dataset.i],fg=card.querySelector('.img');if(!x.w||fg.dataset.done)return;fg.dataset.done=1;
+  try{
+    let d=IC[x.w];
+    if(!d){const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(x.w.replace(/ /g,'_')));if(!r.ok)return;const j=await r.json();
+      d=j.thumbnail?{u:j.thumbnail.source,p:j.content_urls.desktop.page,t:j.title}:{};IC[x.w]=d;try{localStorage.setItem('storia:img',JSON.stringify(IC));}catch(e){}}
+    if(!d.u)return;
+    fg.innerHTML=`<img alt="${d.t}" loading="lazy" src="${d.u}"><figcaption>Immagine: Wikipedia / Wikimedia Commons · <a href="${d.p}" target="_blank" rel="noopener">fonte e licenza</a></figcaption>`;fg.hidden=false;
+  }catch(e){}
+}
+main.addEventListener('click',e=>{if(e.target.closest('a'))return;const c=e.target.closest('.ev');if(!c)return;c.classList.toggle('open');if(c.classList.contains('open'))loadImg(c);});
+$('#q').addEventListener('input',e=>draw(e.target.value));
+$('#chips').innerHTML=ERAS.map(e=>`<button class="chip" data-e="${e[0]}">${e[1]}</button>`).join('');
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('#q').value='';draw();document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));const t=document.getElementById('e-'+b.dataset.e);if(t)t.scrollIntoView({behavior:'smooth'});});
+draw();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('../sw.js').catch(()=>{});
+</script>
+</body>
+</html>
