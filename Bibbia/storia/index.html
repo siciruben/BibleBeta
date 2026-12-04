@@ -166,6 +166,7 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 @media(max-width:760px){body.p-open .tabbar{opacity:0;transform:translateY(120%);pointer-events:none;visibility:hidden}}
 @media(min-width:900px){body.p-open .tabbar{right:440px}}
 .th.im{background-position:center 22%}.bkn{margin:9px 4px 0;font-size:13px;color:var(--ink2)}
+.th.pt{background-size:auto 112%,cover;background-position:center 100%,center;background-repeat:no-repeat,no-repeat}.pbig{height:210px;margin:0 0 12px;border-radius:16px;background-size:auto 112%,cover;background-position:center 100%,center;background-repeat:no-repeat,no-repeat}
 </style>
 </head>
 <body>
@@ -233,7 +234,7 @@ function peCard(p){
   const by=Object.fromEntries(PE.map(x=>[x.id,x]));
   const fam=REL.filter(([k])=>p.f&&p.f[k]).map(([k,l])=>`<div class="row"><span>${l}</span>${p.f[k].map(t=>`<button class="rel" data-id="${t}">${by[t].n}</button>`).join('')}</div>`).join('');
   const links=(p.k||[]).concat(p.p?[p.p]:[]).map((r,i,a)=>`<a href="../index.html#${r[1]}">${p.p&&i===a.length-1?'Prima menzione ':'Leggi '}${r[0]}</a>`).join('');
-  return `<article class="ev pe" id="p-${p.id}" data-id="${p.id}"><div class="meta">${p.d?`<span class="date">${p.d}</span>`:''}</div><h3>${p.n}</h3><div class="role">${p.r}</div><div class="more"><p>${p.s}</p><figure class="img" hidden></figure>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam?`<div class="fam"><b>Parenti presenti in questa sezione</b>${fam}</div>`:''}<div class="acts">${links}</div><div class="cnt">Citato in ${p.c} versetti</div></div></article>`;}
+  return `<article class="ev pe" id="p-${p.id}" data-id="${p.id}"><div class="meta">${p.d?`<span class="date">${p.d}</span>`:''}</div><h3>${p.n}</h3><div class="role">${p.r}</div><div class="more"><p>${p.s}</p>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam?`<div class="fam"><b>Parenti presenti in questa sezione</b>${fam}</div>`:''}<div class="acts">${links}</div><div class="cnt">Citato in ${p.c} versetti</div></div></article>`;}
 function eraSection(id,n){const e=ERAS.find(x=>x[0]===id);return `<section class="era" id="e-${id}"><b>${e[2]}</b><h2>${e[1]}</h2><p>${e[3]}</p></section><div class="tl">`+n+'</div>';}
 function eaCard(x,j){
   const pe=(x.p||[]).map(([n,i])=>i?`<button class="rel" data-id="${i}">${esc(n)}</button>`:`<span class="rel plain">${esc(n)}</span>`).join('');
@@ -266,10 +267,10 @@ function peCard(p,hero){
   const by=Object.fromEntries(PE.map(x=>[x.id,x]));
   const fam=REL.filter(([k])=>p.f&&p.f[k]).map(([k,l])=>`<div class="row"><span>${l}</span>${p.f[k].map(t=>`<button class="rel" data-id="${t}">${by[t].n}</button>`).join('')}</div>`).join('');
   const links=(p.k||[]).concat(p.p?[p.p]:[]).map((r,i,a)=>`<a href="../index.html#${r[1]}">${p.p&&i===a.length-1?'Prima menzione ':'Leggi '}${r[0]}</a>`).join('');
-  const more=`<div class="more"><p>${p.s}</p><figure class="img" hidden></figure>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam?`<div class="fam"><b>Parenti presenti in questa sezione</b>${fam}</div>`:''}<div class="acts">${links}</div><div class="cnt">Citato in ${p.c} versetti</div></div>`;
+  const more=`<div class="more"><div class="pbig" style="background-image:url('${pUri(p.id)}'),linear-gradient(135deg,${(GR[p.e]||GR.div)[0]},${(GR[p.e]||GR.div)[1]})"></div><p>${p.s}</p>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam?`<div class="fam"><b>Parenti presenti in questa sezione</b>${fam}</div>`:''}<div class="acts">${links}</div><div class="cnt">Citato in ${p.c} versetti</div></div>`;
   const nf=Object.values(p.f||{}).reduce((a,v)=>a+v.length,0);
   const body=`<div class="meta">${p.d?`<span class="date">${p.d}</span>`:`<span class="date">${eraName(p.e)}</span>`}</div><h3>${p.n}</h3><div class="role">${p.r}</div>`+nums([[p.c,'versetti']].concat(nf?[[nf,'parenti']]:[]));
-  return `<article class="ev pe ${hero?'hero':'sp'}" id="p-${p.id}" data-id="${p.id}"${PW[p.id]?` data-w="${esc(PW[p.id])}"`:''}>${thumb(p.e,PW[p.id],`<span class="ini">${p.n[0]}</span>`,hero?eraName(p.e):'')}<div class="bd">${body}${more}</div></article>`;}
+  return `<article class="ev pe ${hero?'hero':'sp'}" id="p-${p.id}" data-id="${p.id}">${thumbP(p.e,p.id,hero?eraName(p.e):'')}<div class="bd">${body}${more}</div></article>`;}
 function bkCard(b,hero){const k=CL[b.c],ty=TY[b.id];
   const dt=bkMode==='tra'?'circa '+Math.abs(ty)+(ty<0?' a.C.':' d.C.'):b.d;
   const meta=`<div class="meta"><span class="date">${dt}</span>${bkMode==='tra'?'':`<span class="badge ${b.c=='p'?'p':k[1]}">${k[0]}</span>`}</div>`;
@@ -278,8 +279,8 @@ function bkCard(b,hero){const k=CL[b.c],ty=TY[b.id];
   return `<article class="ev ${hero?'hero':'sp'}"${w?` data-w="${esc(w)}"`:''}>${thumb(b.t==1?'at':'nt',w,`<span class="ini">${b.n[0]}</span>`,hero?(b.t==1?'Antico Testamento':'Nuovo Testamento'):'')}<div class="bd">${meta}<h3>${b.n}</h3><div class="role">${b.a}</div>${nums([[b.cap,'capitoli'],[b.ver,'versetti']])}${more}</div></article>`;}
 function eaCard(x,j){
   const pe=(x.p||[]).map(([n,i])=>i?`<button class="rel" data-id="${i}">${esc(n)}</button>`:`<span class="rel plain">${esc(n)}</span>`).join('');
-  const more=`<div class="more"><figure class="img" hidden></figure>${pe?`<div class="fam"><b>Persone</b><div class="row">${pe}</div></div>`:''}${x.l?`<p>Luoghi: ${esc(x.l.join(', '))}</p>`:''}<div class="acts">${x.r?`<a href="../index.html#${x.r[1]}">Leggi ${x.r[0]}</a>`:''}<a href="../mappa/index.html">Sulla mappa</a></div></div>`;
-  const ew=(x.p||[]).map(q=>PW[q[1]]).find(Boolean)||'';return `<article class="ev ea sp" data-j="${j}"${ew?` data-w="${esc(ew)}"`:''}>${thumb(x.e,ew,'')}<div class="bd"><div class="meta"><span class="date">${x.d}</span>${x.u?`<span class="badge x">${x.u}</span>`:''}</div><h3>${esc(x.n)}</h3>${x.l?`<p class="sum">${esc(x.l.join(', '))}</p>`:''}${more}</div></article>`;}
+  const more=`<div class="more">${pe?`<div class="fam"><b>Persone</b><div class="row">${pe}</div></div>`:''}${x.l?`<p>Luoghi: ${esc(x.l.join(', '))}</p>`:''}<div class="acts">${x.r?`<a href="../index.html#${x.r[1]}">Leggi ${x.r[0]}</a>`:''}<a href="../mappa/index.html">Sulla mappa</a></div></div>`;
+  const pid=(x.p||[]).map(q=>q[1]).find(i=>PT[i]);return `<article class="ev ea sp" data-j="${j}">${pid?thumbP(x.e,pid,''):thumb(x.e,'','')}<div class="bd"><div class="meta"><span class="date">${x.d}</span>${x.u?`<span class="badge x">${x.u}</span>`:''}</div><h3>${esc(x.n)}</h3>${x.l?`<p class="sum">${esc(x.l.join(', '))}</p>`:''}${more}</div></article>`;}
 function topBlock(){
   const st=a=>`<div class="stats">${a.map(([n,l])=>`<div class="st"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`;
   const nE=l=>new Set(l.map(x=>x.e)).size,yr=y=>Math.abs(y)+(y<0?' a.C.':' d.C.');
@@ -298,147 +299,32 @@ async function setMode(m){closePanel();evMode=m;try{history.replaceState(null,''
 let bkMode=(()=>{try{return localStorage.getItem('storia:bk')||'can'}catch(e){return 'can'}})();
 const BKN={can:'L’ordine in cui li trovi nella Bibbia, divisi per genere.',tra:'Ordinati per l’epoca indicata dalla tradizione ebraica e cristiana (date approssimative): Mosè per il Pentateuco, Davide per i Salmi, Paolo per le sue lettere.',sto:'Ordinati per la datazione degli studiosi, cioè quando il libro prese forma: spesso più tardi della tradizione. Dove non c’è accordo trovi le ipotesi a confronto.'};
 const TY=Object.fromEntries('GEN-1400,EXO-1400,LEV-1400,NUM-1400,DEU-1400,JOS-1370,JDG-1050,RUT-1050,1SA-1000,2SA-1000,1KI-560,2KI-560,1CH-430,2CH-430,EZR-450,NEH-430,EST-470,JOB-1500,PSA-1000,PRO-950,ECC-935,SNG-965,ISA-700,JER-600,LAM-586,EZK-570,DAN-535,HOS-750,JOL-835,AMO-760,OBA-845,JON-780,MIC-720,NAM-650,HAB-607,ZEP-630,HAG-520,ZEC-520,MAL-430,MAT55,MRK60,LUK62,JHN95,ACT63,ROM57,1CO55,2CO56,GAL53,EPH61,PHP61,COL61,1TH51,2TH51,1TI63,2TI66,TIT64,PHM61,HEB65,JAS46,1PE63,2PE66,1JN90,2JN90,3JN90,JUD65,REV95'.split(',').map(x=>{const m=x.match(/^(\w{3})(-?\d+)$/);return [m[1],+m[2]];}));
-const PW=Object.fromEntries(`adam_78=Adam
-eve_1231=Eve
-cain_533=Cain
-abel_13=Abel
-seth_2504=Seth
-noah_2210=Noah
-terah_2841=Terah
-abraham_58=Abraham
-sarah_2473=Sarah
-hagar_1348=Hagar
-ishmael_630=Ishmael
-lot_1830=Lot (biblical person)
-isaac_616=Isaac
-rebekah_2401=Rebecca
-israel_682=Jacob
-esau_1216=Esau
-laban_1803=Laban (Bible)
-leah_1813=Leah
-rachel_2386=Rachel
-judah_1751=Judah (son of Jacob)
-joseph_1710=Joseph (Genesis)
-benjamin_463=Benjamin
-moses_2108=Moses
-aaron_1=Aaron
-miriam_2087=Miriam
-jethro_2431=Jethro (Bible)
-joshua_1727=Joshua
-caleb_537=Caleb
-rahab_2388=Rahab
-ehud_1039=Ehud
-deborah_997=Deborah
-gideon_1314=Gideon
-jephthah_839=Jephthah
-samson_2468=Samson
-naomi_2147=Naomi (biblical figure)
-ruth_2450=Ruth (biblical figure)
-boaz_519=Boaz
-hannah_1400=Hannah (biblical figure)
-eli_1072=Eli (Bible)
-samuel_2469=Samuel
-saul_2478=Saul
-david_994=David
-jonathan_1692=Jonathan (1 Samuel)
-michal_2073=Michal
-goliath_1327=Goliath
-abigail_26=Abigail
-abner_57=Abner
-joab_1617=Joab
-mephibosheth_1999=Mephibosheth
-bathsheba_416=Bathsheba
-uriah_2898=Uriah the Hittite
-nathan_2153=Nathan the Prophet
-absalom_59=Absalom
-amnon_232=Amnon
-hushai_1577=Hushai
-abiathar_20=Abiathar
-zadok_2973=Zadok
-adonijah_97=Adonijah
-solomon_2762=Solomon
-hiram_1532=Hiram I
-rehoboam_2412=Rehoboam
-jeroboam_872=Jeroboam
-asa_318=Asa of Judah
-jehoshaphat_808=Jehoshaphat
-ahab_113=Ahab
-jezebel_1605=Jezebel
-elijah_1131=Elijah
-elisha_1153=Elisha
-jehu_817=Jehu
-uzziah_375=Uzziah
-amos_238=Amos (prophet)
-hosea_1555=Hosea
-isaiah_617=Isaiah
-micah_2053=Micah (prophet)
-jonah_1689=Jonah
-ahaz_118=Ahaz
-hezekiah_1512=Hezekiah
-sennacherib_2489=Sennacherib
-manasseh_1930=Manasseh of Judah
-josiah_1730=Josiah
-jeremiah_853=Jeremiah
-jehoiakim_1085=Jehoiakim
-jehoiachin_791=Jehoiachin
-zedekiah_1950=Zedekiah
-nebuchadnezzar_2167=Nebuchadnezzar II
-daniel_975=Daniel (biblical figure)
-belshazzar_437=Belshazzar
-ezekiel_1237=Ezekiel
-cyrus_968=Cyrus the Great
-zerubbabel_3054=Zerubbabel
-haggai_1349=Haggai
-zechariah_3016=Zechariah (prophet)
-ahasuerus_117=Xerxes I
-esther_1343=Esther
-mordecai_2107=Mordecai
-haman_1360=Haman (Bible)
-artaxerxes_314=Artaxerxes I of Persia
-ezra_1245=Ezra
-nehemiah_2172=Nehemiah
-malachi_1899=Malachi
-herod_1504=Herod the Great
-jesus_905=Jesus
-mary_1938=Mary, mother of Jesus
-joseph_1715=Saint Joseph
-elisabeth_1152=Elizabeth (biblical figure)
-john_1676=John the Baptist
-peter_2745=Saint Peter
-andrew_264=Andrew the Apostle
-james_717=James, son of Zebedee
-john_1677=John the Apostle
-philip_2344=Philip the Apostle
-matthew_1971=Matthew the Apostle
-thomas_2851=Thomas the Apostle
-judas_1760=Judas Iscariot
-mary_1943=Mary Magdalene
-martha_1937=Martha
-mary_1939=Mary of Bethany
-lazarus_1812=Lazarus of Bethany
-nicodemus_2204=Nicodemus
-caiaphas_532=Joseph Caiaphas
-pilate_2365=Pontius Pilate
-herod_1505=Herod Antipas
-paul_2479=Paul the Apostle
-stephen_2802=Saint Stephen
-philip_2347=Philip the Evangelist
-cornelius_956=Cornelius the Centurion
-barnabas_1722=Barnabas
-mark_1679=Mark the Evangelist
-silas_2740=Silas
-timotheus_2863=Saint Timothy
-titus_2869=Saint Titus
-luke_1836=Luke the Evangelist
-lydia_1837=Lydia of Thyatira
-priscilla_2370=Priscilla and Aquila
-aquila_279=Priscilla and Aquila
-apollos_276=Apollos
-james_719=James, brother of Jesus
-herod_1506=Herod Agrippa
-agrippa_111=Herod Agrippa II
-felix_1257=Marcus Antonius Felix
-portius_2367=Porcius Festus`.split('\n').map(l=>l.split('=')));
+
+/* ===== ritratti SVG generati dal codice (nessuna immagine esterna) ===== */
+function portrait(o){
+  const sk=o.skin||'#d9a679',skd='#00000022',old=o.a==='o',hc=old?'#ece8e0':(o.hc||'#2b1d16'),cl=o.cloth||'#f2efe6',[b1,b2]=o.bg||['#999','#bbb'];
+  const id='g'+Math.random().toString(36).slice(2,7);let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${b1}"/><stop offset="1" stop-color="${b2}"/></linearGradient></defs>${o.nobg?'':`<rect width="200" height="200" fill="url(#${id})"/><circle cx="150" cy="44" r="26" fill="#fff" opacity=".18"/>`}`;
+  if(o.s==='f'&&o.h!=='v')s+=`<path d="M64 96Q60 46 100 44Q140 46 136 96L142 158Q100 170 58 158Z" fill="${hc}"/>`;
+  if(o.h==='v')s+=`<path d="M60 104Q52 40 100 38Q148 40 140 104L150 168Q100 150 50 168Z" fill="${cl}"/><path d="M60 104Q52 40 100 38Q148 40 140 104L150 168Q100 150 50 168Z" fill="#0000000d"/>`;
+  s+=`<path d="M14 200Q22 150 100 142Q178 150 186 200Z" fill="${o.robe}"/><path d="M86 143L100 172L114 143Z" fill="${sk}"/><path d="M14 200Q22 150 100 142Q178 150 186 200" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="3"/><rect x="88" y="116" width="24" height="32" rx="10" fill="${sk}"/><rect x="88" y="130" width="24" height="10" fill="${skd}"/>`;
+  s+=`<circle cx="69" cy="94" r="6" fill="${sk}"/><circle cx="131" cy="94" r="6" fill="${sk}"/><ellipse cx="100" cy="92" rx="31" ry="36" fill="${sk}"/>`;
+  if(o.h!=='v'&&o.h!=='t'){ if(o.h==='b')s+=`<path d="M69 86Q66 70 70 66Q68 80 72 90Z M131 86Q134 70 130 66Q132 80 128 90Z" fill="${hc}"/>`;else if(o.s==='f')s+=`<path d="M68 88Q64 52 100 50Q136 52 132 88Q122 62 100 62Q78 62 68 88Z" fill="${hc}"/>`;else s+=`<path d="M67 90Q62 48 100 46Q138 48 133 90Q124 64 100 66Q76 64 67 90Z" fill="${hc}"/>`;}
+  if(o.b==='s')s+=`<path d="M70 98Q72 128 100 130Q128 128 130 98Q118 110 100 110Q82 110 70 98Z" fill="${hc}"/>`;
+  if(o.b==='l')s+=`<path d="M68 94Q64 152 100 170Q136 152 132 94Q118 110 100 110Q82 110 68 94Z" fill="${hc}"/>`;
+  s+=`<circle cx="88" cy="90" r="2.8" fill="#2a1c14"/><circle cx="112" cy="90" r="2.8" fill="#2a1c14"/><path d="M80 82Q88 78 95 82M105 82Q112 78 120 82" stroke="${o.s==='f'?'#3a2a20':hc}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M100 92Q95 104 100 106" stroke="#0000002e" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M92 ${o.b?'115':'114'}Q100 120 108 ${o.b?'115':'114'}" stroke="${o.b?'#8a4a3a':'#a5503f'}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if(o.a==='o')s+=`<path d="M82 74Q100 70 118 74" stroke="#0000001f" stroke-width="2" fill="none"/>`;
+  if(o.h==='v')s+=`<path d="M64 76Q100 54 136 76L137 66Q100 44 63 66Z" fill="${o.band||'#b8532f'}"/>`;
+  if(o.h==='t')s+=`<path d="M64 74Q66 36 100 34Q134 36 136 74Q100 58 64 74Z" fill="${cl}"/><path d="M70 62Q100 48 130 62M72 70Q100 56 128 70" stroke="#0000001a" stroke-width="3" fill="none"/>`;
+  if(o.h==='c')s+=`<path d="M70 64L74 36L89 52L100 32L111 52L126 36L130 64Z" fill="#e0b13e"/><rect x="70" y="60" width="60" height="7" rx="2" fill="#c8962a"/><circle cx="100" cy="46" r="3" fill="#b8532f"/>`;
+  return s+'</svg>';}
+const PT=Object.fromEntries('adam_78:moln,eve_1231:fann,cain_533:masn,abel_13:mysn,seth_2504:masn,noah_2210:moln,terah_2841:molv,abraham_58:molv,sarah_2473:fonv,hagar_1348:fanv,ishmael_630:masv,lot_1830:masv,isaac_616:masv,rebekah_2401:fynv,israel_682:molv,esau_1216:masn,laban_1803:mosv,leah_1813:fanv,rachel_2386:fynv,judah_1751:masv,joseph_1710:mysn,benjamin_463:mynn,moses_2108:moln,aaron_1:molt,miriam_2087:fanv,pharaoh_2331:manc,jethro_2431:molv,joshua_1727:masn,caleb_537:mosn,rahab_2388:fanv,ehud_1039:masn,deborah_997:fanv,gideon_1314:masn,jephthah_839:masn,samson_2468:myln,naomi_2147:fonv,ruth_2450:fynv,boaz_519:masv,hannah_1400:fanv,eli_1072:molt,samuel_2469:maln,saul_2478:masc,david_994:mysc,jonathan_1692:mynn,michal_2073:fynv,goliath_1327:malb,abigail_26:fanv,abner_57:masn,joab_1617:masn,mephibosheth_1999:mynn,bathsheba_416:fanv,uriah_2898:masn,nathan_2153:moln,absalom_59:mysn,amnon_232:mynn,hushai_1577:mosv,abiathar_20:most,zadok_2973:most,adonijah_97:mysn,solomon_2762:masc,hiram_1532:masc,rehoboam_2412:mysc,jeroboam_872:masc,asa_318:masc,jehoshaphat_808:masc,ahab_113:masc,jezebel_1605:fanc,elijah_1131:moln,elisha_1153:manb,jehu_817:masc,uzziah_375:masc,amos_238:masv,hosea_1555:masv,isaiah_617:molv,micah_2053:masv,jonah_1689:masv,ahaz_118:masc,hezekiah_1512:masc,sennacherib_2489:malc,manasseh_1930:masc,josiah_1730:mync,jeremiah_853:molv,jehoiakim_1085:masc,jehoiachin_791:mync,zedekiah_1950:masc,nebuchadnezzar_2167:malc,daniel_975:masv,belshazzar_437:masc,ezekiel_1237:mast,cyrus_968:masc,zerubbabel_3054:masv,haggai_1349:mosv,zechariah_3016:masv,ahasuerus_117:masc,esther_1343:fynv,mordecai_2107:mosv,haman_1360:mast,artaxerxes_314:masc,ezra_1245:molt,nehemiah_2172:masv,malachi_1899:masv,herod_1504:mosc,jesus_905:masn,mary_1938:fynv,joseph_1715:masv,elisabeth_1152:fonv,john_1676:maln,peter_2745:masn,andrew_264:masn,james_717:masn,john_1677:mynn,philip_2344:masn,matthew_1971:masv,thomas_2851:masn,judas_1760:masn,mary_1943:fann,martha_1937:fanv,mary_1939:fynv,lazarus_1812:masn,nicodemus_2204:molv,caiaphas_532:mast,pilate_2365:mann,herod_1505:masc,paul_2479:masb,stephen_2802:mysn,philip_2347:masn,cornelius_956:masn,barnabas_1722:masn,mark_1679:mysn,silas_2740:masn,timotheus_2863:mynn,titus_2869:masn,luke_1836:masn,lydia_1837:fanv,priscilla_2370:fanv,aquila_279:masn,apollos_276:masn,james_719:masn,herod_1506:masc,agrippa_111:mysc,felix_1257:masn,portius_2367:masn'.split(',').map(x=>x.split(':')));
+const PX={mary_1938:{robe:'#3a4fd1',cloth:'#3a4fd1',band:'#e9d9a8'},jesus_905:{robe:'#efe6d4',hc:'#3a2a20'}};
+const PUC={};
+function pUri(id){if(PUC[id])return PUC[id];const c=PT[id]||'mans',hs=[...id].reduce((a,ch)=>(a*31+ch.charCodeAt(0))>>>0,7);
+  const rb=['#c9783f','#7a5c3a','#8a3a2a','#2f4b8a','#7a2d5a','#3d6a8a','#5a3a2a','#4c7a5a','#a3622f','#5a5a8a'],sk=['#d9a679','#cf9363','#dcae83','#d49a68'],hc=['#2b1d16','#3a2a20','#6b5a4a'],cl=['#f4f0e6','#e9e2d0','#efe6d4','#dfe6ee'],bd=['#b8532f','#2f4b8a','#d6a93d','#4c7a5a'];
+  const o=Object.assign({s:c[0],a:c[1],b:c[2],h:c[3],robe:rb[hs%10],skin:sk[hs%4],hc:hc[hs%3],cloth:cl[hs%4],band:bd[hs%4],nobg:1},PX[id]||{});
+  return PUC[id]='data:image/svg+xml;utf8,'+encodeURIComponent(portrait(o));}
+const thumbP=(k,id,chip)=>`<div class="th pt" style="background-image:url('${pUri(id)}'),linear-gradient(135deg,${(GR[k]||GR.div)[0]},${(GR[k]||GR.div)[1]})">${chip?`<span class="dchip">${chip}</span>`:''}</div>`;
 const BW=Object.fromEntries(`GEN=Book of Genesis
 EXO=Book of Exodus
 LEV=Book of Leviticus
