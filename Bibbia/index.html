@@ -1417,10 +1417,10 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
    Su telefono la Mappa resta nella barra in basso e le pillole scorrono in orizzontale nella barra in alto. */
 #bar .ibtn{border-radius:999px}
 #bar .ibtn svg.dots{fill:currentColor;stroke:none}
-#navpill{display:flex;align-items:center;height:38px;padding:0 3px;border-radius:999px;background:var(--bg2);min-width:0;flex:0 1 auto}
-#navpill .ibtn{width:32px;height:32px;flex:none;color:var(--ink2)}
+#navpill{display:flex;align-items:center;height:34px;padding:0 2px;border-radius:999px;background:var(--bg2);min-width:0;flex:0 1 auto}
+#navpill .ibtn{width:30px;height:30px;flex:none;color:var(--ink2)}
 #navpill .ibtn svg{width:17px;height:17px;stroke-width:2.1}
-#navpill .titlebtn{height:32px;padding:0 8px;border-radius:999px;font:600 15.5px var(--ui);color:var(--ink);min-width:0}
+#navpill .titlebtn{height:30px;padding:0 6px;border-radius:999px;font:600 14.5px var(--ui);color:var(--ink);min-width:0}
 #navpill .ibtn:hover,#navpill .titlebtn:hover{background:var(--accent-soft);color:var(--accent)}
 body.home-on #navpill{visibility:hidden}
 .baract{display:flex;align-items:center;gap:6px;min-width:0}
@@ -1454,22 +1454,32 @@ body.home-on #navpill{visibility:hidden}
 }
 /* telefono: pillola compatta a sinistra, le altre pillole scorrono in orizzontale */
 @media (max-width:760px){
-  #bar{width:auto!important;min-width:0!important;justify-self:stretch!important;gap:8px;padding-left:10px!important;padding-right:0!important}
+  #bar{width:auto!important;min-width:0!important;justify-self:stretch!important;gap:0;padding-left:10px!important;padding-right:0!important}
   #bar .spacer,#morebtn,#mpop{display:none!important}
-  #navpill{flex:none;height:42px}
-  #navpill .ibtn{width:36px;height:36px}
-  #navpill .titlebtn{flex:none!important;height:36px;padding:0 6px!important;justify-content:center}
-  #navpill #titleab{font-size:16px}
-  .baract{flex:1 1 auto;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;padding:4px 12px 4px 2px;
-    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 10px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 10px,#000 calc(100% - 18px),transparent 100%)}
+  #navpill{flex:none;height:36px}
+  #navpill .ibtn{width:32px;height:32px}
+  #navpill .titlebtn{flex:none!important;height:32px;padding:0 4px!important;justify-content:center}
+  #navpill #titleab{font-size:14.5px}
+  .baract{flex:1 1 auto;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;padding:4px 12px 4px 6px;
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 6px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 6px,#000 calc(100% - 18px),transparent 100%)}
   .baract::-webkit-scrollbar{display:none}
-  .baract::before{content:"";flex:0 0 0;margin-left:auto}
   #bar .pillb{height:36px;padding:0 14px}
   #bar #notesbtn{display:inline-flex!important}
   #bar #multiCopyToggle{display:none!important}
-  #bar #setbtn{width:40px;height:40px;flex:none;background:var(--bg2)}
+  #bar #setbtn{width:36px;height:36px;flex:none;background:var(--bg2)}
   #bar #verbtn{order:1}#bar #notesbtn{order:2}#bar #trbtn{order:3}#bar #offtop{order:4}#bar #setbtn{order:5}
 }
+/* ===== v21: barra in basso a isola (telefono): solo icone, la voce attiva si allarga in pillola ===== */
+@media (max-width:760px){
+  #tabbar{display:flex;align-items:center;gap:2px;left:0;right:0;width:max-content;max-width:calc(100vw - 28px);margin:0 auto;height:58px;padding:0 7px;border-radius:999px!important;grid-template-columns:none}
+  #tabbar button{flex-direction:row;gap:0;height:44px;min-width:46px;padding:0 11px;border-radius:999px;color:var(--ink2);font:600 13px/1 var(--ui);letter-spacing:0;transition:background .25s,color .25s,padding .25s}
+  #tabbar button svg{width:22px;height:22px;stroke-width:1.5;flex:none}
+  #tabbar .tl{display:block;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .28s cubic-bezier(.2,.8,.2,1),opacity .2s,margin .28s}
+  #tabbar button.on{background:color-mix(in srgb,var(--accent) 12%,var(--bg));color:var(--accent);padding:0 15px 0 12px}
+  #tabbar button.on .tl{max-width:80px;opacity:1;margin-left:7px}
+  #tabbar button:active{transform:scale(.94)}
+}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){#tabbar button,#tabbar .tl{transition:none}}
 </style>
 </head>
 <body>
@@ -1485,8 +1495,8 @@ body.home-on #navpill{visibility:hidden}
     </div>
     <span class="spacer"></span>
     <div class="baract" id="baract">
-    <button class="ibtn" id="searchbtn" aria-label="Cerca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
-    <button class="ibtn" id="mapbtn" aria-label="Mappa biblica" title="Mappa biblica"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></button>
+    <button class="ibtn" id="searchbtn" aria-label="Cerca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
+    <button class="ibtn" id="mapbtn" aria-label="Mappa biblica" title="Mappa biblica"><svg viewBox="0 0 24 24"><path d="M12 20.5s-6-5.4-6-10.5a6 6 0 0 1 12 0c0 5.1-6 10.5-6 10.5z"/><circle cx="12" cy="10" r="2"/></svg></button>
     <button class="ibtn vbtn pillb" id="verbtn" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button>
     <button class="ibtn pillb" id="trbtn" type="button" hidden aria-pressed="false" aria-label="Traduci"><svg viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.6 3.2 2.7 5.8 6 7.5M10 5c-.6 3.4-3 6.4-6.5 8M13 21l4-9 4 9M14.4 18h5.2"/></svg><span class="plbl">Traduci</span></button>
     <button class="ibtn pillb" id="multiCopyToggle" type="button" aria-label="Attiva selezione multipla" title="Selezione multipla"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><span class="plbl">Seleziona</span></button>
@@ -1538,11 +1548,11 @@ body.home-on #navpill{visibility:hidden}
 </div>
 
 <nav id="tabbar" aria-label="Menu principale">
-  <button type="button" id="tb-home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Home</button>
-  <button type="button" id="tb-books"><svg viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>Libri</button>
-  <button type="button" id="tb-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Cerca</button>
-  <button type="button" id="tb-map"><svg viewBox="0 0 24 24"><path d="M12 21s-6.500-5.700-6.500-11a6.500 6.500 0 0 1 13 0c0 5.300-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg>Mappa</button>
-  <button type="button" id="tb-saved"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg>Salvati</button>
+  <button type="button" id="tb-home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5M6 9.5V20h12V9.5"/></svg><span class="tl">Home</span></button>
+  <button type="button" id="tb-books"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/></svg><span class="tl">Libri</span></button>
+  <button type="button" id="tb-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><span class="tl">Cerca</span></button>
+  <button type="button" id="tb-map"><svg viewBox="0 0 24 24"><path d="M12 20.5s-6-5.4-6-10.5a6 6 0 0 1 12 0c0 5.1-6 10.5-6 10.5z"/><circle cx="12" cy="10" r="2"/></svg><span class="tl">Mappa</span></button>
+  <button type="button" id="tb-saved"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg><span class="tl">Salvati</span></button>
 </nav>
 <div class="modal" id="smodal" role="dialog" aria-label="Cerca">
   <div class="sbar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Parola, versetto (Gv 3:16) o Strong (G25, H1254)" autocomplete="off" spellcheck="false"><button class="btn" id="sclose">Chiudi</button></div>
