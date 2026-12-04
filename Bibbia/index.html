@@ -1380,6 +1380,32 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
   .nbmeta{padding:4px 12px!important}
   .nbbar .tb,.nbbar select{height:36px;min-height:0}
 }
+/* menu della barra: stessa forma a pillola degli altri pulsanti (niente rettangolo alla selezione) */
+#nbov button,#nbov select,#nbov input,#nbov label{-webkit-tap-highlight-color:transparent}
+.nbbar select{border-radius:999px;padding:0 10px;outline:0;transition:background-color .15s,color .15s}
+.nbbar select:hover,.nbbar select:focus{background-color:var(--accent-soft);color:var(--accent)}
+.nbbar select:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.nbbar select.nblh{padding-left:28px;padding-right:8px}
+.nbbar select option{color:var(--ink);background:var(--card)}
+.nblib-sort,.nblib-search,.nblib-new{border-radius:999px!important}
+/* scorri a sinistra per eliminare */
+.nbsw{position:relative;overflow:hidden;border-radius:16px;margin-bottom:4px}
+.nbsw>.nbcard,.nbsw>.nbitem{width:100%;box-sizing:border-box;height:100%;margin:0!important;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.nbsw-fg{position:relative;z-index:1;will-change:transform}
+.nbside .nbsw-fg:not(.on){background:var(--bg2)}
+.nbsw-act{position:absolute;top:0;right:0;bottom:0;width:96px;border:0;background:#d64545;color:#fff;font:600 14px var(--ui);visibility:hidden}
+.nbsw.sw-on .nbsw-act{visibility:visible}
+/* conferma in stile app */
+.nbask{position:absolute;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:nbaskin .16s ease-out}
+@keyframes nbaskin{from{opacity:0}}
+.nbask-box{width:min(340px,100%);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:22px 20px 18px;font-family:var(--ui)}
+.nbask-box:focus{outline:0}
+.nbask-box h3{margin:0 0 6px;font:600 18px/1.3 var(--ui)}
+.nbask-box p{margin:0 0 18px;font-size:14px;line-height:1.5;color:var(--ink2);overflow-wrap:anywhere}
+.nbask-act{display:flex;gap:8px}
+.nbask-act button{flex:1;height:44px;border:0;border-radius:999px;font:600 14.5px var(--ui);background:var(--accent-soft);color:var(--accent)}
+.nbask-act button.danger{background:#d64545;color:#fff}
+.nbask-act button:hover{filter:brightness(.96)}
 </style>
 
 </head>
@@ -3686,7 +3712,7 @@ function renderList(){tools(true);const sy=side.scrollTop;side.replaceChildren()
   rel.slice(0,8).forEach(({o,n})=>side.append(h('button',{type:'button',class:'nbrel',on:{click:()=>pick(o)}},h('b',{text:o.title||'Senza titolo'}),h('small',{text:(o.category||'Studio')+' · '+n+(n===1?' passo in comune':' passi in comune')}))));
   /* tutte le altre note, in compatto */
   side.append(sec('Tutte le note',notes.length));
-  notes.forEach(n=>side.append(h('button',{class:'nbitem sm'+(cur&&cur.id===n.id?' on':''),type:'button','aria-current':cur&&cur.id===n.id?'true':null,on:{click:()=>pick(n)}},h('b',{text:n.title||'Senza titolo'}),h('small',{text:(n.category||'Studio')+(n.t?' · '+ago(n.t):'')}))));
+  notes.forEach(n=>side.append(swipable(h('button',{class:'nbitem sm'+(cur&&cur.id===n.id?' on':''),type:'button','aria-current':cur&&cur.id===n.id?'true':null,on:{click:()=>pick(n)}},h('b',{text:n.title||'Senza titolo'}),h('small',{text:(n.category||'Studio')+(n.t?' · '+ago(n.t):'')})),()=>delItem({kind:'note',n,title:n.title||'Senza titolo'}))));
   side.scrollTop=sy;
 }
 function mount(){clearTimeout(bpTm);body.classList.remove('bpx');body.replaceChildren(side,ed,...(bpOn?[bpEl()]:[]));body.classList.toggle('bp',bpOn);renderList();[side,ed].forEach(x=>{x.classList.add('nbfade');setTimeout(()=>x.classList.remove('nbfade'),450);});}
@@ -4039,8 +4065,7 @@ async function flush(){if(!dirty||!cur)return;clearTimeout(timer);const n=cur;di
   try{await be().save(n,n.text);n.t=Date.now();n.r=rawRefs(n.text);libSave();status('Salvato');renderList();}catch(e){dirty=true;status('Non salvato: riprovo appena torna la connessione');}}
 window.addEventListener('online',()=>flush());
 async function newNote(template){await flush();const models={studio:{category:'Studio',html:'<h2>Testo</h2><p><br></p><h2>Osserva</h2><p><br></p><h2>Interpreta</h2><p><br></p><h2>Applica</h2><p><br></p>'},predica:{category:'Predica',html:'<h2>Tema</h2><p><br></p><h2>Introduzione</h2><p><br></p><h2>1. Primo punto</h2><p><br></p><h2>2. Secondo punto</h2><p><br></p><h2>3. Terzo punto</h2><p><br></p><h2>Conclusione e applicazione</h2><p><br></p>'},diario:{category:'Diario',html:'<h2>Data e lettura</h2><p><br></p><h2>Che cosa ho imparato</h2><p><br></p><h2>Preghiera</h2><p><br></p>'},parola:{category:'Studio',html:'<h2>Parola e numero Strong</h2><p><br></p><h2>Significato</h2><p><br></p><h2>Occorrenze e contesto</h2><p><br></p><h2>Collegamenti</h2><p><br></p>'}};const model=models[template]||{category:'Studio',html:''};try{const n=await be().create('Senza titolo',model.html,model);Object.assign(n,model);n.pv=pvOf(model.html);n.r=[];notes.unshift(n);libSave();cur=n;mount();editor(n,model.html).focus();status('');}catch(e){status('Impossibile creare la nota');}}
-async function del(){if(!cur||!confirm('Eliminare «'+cur.title+'»?'))return;const n=cur;dirty=false;clearTimeout(timer);
-  try{await be().del(n);notes=notes.filter(x=>x!==n);libSave();showLibrary();status('Nota eliminata');}catch(e){status('Impossibile eliminare');}}
+async function del(){if(!cur)return;await delItem({kind:'note',n:cur,title:cur.title||'Senza titolo'});}
 function out(){if(!confirm('Scollegare Google Drive da questo browser? Le note restano nel tuo Drive.'))return;
   try{if(token&&window.google)google.accounts.oauth2.revoke(token);}catch(e){}token=null;L.d('mode');L.d('folder');L.d('tok');L.d('hint');L.d('lib');mode=null;folder=null;notes=[];cur=null;ready=false;intro();}
 async function load(){status('Carico le note…');skelLoad();ready=false;
@@ -4076,6 +4101,42 @@ async function indexMissing(){if(mode!=='drive'||indexing)return;const todo=note
   try{await Promise.all([worker(),worker(),worker()]);}catch(e){}
   indexing=false;libSave();if(!cur)renderList();fillGrid();}
 /* note del Blocco note + appunti sui versetti, in un'unica lista */
+/* conferma in stile app (al posto della finestra del browser) */
+function ask(title,text,okLabel){return new Promise(res=>{
+  const done=v=>{back.remove();res(v);};
+  const no=h('button',{type:'button',text:'Annulla',on:{click:()=>done(false)}}),yes=h('button',{type:'button',class:'danger',text:okLabel||'Elimina',on:{click:()=>done(true)}});
+  const back=h('div',{class:'nbask',role:'alertdialog','aria-modal':'true','aria-label':title,on:{click:e=>{if(e.target===back)done(false);},keydown:e=>{e.stopPropagation();if(e.key==='Escape')done(false);}}},
+    h('div',{class:'nbask-box',tabindex:'-1'},h('h3',{text:title}),h('p',{text}),h('div',{class:'nbask-act'},no,yes)));
+  ov.append(back);back.firstElementChild.focus();});}
+async function delItem(i){
+  if(!await ask('Eliminare questa nota?','«'+i.title+'» verrà eliminata.','Elimina'))return false;
+  if(i.kind==='note'){const n=i.n;if(n===cur){dirty=false;clearTimeout(timer);}
+    try{await be().del(n);notes=notes.filter(x=>x!==n);libSave();if(cur===n)showLibrary();else{renderList();fillGrid();}status('Nota eliminata');return true;}
+    catch(e){status('Impossibile eliminare');return false;}}
+  try{delete store.nt[i.k];if(store.ntm)delete store.ntm[i.k];save();if(typeof refreshVerse==='function'&&S&&S.v)refreshVerse(S.v);}catch(e){}
+  renderList();fillGrid();status('Nota eliminata');return true;}
+/* scorrimento verso sinistra (touch/penna) che scopre «Elimina», come su iPhone */
+let swOpen=null;
+function swipable(el,onDel){
+  const w=h('div',{class:'nbsw'}),act=h('button',{type:'button',class:'nbsw-act',text:'Elimina','aria-label':'Elimina'}),W=96;
+  el.classList.add('nbsw-fg');w.append(act,el);
+  let x0=0,y0=0,base=0,dx=0,lock=null,open=false,moved=false,id=null,tm=0;
+  const set=(v,anim)=>{el.style.transition=anim?'transform .24s cubic-bezier(.2,.7,.2,1)':'none';el.style.transform=v?'translateX('+v+'px)':'';};
+  const close=()=>{open=false;set(0,true);clearTimeout(tm);tm=setTimeout(()=>{if(!open)w.classList.remove('sw-on');},260);if(swOpen===api)swOpen=null;};
+  const api={close};
+  el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.button>0)return;if(swOpen&&swOpen!==api)swOpen.close();
+    x0=e.clientX;y0=e.clientY;base=open?-W:0;dx=0;lock=null;id=e.pointerId;moved=false;});
+  el.addEventListener('pointermove',e=>{if(id!==e.pointerId||e.pointerType==='mouse')return;const mx=e.clientX-x0,my=e.clientY-y0;
+    if(lock==null&&(Math.abs(mx)>8||Math.abs(my)>8)){lock=Math.abs(mx)>Math.abs(my)*1.2?'x':'y';if(lock==='x'){try{el.setPointerCapture(id);}catch(_){}w.classList.add('sw-on');clearTimeout(tm);}}
+    if(lock!=='x')return;moved=true;dx=mx;
+    let v=base+dx;v=Math.min(0,v);if(v<-W)v=-W+(v+W)*.6;set(Math.max(v,-W*2.2));});
+  const end=e=>{if(id!==e.pointerId)return;id=null;if(lock!=='x')return;lock=null;const v=base+dx;
+    if(v<-W*1.55){set(-w.offsetWidth,true);setTimeout(async()=>{const ok=await onDel();if(!ok&&w.isConnected)close();},180);}
+    else if(v<-W*.5){open=true;set(-W,true);swOpen=api;}else close();};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  el.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false;return;}if(open){e.preventDefault();e.stopPropagation();close();}},true);
+  act.addEventListener('click',async()=>{const ok=await onDel();if(!ok&&w.isConnected)close();});
+  return w;}
 function libItems(){
   const out=notes.map(n=>({kind:'note',n,id:n.id,cat:n.category||'Studio',title:n.title||'Senza titolo',pv:n.pv||'',tags:n.tags||[],t:n.t||0,r:n.r}));
   const keys=new Set([...Object.keys(store.nt||{}),...Object.keys(store.ntm||{})]);
@@ -4118,7 +4179,7 @@ function fillGrid(){if(!lib.grid||!lib.grid.isConnected)return;
   if(pq){const nh=rows.filter(i=>hit(i.r,pq)).length;lib.count.replaceChildren(nh+(nh===1?' nota cita ':' note citano '),h('b',{text:lbl(pq)}),tail);}
   else lib.count.textContent=rows.length+(rows.length===1?' nota':' note')+tail;
   lib.grid.replaceChildren();
-  if(!rows.length){lib.grid.style.display='block';lib.grid.append(all.length?h('div',{class:'nbmsg'},h('h3',{text:'Nessuna nota trovata'}),h('p',{text:'Prova con un’altra parola o togli un filtro.'})):h('div',{class:'nbmsg'},h('h3',{text:'Nessuna nota'}),h('p',{text:'Scegli un modello o crea la tua prima nota.'})));return;}
+  if(!rows.length){lib.grid.style.display='block';lib.grid.append(all.length?h('div',{class:'nbmsg'},h('h3',{text:'Nessuna nota trovata'}),h('p',{text:'Prova con un’altra parola o togli un filtro.'})):h('div',{class:'nbmsg'},h('h3',{text:'Nessuna nota'}),h('p',{text:'Crea la tua prima nota.'})));return;}
   lib.grid.style.display='';
   rows.forEach(i=>{const rs=(i.r||[]);
     const card=h('button',{type:'button',class:'nbcard',on:{click:()=>i.kind==='note'?pick(i.n):openVerse(i.bi,i.c,i.v)}},
@@ -4126,7 +4187,7 @@ function fillGrid(){if(!lib.grid||!lib.grid.isConnected)return;
     if(i.kind==='verse'){const hc=store.hl[i.k],bm=store.bm[i.k];
       if(hc||bm)card.append(h('div',{class:'nbcard-hl'},hc?h('i',{style:'background:'+HLC[hc]}):null,h('span',{text:[hc?'evidenziato':'',bm?'segnalibro':''].filter(Boolean).join(' · ')})));}
     else if(rs.length){const ch=h('div',{class:'nbchips'});rs.slice(0,3).forEach(x=>ch.append(h('span',{class:'nbchip',text:refLbl(x)})));if(rs.length>3)ch.append(h('span',{class:'nbchip more',text:'+'+(rs.length-3)}));card.append(ch);}
-    lib.grid.append(card);});}
+    lib.grid.append(swipable(card,()=>delItem(i)));});}
 function paintLib(){body.classList.remove('drawer');if(!cur)renderList();fillGrid();}
 function showLibrary(){hideCard(true);cur=null;curEa=null;status('');ed.replaceChildren(buildLib());renderList();fillGrid();}
 async function toLibrary(){hideCard(true);await flush();showLibrary();}
