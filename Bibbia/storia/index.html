@@ -430,124 +430,172 @@ function prop(k,a,b){ /* a = mano sx, b = mano dx; ritorna [dietro, davanti] */
   }
   return['',''];
 }
-
 function portrait(o){
-  /* Illustrazione narrativa cinematografica: vettoriale piatto, silhouette forti,
-     palette calda, prospettive ampie. Ogni personaggio usa il proprio scenario/oggetto. */
-  const h=o.seed, pick=(a,n)=>a[(h>>>n)%a.length];
-  const sky={
-    desert:['#ffd75c','#f68b18'],tents:['#ffc85a','#d95d22'],night:['#17233e','#6d3d45'],
-    field:['#ffd36a','#d9782b'],mount:['#f9c65a','#a94e32'],city:['#ffd06a','#c65a2d'],
-    ruins:['#ffc15a','#a9472a'],palace:['#f9b84b','#8c3429'],temple:['#ffc95c','#9e482b'],
-    sea:['#ffc95a','#e66b25'],storm:['#5c5260','#d56c32'],river:['#ffd16a','#db7c32'],
-    garden:['#ffda72','#b85b2c'],room:['#f8c46a','#a94f32'],prison:['#5c4050','#c56a37'],
-    fire:['#ffb13e','#8d2f24'],road:['#ffd46d','#d86a29']
-  }[o.bg]||['#ffd16a','#d86a29'];
-  const ink='#351c19',dark='#54251e',mid='#a64224',orange='#e96b22',gold='#ffd45c';
-  const id='s'+(h%99991);
-  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice">
-  <defs>
-   <linearGradient id="${id}sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
-   <linearGradient id="${id}glow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff18b"/><stop offset="1" stop-color="#ff9b24"/></linearGradient>
-   <linearGradient id="${id}shade" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7b2c20"/><stop offset="1" stop-color="#32191b"/></linearGradient>
-  </defs>
-  <rect width="400" height="240" fill="url(#${id}sky)"/>`;
-  // Sole, bagliore e nuvole a masse semplici
-  s+=`<circle cx="${pick([285,315,90,245],2)}" cy="${pick([42,55,32],4)}" r="${pick([24,31,38],6)}" fill="#ffe982" opacity=".92"/>`;
-  for(let i=0;i<4;i++){let x=i*118-24,y=pick([88,112,72],i*3+1);s+=`<path d="M${x} ${y+25}q-10 -25 15 -29q8 -30 38 -12q23 -21 42 3q25 1 19 25Z" fill="#e86b25" opacity=".32"/>`;}
-  // Paesaggi differenziati
-  if(['sea','storm','river'].includes(o.bg)){
-    s+=`<path d="M0 142Q45 125 90 143T180 142T270 143T400 137V240H0Z" fill="#d95a24"/>`;
-    for(let i=0;i<4;i++)s+=`<path d="M${i*112-20} ${157+i*17}q28 -20 56 0t56 0t56 0t56 0v${18+i*2}q-28 15 -56 0t-56 0t-56 0t-56 0Z" fill="${['#f7a12d','#bd4825','#e97824','#9f3924'][i]}" opacity=".9"/>`;
+  /* Scene narrative cinematografiche: ogni SVG è una piccola inquadratura,
+     con profondità, controluce, silhouette e più piani ambientali. */
+  const h=o.seed, pick=(a,n)=>a[(h>>>n)%a.length], ink='#241512';
+  const uid='cin'+(h%999983), bg=o.bg||'road', prop=o.prop||'';
+  const palettes={
+    desert:['#fff0a0','#ff9b24','#b94b20'],tents:['#ffe58a','#e97824','#84351f'],
+    night:['#202642','#62404a','#251c2b'],field:['#ffe69a','#df7929','#74351f'],
+    mount:['#fff0a0','#e18a31','#79321f'],city:['#ffe18a','#dc7128','#78301f'],
+    ruins:['#ffdc7b','#c95a27','#632b20'],palace:['#ffdb79','#a94b2c','#421f25'],
+    temple:['#ffe18a','#b95a2b','#49251f'],sea:['#ffdf78','#ed7624','#87331f'],
+    storm:['#8c7180','#db6929','#3a2630'],river:['#ffe28a','#d66c29','#753021'],
+    garden:['#ffeaa0','#d98936','#713a27'],room:['#ffda88','#ad5a37','#44242a'],
+    prison:['#9d7480','#bd632e','#30232c'],fire:['#ffd05b','#d94d20','#4a2020'],
+    road:['#ffe69a','#e47a2c','#78321f']
+  };
+  const pal=palettes[bg]||palettes.road, sky=pal[0],orange=pal[1],earth=pal[2];
+  const x=pick([245,270,220,292,185],4), y=pick([158,164,150],7);
+  const defs=`<defs>
+    <linearGradient id="${uid}sky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset=".62" stop-color="${orange}"/><stop offset="1" stop-color="${earth}"/></linearGradient>
+    <radialGradient id="${uid}sun"><stop stop-color="#fff9bd"/><stop offset=".25" stop-color="#ffe477"/><stop offset="1" stop-color="#ffb02d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${uid}deep" x2="0" y2="1"><stop stop-color="#b74a22"/><stop offset="1" stop-color="#57241e"/></linearGradient>
+    <linearGradient id="${uid}whale" x2=".8" y2="1"><stop stop-color="#7b301f"/><stop offset=".55" stop-color="#421d1c"/><stop offset="1" stop-color="#170f14"/></linearGradient>
+    <linearGradient id="${uid}robe" x2="0" y2="1"><stop stop-color="${o.robe||'#d9a15b'}"/><stop offset="1" stop-color="#3b211d"/></linearGradient>
+    <filter id="${uid}blur"><feGaussianBlur stdDeviation="12"/></filter>
+  </defs>`;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice">${defs}
+    <rect width="400" height="240" fill="url(#${uid}sky)"/>
+    <circle cx="205" cy="72" r="115" fill="url(#${uid}sun)"/>
+    <circle cx="205" cy="72" r="34" fill="#fff0a0" opacity=".58" filter="url(#${uid}blur)"/>`;
+  // Nuvole stratificate e controluce
+  for(let i=0;i<5;i++){
+    const cx=(i*103+((h>>>i)%36)-20), cy=65+(i%3)*23;
+    s+=`<path d="M${cx-55} ${cy+16}q-15-23 13-29q7-29 37-15q21-24 43 0q28-2 24 27Z" fill="${i%2?'#f68a31':'#d95d25'}" opacity=".30"/>`;
+  }
+  // Orizzonte e piani lontani
+  if(['sea','storm','river'].includes(bg)){
+    s+=`<path d="M0 126Q45 111 92 128T190 124T292 127T400 119V240H0Z" fill="#e66d27"/>
+      <path d="M0 151Q55 132 108 151T220 146T330 149T400 140V240H0Z" fill="#b84a24"/>`;
   } else {
-    s+=`<path d="M0 155Q65 112 128 153T265 145T400 142V240H0Z" fill="#d9792a"/>
-         <path d="M0 190Q70 158 145 185T285 180T400 174V240H0Z" fill="#a94425"/>
-         <path d="M0 215Q95 185 190 210T400 198V240H0Z" fill="#7f3024"/>`;
+    s+=`<path d="M0 143Q52 106 108 137T214 132T315 128T400 119V240H0Z" fill="#d96d29"/>
+      <path d="M0 172Q72 139 142 165T274 156T400 151V240H0Z" fill="#a94725"/>`;
   }
-  if(o.bg==='city'||o.bg==='palace'||o.bg==='temple'||o.bg==='ruins'){
-    s+=`<path d="M28 156V92h42V72h35v84M278 154V84h38V64h34v90" fill="#a84a29" opacity=".75"/>
-      <path d="M22 94h60v8H22M270 86h90v8h-90" fill="#f7ad43"/>
-      <path d="M140 154V94q60 -72 120 0v60Z" fill="#7b3026" opacity=".75"/>`;
-    if(o.bg==='ruins')s+=`<path d="M48 154V112l22 10 18 -25 14 57M300 154V105l20 14 18 -34 15 69" fill="none" stroke="#7b3026" stroke-width="12"/>`;
+  // Architetture / paesaggio distintivo
+  if(['city','palace','temple','ruins'].includes(bg)){
+    s+=`<g opacity=".78" fill="#783322"><path d="M20 155V96h35V71h29v84ZM286 151V84h38V62h31v89Z"/>
+      <path d="M112 154V107q42-61 84 0v47Z"/><path d="M105 108h102v7H105Z" fill="#f3a342"/>
+      <path d="M40 95h42v5H40M292 83h65v5h-65" fill="#f7bd57"/></g>`;
+    for(let i=0;i<6;i++)s+=`<rect x="${30+i*61}" y="${130+(i%2)*7}" width="10" height="25" rx="5" fill="#3c211f" opacity=".7"/>`;
   }
-  if(o.bg==='garden'||o.bg==='field'||o.bg==='tents'){
-    for(let i=0;i<6;i++){let x=i*76+15;s+=`<path d="M${x} 165q-8 -35 2 -62" stroke="#693b27" stroke-width="5" fill="none"/><circle cx="${x-8}" cy="104" r="20" fill="#8c9a42"/><circle cx="${x+10}" cy="96" r="22" fill="#b0a34a"/>`;}
-    if(o.bg==='tents')s+=`<path d="M20 164l48 -62 49 62Z" fill="#7a3428"/><path d="M68 102v62" stroke="#f4bd58" stroke-width="3"/>`;
+  if(bg==='mount'||bg==='fire'){
+    s+=`<path d="M0 166L70 78l38 43 62-91 74 105 50-65 106 100Z" fill="#9a5432"/>
+      <path d="M108 122l62-92 35 51-29-12-10 23-19-9-18 25Z" fill="#f9d88b" opacity=".8"/>
+      <path d="M205 145l39-63 25 34-18-8-12 15-12-5Z" fill="#f8c56d" opacity=".75"/>`;
   }
-  if(o.bg==='night'||o.bg==='prison'){
-    for(let i=0;i<14;i++){let x=(h+i*47)%390,y=18+(i*29)%95;s+=`<path d="M${x} ${y-4}l2 4 4 1-4 2-2 4-2-4-4-2 4-1Z" fill="#fff0a0"/>`;}
+  if(bg==='garden'||bg==='field'||bg==='tents'){
+    for(let i=0;i<7;i++){
+      const tx=8+i*65;
+      s+=`<path d="M${tx} 168q-8-35 2-65" stroke="#57301f" stroke-width="6" fill="none"/>
+      <path d="M${tx+2} 108q-28-28-39-5q15 24 39 5q16-31 38-15q-6 25-38 15Z" fill="${i%2?'#7b8038':'#9b9140'}"/>`;
+    }
+    if(bg==='tents')s+=`<path d="M16 165l45-65 48 65Z" fill="#773323"/><path d="M61 100v65" stroke="#f4b65a" stroke-width="4"/>`;
   }
-  // Grande elemento narrativo, in scala variabile e con composizione specifica
-  const prop=o.prop||'', cx=pick([82,300,322,265,110],8), cy=pick([130,122,145],11);
+  if(bg==='night'||bg==='prison'){
+    for(let i=0;i<25;i++){let sx=(h+i*53)%395, sy=14+(i*31)%102;
+      s+=`<path d="M${sx} ${sy-4}l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z" fill="#fff2b0" opacity="${.35+(i%4)*.14}"/>`;
+    }
+  }
+  // Scene-specific hero object, drawn large and with layered lighting
   if(prop==='whale'){
-    s+=`<path d="M-18 205Q12 28 150 8Q275 -10 315 76Q338 124 287 164Q245 193 174 172Q100 154 52 224Z" fill="url(#${id}shade)"/>
-      <path d="M220 72Q278 64 292 111Q302 147 269 171Q235 193 203 174Q235 139 220 72Z" fill="#a94425"/>
-      <path d="M215 79Q250 54 277 87" fill="none" stroke="#ffc85b" stroke-width="8"/>
-      ${Array.from({length:11},(_,i)=>`<path d="M${221+i*5} ${83+i*2}l8 13 5-15Z" fill="#ffe08a"/>`).join('')}
-      <ellipse cx="70" cy="145" rx="8" ry="5" fill="#090d12"/>`;
-  } else if(prop==='lion'||o.bg==='prison'&&o.prop==='lion'){
-    s+=`<circle cx="${cx}" cy="${cy}" r="49" fill="#8c3d25"/><circle cx="${cx}" cy="${cy}" r="34" fill="#e58a2c"/>
-      <path d="M${cx-26} ${cy-18}q-24 -28 -15 -40q18 5 24 22q20 -28 37 -17q3 19 -12 31" fill="#a94a25"/>
-      <ellipse cx="${cx}" cy="${cy+5}" rx="21" ry="17" fill="#f5c06a"/><circle cx="${cx-8}" cy="${cy-2}" r="3" fill="${ink}"/><circle cx="${cx+8}" cy="${cy-2}" r="3" fill="${ink}"/>`;
+    // Giona: balena monumentale, bocca aperta, denti, gola e spruzzi.
+    s+=`<path d="M2 206Q10 116 69 44Q132-24 222 13Q290 40 300 94Q307 132 270 167Q230 200 169 178Q104 157 55 215Z" fill="url(#${uid}whale)"/>
+      <path d="M143 116Q196 48 245 70Q282 88 269 133Q258 166 221 183Q189 197 151 174Q181 149 143 116Z" fill="#9b3b20"/>
+      <path d="M149 116Q194 54 245 72Q272 84 279 111Q250 92 230 105Q194 126 169 162Z" fill="#5b241e"/>
+      <path d="M149 116Q190 56 245 72Q272 84 279 111" fill="none" stroke="#ffbf52" stroke-width="7"/>
+      ${Array.from({length:13},(_,i)=>{let tx=158+i*8,ty=112-i*4.2;return `<path d="M${tx} ${ty}l8 3-4 15Z" fill="#ffe49a" stroke="#f4b84e" stroke-width="1"/>`;}).join('')}
+      ${Array.from({length:10},(_,i)=>{let tx=166+i*9,ty=170-i*4;return `<path d="M${tx} ${ty}l7-1-2-13Z" fill="#ffe49a"/>`;}).join('')}
+      <ellipse cx="70" cy="143" rx="8" ry="5" fill="#090d12"/><ellipse cx="72" cy="141" rx="2" ry="1.5" fill="#e9a14b"/>
+      <path d="M292 93q18-20 23-4q-5 10-19 15" fill="none" stroke="#ffdf83" stroke-width="4"/>
+      <path d="M300 111q18 5 24-10M307 120q17 8 24-3" stroke="#ffd46a" stroke-width="2" fill="none"/>`;
   } else if(prop==='ark'){
-    s+=`<path d="M54 132Q200 185 345 132L315 190H88Z" fill="#7d3525"/><path d="M82 130V95h236v35Z" fill="#b75a2b"/><path d="M110 94l90 -48 90 48Z" fill="#743022"/><path d="M126 94v35m48 -35v35m50 -35v35m48 -35v35" stroke="#f5b64a" stroke-width="5"/>`;
-  } else if(prop==='stars'||o.bg==='night'){
-    s+=`<path d="M200 18l7 19 20 1-16 12 6 20-17-12-17 12 6-20-16-12 20-1Z" fill="#fff0a0" opacity=".9"/>`;
-  } else if(prop==='fruit'||prop==='wheat'||prop==='grapes'){
-    s+=`<path d="M${cx} 176V58" stroke="#59351f" stroke-width="8"/><path d="M${cx} 88q-42 -34 -60 -5q30 30 60 5q35 -43 65 -9q-23 32 -65 9" fill="#788b3c"/>`;
-    for(let i=0;i<7;i++)s+=`<circle cx="${cx-24+(i%3)*22}" cy="${94+Math.floor(i/3)*17}" r="8" fill="${prop==='grapes'?'#6c3a65':'#f6b52d'}"/>`;
-  } else if(['sword','spear','shieldsword','bow'].includes(prop)){
-    s+=`<path d="M${cx-20} ${cy+45}L${cx+34} ${cy-54}" stroke="#f7dfaa" stroke-width="8"/><path d="M${cx-28} ${cy+24}l25 15" stroke="#693421" stroke-width="9"/><path d="M${cx+25} ${cy-52}l20 -15" stroke="#fff0be" stroke-width="5"/>`;
-    if(prop==='shieldsword')s+=`<path d="M${cx-48} ${cy-22}q-26 20 0 58q26 -38 0 -58Z" fill="#9d4929" stroke="#f4bd58" stroke-width="4"/>`;
-  } else if(prop==='tablets'||prop==='scroll'||prop==='writing'||prop==='horn'){
-    s+=`<path d="M${cx-36} ${cy-42}q-14 0 -14 15v66q0 12 14 12h70q14 0 14 -12v-66q0 -15 -14 -15Z" fill="#e7bd77" stroke="#85432b" stroke-width="5"/>`;
-    for(let i=0;i<4;i++)s+=`<path d="M${cx-24} ${cy-15+i*17}h46" stroke="#99502e" stroke-width="3"/>`;
+    s+=`<path d="M42 135Q196 188 359 132L326 194Q205 221 78 190Z" fill="#54251e"/>
+      <path d="M64 133V91h273v43Z" fill="#a9552b"/><path d="M87 92l112-57 111 57Z" fill="#713020"/>
+      <path d="M100 92h224M112 103v30m43-30v30m45-30v30m45-30v30m43-30v30" stroke="#e8a64d" stroke-width="4"/>
+      <path d="M185 35q15-24 30 0" fill="none" stroke="#f5c46b" stroke-width="4"/>
+      <path d="M0 154q35-19 70 0t70 0t70 0t70 0t70 0t70 0v86H0Z" fill="#a94725" opacity=".88"/>`;
+  } else if(prop==='lion'){
+    for(let i=0;i<12;i++){let a=i*Math.PI/6;let lx=210+Math.cos(a)*37,ly=130+Math.sin(a)*37;
+      s+=`<ellipse cx="${lx}" cy="${ly}" rx="16" ry="22" transform="rotate(${i*30} ${lx} ${ly})" fill="${i%2?'#8f3c22':'#b95125'}"/>`;
+    }
+    s+=`<ellipse cx="210" cy="130" rx="36" ry="34" fill="#e99a37"/><ellipse cx="210" cy="145" rx="25" ry="17" fill="#f5c16c"/>
+      <path d="M190 125q8-10 15 0M215 125q8-10 15 0" stroke="#2a1714" stroke-width="4" fill="none"/>
+      <path d="M204 142l6 5 6-5Z" fill="#4a2119"/><path d="M199 153q11 8 22 0" stroke="#5a271c" stroke-width="2" fill="none"/>`;
+  } else if(prop==='ladder'){
+    s+=`<path d="M104 215L147 13M149 215L190 13" stroke="#6b3823" stroke-width="8"/>
+      ${Array.from({length:9},(_,i)=>`<path d="M${110+i*4.2} ${194-i*22}l39 0" stroke="#e9b65b" stroke-width="5"/>`).join('')}
+      <path d="M128 14q20-18 42 0" stroke="#fff0a0" stroke-width="5" fill="none"/>`;
+  } else if(prop==='fire'||bg==='fire'){
+    for(let i=0;i<8;i++){let fx=60+i*38,fh=25+(i*17)%52;s+=`<path d="M${fx} 190q-20-${fh} 1-${fh+35}q24 22 5 45q30-17 16-48q34 29 8 62Z" fill="${i%2?'#ffb32e':'#f45c1f'}" opacity=".78"/>`;}
+  } else if(prop==='sword'||prop==='spear'||prop==='shieldsword'){
+    s+=`<path d="M300 50l-15 93" stroke="#4a241d" stroke-width="10"/><path d="M300 48l-15 92" stroke="#f6d28a" stroke-width="4"/>
+      <path d="M274 133l25 5-4 9-25-5Z" fill="#f2bd54"/>`;
+  } else if(prop==='stars'){
+    for(let i=0;i<34;i++){let sx=(i*73+19)%390,sy=20+(i*37)%105;s+=`<path d="M${sx} ${sy-4}l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z" fill="#fff4b5"/>`;}
+    s+=`<path d="M15 130Q180 40 385 95" stroke="#fff0a0" stroke-width="2" opacity=".38" fill="none"/>`;
   } else if(prop==='cross'){
-    s+=`<path d="M${cx} 34V194M${cx-48} 88H${cx+48}" stroke="#593522" stroke-width="13" stroke-linecap="round"/>`;
-  } else if(prop==='chains'){
-    s+=`<path d="M${cx-55} 105q-25 -25 0 -42q25 -17 40 7q12 18 -7 33q-17 13 -2 29q18 18 39 1" fill="none" stroke="#e6c58d" stroke-width="8"/><path d="M${cx+10} 90q-25 -25 0 -42q25 -17 40 7q12 18 -7 33q-17 13 -2 29" fill="none" stroke="#e6c58d" stroke-width="8"/>`;
-  } else if(prop==='fire'||prop==='altar'||o.bg==='fire'){
-    s+=`<path d="M${cx} 174q-40 -35 -4 -74q-2 32 19 32q-6 -44 25 -69q-8 51 18 64q23 35 -17 53Z" fill="#f5bd3f"/><path d="M${cx+14} 170q-20 -20 2 -43q-1 22 13 25q8 13 -5 22Z" fill="#fff0a0"/>`;
-  } else if(prop==='boat'||prop==='net'){
-    s+=`<path d="M${cx-90} 150H${cx+90}q-20 50 -75 50q-45 0 -75 -50Z" fill="#713522"/><path d="M${cx} 148V38" stroke="#59351f" stroke-width="7"/><path d="M${cx+5} 43q70 32 4 91Z" fill="#f4dfb1"/>`;
-  } else if(prop==='wheel'||prop==='chariot'){
-    s+=`<circle cx="${cx}" cy="${cy}" r="40" fill="none" stroke="#ffd36a" stroke-width="8"/><circle cx="${cx}" cy="${cy}" r="12" fill="#ffd36a"/>`;
-    for(let i=0;i<8;i++)s+=`<path d="M${cx} ${cy}l${Math.cos(i*Math.PI/4)*38} ${Math.sin(i*Math.PI/4)*38}" stroke="#ffd36a" stroke-width="4"/>`;
-  } else if(prop==='baby'||prop==='lamb'){
-    s+=`<ellipse cx="${cx}" cy="${cy+12}" rx="46" ry="23" fill="#f3dfb8"/><circle cx="${cx-18}" cy="${cy-5}" r="18" fill="#fff0d4"/><circle cx="${cx+8}" cy="${cy-8}" r="20" fill="#fff0d4"/><circle cx="${cx+30}" cy="${cy+2}" r="16" fill="#fff0d4"/>`;
-  } else if(prop==='coins'||prop==='cup'||prop==='sceptre'){
-    s+=`<path d="M${cx} 52v115" stroke="#784025" stroke-width="8"/><path d="M${cx-22} 65h44l-8 30h-28Z" fill="#ffd36a" stroke="#9d5227" stroke-width="4"/><circle cx="${cx}" cy="51" r="12" fill="#ffe58c"/>`;
-  } else if(prop==='trowel'||prop==='plane'||prop==='hoe'){
-    s+=`<path d="M${cx-28} 168L${cx+25} 68" stroke="#71432c" stroke-width="9"/><path d="M${cx+14} 70l32 -22 -8 42Z" fill="#b6a18a" stroke="#63442e" stroke-width="3"/>`;
-  } else {
-    s+=`<path d="M${cx-30} 155q10 -45 48 -54q34 -5 52 26q-24 47 -100 28Z" fill="#a94a25" opacity=".7"/>`;
+    s+=`<path d="M190 185V28M148 79H232" stroke="#4a251d" stroke-width="15"/><path d="M184 30v153" stroke="#b77b45" stroke-width="3" opacity=".7"/>`;
+  } else if(prop==='writing'||prop==='scroll'){
+    s+=`<path d="M268 83q30-12 48 2v69q-21-14-48-2Z" fill="#f2d49a" stroke="#75412a" stroke-width="4"/>
+      <path d="M277 101h29m-29 12h25m-25 12h29" stroke="#8a4930" stroke-width="3"/>`;
   }
-  // Figura principale in silhouette, scala/posizione variano per dare vere inquadrature differenti
-  const px=pick([198,238,156,280,112],13), scale=pick([.78,.9,1.08,1.2],17), py=pick([0,5,12],20);
-  const female=o.s==='f', robe=o.robe||'#713327', cloak=o.mantle||'#a94729';
-  s+=`<ellipse cx="${px+12}" cy="218" rx="${42*scale}" ry="9" fill="#351b1b" opacity=".35"/>
-  <g transform="translate(${px} ${py}) scale(${scale})">
-   <path d="M-18 102Q-44 115 -55 168L-72 224H67L48 168Q42 118 18 102Z" fill="url(#${id}shade)"/>
-   <path d="M-16 105Q-8 130 4 143Q22 158 43 171L60 224H14Q7 177 -18 151Q-35 132 -16 105Z" fill="${cloak}"/>
-   <path d="M-18 105Q-44 112 -54 170L-64 224H-18Q-22 174 4 142Z" fill="${robe}"/>
-   <path d="M-12 83Q-20 99 -12 112Q0 126 16 111L17 84Z" fill="#bd7950"/>
-   <path d="M-26 53Q-24 22 1 20Q27 22 27 56Q24 88 1 94Q-24 85 -26 53Z" fill="#2a1b19"/>
-   <path d="M-27 53Q-38 12 1 8Q37 14 29 62Q20 38 3 35Q-11 60 -27 53Z" fill="#261a19"/>
-   <path d="M-22 59Q-10 67 0 65" stroke="#e7ad79" stroke-width="2" fill="none"/>
-   ${o.pose==='pray'?`<path d="M-40 122L-10 153L8 151L-20 119M40 122L10 153L-8 151L20 119" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/>`:
-     ['raise','raise1'].includes(o.pose)?`<path d="M-42 121L-72 153L-62 164L-27 143M35 119L58 65L74 71" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/>`:
-     o.pose==='point'?`<path d="M-42 121L-72 153L-62 164L-27 143M35 119L70 128L105 115" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/>`:
-     o.pose==='cradle'?`<path d="M-42 121L-60 151L-40 164L-8 146M35 119L57 151L38 164L8 146" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/>`:
-     o.pose==='bow'?`<path d="M-42 121L-72 153L-62 164L-27 143M35 119L66 82L78 88" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/><path d="M80 48Q116 108 80 165" fill="none" stroke="#f4d28a" stroke-width="3"/>`:
-     o.pose==='write'?`<path d="M-42 121L-72 153L-62 164L-27 143M35 119L66 145L82 140" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/>`:
-     o.pose==='wide'?`<path d="M-42 121L-100 112L-112 98M35 119L94 111L108 96" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/>`:
-     ` <path d="M-44 120L-83 158L-74 169L-30 143M30 119L65 148L78 139L42 110" fill="none" stroke="#2b1b19" stroke-width="15" stroke-linecap="round"/>`}
-   <path d="M-74 169l-11 5m163 -35l12 -7" stroke="#bd7950" stroke-width="8" stroke-linecap="round"/>
-  </g>`;
-  // Piccoli dettagli narrativi / polvere / raggi
-  s+=`<path d="M0 0L${pick([110,180,260],22)} 0L${pick([205,270,330],23)} 240H${pick([60,120,190],24)}Z" fill="#fff1a0" opacity=".12"/>`;
-  for(let i=0;i<8;i++){let x=(h+i*37)%400,y=165+(i*13)%65;s+=`<circle cx="${x}" cy="${y}" r="${1+(i%3)}" fill="#ffd66b" opacity=".75"/>`;}
-  return s+'</svg>';
+  // Hero umano: sagoma in controluce, con tessuto, pieghe e dettagli del profilo.
+  // La posa e la posizione cambiano in modo deterministico per ogni personaggio.
+  let hx=prop==='whale'?274:pick([205,235,270,300,165],13);
+  let hy=prop==='whale'?172:pick([158,166,174],16);
+  let scale=prop==='whale'?.76:pick([.78,.9,1,1.08],19);
+  const robe=o.robe||'#8a3c25', mantle=o.mantle||'#d58a3d';
+  if(prop==='whale'){
+    // Giona sbalzato tra le onde: silhouette orizzontale, braccia aperte.
+    s+=`<g transform="translate(287 177) rotate(-8)">
+      <ellipse cx="0" cy="33" rx="43" ry="7" fill="#321b19" opacity=".35"/>
+      <path d="M-18 4Q-4-10 15-5L46 8 78 7 91 0 98 4 88 15 49 19 18 14 2 35-20 35-9 15Z" fill="#211514"/>
+      <path d="M-18 4Q-4-10 15-5L46 8 78 7 91 0 98 4 88 15 49 19 18 14 2 35-20 35-9 15Z" fill="#4a211b" opacity=".55"/>
+      <path d="M-8 2Q-25-10-40-18L-58-18-62-23-40-25-17-13 2-7Z" fill="#171112"/>
+      <path d="M-8 2Q-25-10-40-18L-58-18-62-23-40-25-17-13 2-7Z" stroke="#e9a34a" stroke-width="1.5" fill="none"/>
+      <path d="M16 8Q28 1 42-7L61-9 67-14 70-8 60-2 42 3 27 17Z" fill="#171112"/>
+      <path d="M16 8Q28 1 42-7L61-9 67-14 70-8 60-2 42 3 27 17Z" stroke="#e9a34a" stroke-width="1.5" fill="none"/>
+      <path d="M-12 3Q-8-13 7-14Q22-12 22 2L15 17-8 18Z" fill="#201414"/>
+      <path d="M-8-12Q-15-29 1-39Q17-45 26-30Q29-15 14-7L3-2Z" fill="#171112"/>
+      <path d="M8-36Q23-35 25-23Q17-27 12-19" stroke="#d88a42" stroke-width="2" fill="none"/>
+      <path d="M-8 18L-24 39-40 44-37 49-16 46 7 25M8 18L23 38 39 42 39 47 17 45-5 25" fill="#171112"/>
+      <path d="M-10 5Q0 12 15 4" stroke="#e7a24b" stroke-width="2" fill="none" opacity=".8"/>
+    </g>`;
+  } else {
+    s+=`<g transform="translate(${hx} ${hy}) scale(${scale})">
+      <ellipse cx="0" cy="42" rx="38" ry="8" fill="#321b19" opacity=".35"/>
+      <path d="M-19-5Q-39 5-43 34L-50 67Q-8 77 39 64L28 25Q24 2 12-7Z" fill="#261716"/>
+      <path d="M-18-3Q-7 12 13-5L29 25Q7 38-19 29L-34 61-48 65Q-38 24-18-3Z" fill="url(#${uid}robe)"/>
+      <path d="M-18 1Q-4 20 12 0L18 56Q-4 68-27 56Z" fill="${mantle}" opacity=".72"/>
+      <path d="M-17 3Q-29-13-20-32Q-8-51 9-36Q23-21 14-1Q2 12-17 3Z" fill="#171313"/>
+      <path d="M-19-28Q-7-51 12-34Q25-20 15-7Q10-24-2-23Q-10-15-19-8Z" fill="#100f12"/>
+      <path d="M-14-1q12 6 25 0" stroke="#f4c16b" stroke-width="2" fill="none" opacity=".8"/>
+      <path d="M-30 13Q-50 1-64-12M23 13Q42 1 57-12" stroke="#211515" stroke-width="13" stroke-linecap="round" fill="none"/>
+      <path d="M-31 13Q-48 0-64-12M24 13Q42 0 57-12" stroke="${robe}" stroke-width="8" stroke-linecap="round" fill="none"/>
+      <path d="M-63-12l-8-7m8 7 3-10M57-12l9-8m-9 8-2-10" stroke="#1b1212" stroke-width="5" stroke-linecap="round"/>
+      <path d="M-12 59l-20 31m40-31 20 31" stroke="#1d1413" stroke-width="12" stroke-linecap="round"/>
+      <path d="M-32 89h-18m58 0h18" stroke="#1d1413" stroke-width="8" stroke-linecap="round"/>
+    </g>`;
+  }
+  // Primo piano di onde e spruzzi: la scena non termina sullo sfondo.
+  if(['sea','storm','river'].includes(bg)||prop==='whale'){
+    for(let i=0;i<5;i++){
+      let wy=177+i*13, wx=(i*91+((h>>>i)%35))-25;
+      s+=`<path d="M${wx} ${wy}q26-18 52 0t52 0t52 0t52 0t52 0v${18+i}q-26 13-52 0t-52 0t-52 0t-52 0t-52 0Z" fill="${['#f28a2e','#d65b24','#a63e22','#7b3022','#e87828'][i]}" opacity=".96"/>`;
+      s+=`<path d="M${wx+7} ${wy+2}q19-9 38 0t38 0" stroke="#ffbd50" stroke-width="2.5" fill="none" opacity=".65"/>`;
+    }
+    for(let i=0;i<18;i++){let sx=(h+i*29)%400,sy=160+(i*17)%65;s+=`<circle cx="${sx}" cy="${sy}" r="${1+(i%3)}" fill="#ffd46a" opacity=".7"/>`;}
+  } else {
+    s+=`<path d="M0 203Q62 179 120 202T242 198T400 190V240H0Z" fill="#743021"/>
+      <path d="M0 220Q80 199 160 219T310 210T400 215V240H0Z" fill="#4d241e"/>
+      <path d="M0 208q45-15 89 0t89 0t89 0t89 0" stroke="#f49a36" stroke-width="3" fill="none" opacity=".65"/>`;
+  }
+  // Controluce e grana decorativa vettoriale
+  s+=`<path d="M0 0H400V240H0Z" fill="none" stroke="#ffdf83" stroke-width="2" opacity=".28"/>
+    <rect width="400" height="240" fill="#ff9b35" opacity=".035"/></svg>`;
+  return s;
 }
 /* per ogni personaggio: sfondo, posa, oggetto, extra (a=armatura, h=elmo, g=sorriso, k=capelli lunghi) */
 const SC=Object.fromEntries(`adam:garden,hold,wheat;eve:garden,raise1,fruit;cain:field,staff,hoe;abel:field,cradle,lamb,g;seth:field,pray,altar;noah:storm,raise1,ark;terah:road,staff,staff;abraham:night,raise,stars;sarah:tents,hold,bread,g;hagar:desert,pour,pour;ishmael:desert,bow,bow;lot:fire,point,;isaac:field,pray,altar;rebekah:desert,pour,pour,g;israel:night,staff,ladder;esau:field,bow,bow;laban:tents,open,sheep;leah:tents,cradle,baby;rachel:field,staff,sheep,g;judah:road,staff,crook;joseph_1710:desert,wide,coat,g;benjamin:tents,hold,cup;moses:mount,wide,tablets;aaron:temple,raise1,bud;miriam:sea,raise1,timbrel,g;pharaoh:palace,staff,sceptre;jethro:tents,hold,bread,g;joshua:city,shieldsword,shieldsword,ah;caleb:mount,wide,grapes;rahab:city,hold,cloth;ehud:palace,raise1,sword;deborah:garden,point,;gideon:night,raise1,fire,a;jephthah:road,staff,spear,ah;samson:ruins,open,chains,k;naomi:road,open,;ruth:field,wide,wheat,g;boaz:field,hold,wheat,g;hannah:temple,pray,;eli:temple,staff,staff;samuel:temple,raise1,horn;saul:mount,staff,spear,a;david:field,harp,harp,g;jonathan:field,bow,bow,a;michal:palace,open,;goliath:mount,staff,spear,ah2;abigail:road,wide,basket;abner:city,shieldsword,shieldsword,ah;joab:mount,raise1,sword,ah;mephibosheth:palace,staff,staff;bathsheba:palace,chest,;uriah:night,shieldsword,shieldsword,ah;nathan:palace,point,;absalom:road,raise1,sword,k;amnon:room,hold,cup;hushai:palace,open,;abiathar:temple,hold,scroll;zadok:temple,raise1,horn;adonijah:palace,raise1,cup;solomon:temple,raise,,;hiram:sea,staff,sceptre;rehoboam:palace,point,;jeroboam:temple,hold,censer;asa:city,pray,;jehoshaphat:mount,raise,;ahab:garden,wide,grapes;jezebel:palace,staff,sceptre;elijah:fire,raise,altar;elisha:river,raise1,;jehu:road,bow,bow,ah;uzziah:temple,hold,censer;amos:field,staff,sheep;hosea:road,open,;isaiah:temple,raise1,coal;micah:mount,point,;jonah:storm,raise,whale;ahaz:temple,hold,censer;hezekiah:temple,wide,scroll;sennacherib:city,bow,bow,a;manasseh:prison,pray,;josiah:temple,wide,scroll;jeremiah:ruins,pray,;jehoiakim:palace,carry,fire;jehoiachin:prison,hold,chains;zedekiah:ruins,hold,chains;nebuchadnezzar:city,point,;daniel:prison,pray,lion;belshazzar:palace,raise1,writing;ezekiel:night,raise,wheel;cyrus:city,wide,scroll;zerubbabel:ruins,raise1,trowel;haggai:ruins,point,trowel;zechariah_3016:night,write,write;ahasuerus:palace,staff,sceptre;esther:palace,chest,;mordecai:city,wide,scroll;haman:palace,wide,gallows;artaxerxes:palace,raise1,cup;ezra:city,wide,scroll;nehemiah:ruins,raise1,trowel;malachi:temple,write,write;herod_1504:palace,point,;jesus:road,cradle,lamb,gk;mary_1938:room,cradle,baby,g;joseph_1715:room,hold,plane;elisabeth:room,cradle,baby,g;john_1676:river,pour,pour;peter:sea,wide,net;andrew:sea,wide,net,g;james_717:sea,hold,net;john_1677:room,write,write;philip_2344:road,hold,basket;matthew:room,hold,coins;thomas:room,point,;judas:night,hold,coins;mary_1943:garden,hold,jarhold;martha:room,hold,platter;mary_1939:room,hold,bowl;lazarus:mount,open,light;nicodemus:night,carry,lamp;caiaphas:temple,point,;pilate:palace,pour,pour;herod_1505:palace,raise1,platter;paul:room,write,write;stephen:city,raise,stones;philip_2347:road,wide,scroll,g;cornelius:room,pray,angel,a;barnabas:road,hold,coins,g;mark:room,write,write;silas:prison,raise,chains;timotheus:room,wide,scroll;titus:sea,staff,staff;luke:room,write,write;lydia:river,wide,purple,g;priscilla:room,tent,tent,g;aquila:tents,tent,tent;apollos:city,open,;james_719:temple,pray,;herod_1506:palace,raise,light;agrippa:palace,chest,;felix:palace,hold,coins;portius:palace,wide,scroll`.split(';').map(x=>{const[k,v]=x.split(':');return[k,v.split(',')];}));
