@@ -1411,6 +1411,66 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
 .nbask-act button:hover{filter:brightness(.96)}
 </style>
 
+<style id="bar-v20">
+/* ===== v20: barra superiore ridisegnata (proposta B) =====
+   Titolo e frecce in un'unica pillola. A destra: Cerca, Mappa, Versione, Note, Aa e menu ⋯ (computer e tablet).
+   Su telefono la Mappa resta nella barra in basso e le pillole scorrono in orizzontale nella barra in alto. */
+#bar .ibtn{border-radius:999px}
+#bar .ibtn svg.dots{fill:currentColor;stroke:none}
+#navpill{display:flex;align-items:center;height:38px;padding:0 3px;border-radius:999px;background:var(--bg2);min-width:0;flex:0 1 auto}
+#navpill .ibtn{width:32px;height:32px;flex:none;color:var(--ink2)}
+#navpill .ibtn svg{width:17px;height:17px;stroke-width:2.1}
+#navpill .titlebtn{height:32px;padding:0 8px;border-radius:999px;font:600 15.5px var(--ui);color:var(--ink);min-width:0}
+#navpill .ibtn:hover,#navpill .titlebtn:hover{background:var(--accent-soft);color:var(--accent)}
+body.home-on #navpill{visibility:hidden}
+.baract{display:flex;align-items:center;gap:6px;min-width:0}
+#bar .pillb{width:auto;min-width:0;height:34px;padding:0 13px;border-radius:999px;background:var(--bg2);color:var(--ink2);display:inline-flex;align-items:center;gap:7px;font:600 13px/1 var(--ui);white-space:nowrap;flex:none}
+#bar .pillb svg{width:18px;height:18px}
+#bar .pillb:hover{background:var(--accent-soft);color:var(--accent)}
+#bar .pillb[hidden]{display:none!important}
+#bar #verbtn .vabbr{box-shadow:none;padding:0;border-radius:0;font-size:12.5px;font-weight:600;letter-spacing:.05em}
+#bar #notesbtn{display:inline-flex;padding:0 14px 0 11px;background:color-mix(in srgb,var(--accent) 12%,var(--bg));color:var(--accent);font-size:13.5px}
+#bar #notesbtn i{display:none}
+#bar #trbtn[aria-pressed="true"],#bar #multiCopyToggle[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+#morebtn[aria-expanded="true"]{background:var(--accent-soft);color:var(--accent)}
+/* menu ⋯ */
+.pop.mpop{width:300px;padding:8px;background:var(--card)}
+.mitem{display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 12px;border-radius:12px;font:500 14.5px var(--ui);color:var(--ink);text-align:left}
+.mitem:hover{background:var(--gfill)}
+.mitem[hidden]{display:none}
+.mitem svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--ink2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mitem span{flex:1;min-width:0}
+.msw{position:relative;flex:none;width:36px;height:22px;border-radius:999px;background:var(--line);transition:background .15s}
+.msw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+.mitem[aria-checked="true"] .msw{background:var(--accent)}
+.mitem[aria-checked="true"] .msw::after{transform:translateX(14px)}
+.msep{height:1px;background:var(--line);margin:6px 8px}
+.msep[hidden]{display:none}
+/* computer e tablet: gli strumenti meno usati stanno nel menu ⋯ (in barra solo mentre sono attivi) */
+@media (min-width:761px){
+  #bar #trbtn,#bar #multiCopyToggle,#bar #offtop,#bar #inkbtn{display:none!important}
+  #bar #trbtn[aria-pressed="true"]:not([hidden]),#bar #multiCopyToggle[aria-pressed="true"]{display:inline-flex!important}
+  body.ink-on #bar #inkbtn{display:grid!important}
+}
+/* telefono: pillola compatta a sinistra, le altre pillole scorrono in orizzontale */
+@media (max-width:760px){
+  #bar{width:auto!important;min-width:0!important;justify-self:stretch!important;gap:8px;padding-left:10px!important;padding-right:0!important}
+  #bar .spacer,#morebtn,#mpop{display:none!important}
+  #navpill{flex:none;height:42px}
+  #navpill .ibtn{width:36px;height:36px}
+  #navpill .titlebtn{flex:none!important;height:36px;padding:0 6px!important;justify-content:center}
+  #navpill #titleab{font-size:16px}
+  .baract{flex:1 1 auto;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;padding:4px 12px 4px 2px;
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 10px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 10px,#000 calc(100% - 18px),transparent 100%)}
+  .baract::-webkit-scrollbar{display:none}
+  .baract::before{content:"";flex:0 0 0;margin-left:auto}
+  #bar .pillb{height:36px;padding:0 14px}
+  #bar #notesbtn{display:inline-flex!important}
+  #bar #multiCopyToggle{display:none!important}
+  #bar #setbtn{width:40px;height:40px;flex:none;background:var(--bg2)}
+  #bar #verbtn{order:1}#bar #notesbtn{order:2}#bar #trbtn{order:3}#bar #offtop{order:4}#bar #setbtn{order:5}
+}
+</style>
 </head>
 <body>
 <div id="sbscrim" aria-hidden="true"></div>
@@ -1418,17 +1478,22 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
   <header id="bar">
     <button class="ibtn" id="navtoggle" aria-label="Libri e capitoli"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg></button>
     <span class="brand" role="img" aria-label="Bibbia"><svg class="blogo" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#1f1e1d"/><text x="15" y="21.7" text-anchor="middle" font-size="19" font-weight="700" fill="#e08b6b">B</text></svg></span>
-    <button class="ibtn" id="prev" aria-label="Capitolo precedente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <button class="titlebtn" id="titlebtn" aria-label="Scegli libro e capitolo"><span id="title" data-full="Giovanni 3">Giovanni 3</span><span id="titleab" aria-hidden="true"></span></button>
-    <button class="ibtn" id="next" aria-label="Capitolo successivo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="navpill" id="navpill">
+      <button class="ibtn" id="prev" aria-label="Capitolo precedente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="titlebtn" id="titlebtn" aria-label="Scegli libro e capitolo"><span id="title" data-full="Giovanni 3">Giovanni 3</span><span id="titleab" aria-hidden="true"></span></button>
+      <button class="ibtn" id="next" aria-label="Capitolo successivo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
     <span class="spacer"></span>
-    <button class="ibtn" id="mapbtn" aria-label="Mappa biblica"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.7-6.5-11a6.500 6.500 0 0 1 13 0c0 5.300-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg></button>
+    <div class="baract" id="baract">
     <button class="ibtn" id="searchbtn" aria-label="Cerca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
-    <button class="ibtn" id="trbtn" type="button" hidden aria-pressed="false" aria-label="Traduci"><svg viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.6 3.2 2.7 5.8 6 7.5M10 5c-.6 3.4-3 6.4-6.5 8M13 21l4-9 4 9M14.4 18h5.2"/></svg></button>
-    <button class="ibtn vbtn" id="verbtn" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button>
-    <button class="ibtn" id="multiCopyToggle" type="button" aria-label="Attiva selezione multipla" title="Selezione multipla"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
-    <button class="ibtn" id="offtop" data-pop="opop" aria-label="Scarica per uso offline"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button>
+    <button class="ibtn" id="mapbtn" aria-label="Mappa biblica" title="Mappa biblica"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></button>
+    <button class="ibtn vbtn pillb" id="verbtn" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button>
+    <button class="ibtn pillb" id="trbtn" type="button" hidden aria-pressed="false" aria-label="Traduci"><svg viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.6 3.2 2.7 5.8 6 7.5M10 5c-.6 3.4-3 6.4-6.5 8M13 21l4-9 4 9M14.4 18h5.2"/></svg><span class="plbl">Traduci</span></button>
+    <button class="ibtn pillb" id="multiCopyToggle" type="button" aria-label="Attiva selezione multipla" title="Selezione multipla"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><span class="plbl">Seleziona</span></button>
+    <button class="ibtn pillb" id="offtop" data-pop="opop" aria-label="Scarica per uso offline"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span class="plbl">Offline</span></button>
     <button class="ibtn" id="setbtn" data-pop="pop" aria-label="Aspetto del testo"><svg viewBox="0 0 24 24"><path d="M3 19l5-13 5 13M5 14h6M15 19l3.5-8 3.5 8M16.3 16.5h4.4"/></svg></button>
+    <button class="ibtn" id="morebtn" data-pop="mpop" aria-label="Altri strumenti" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" class="dots"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+    </div>
   <div id="prog"></div></header>
   <div id="body">
     <section id="home" aria-label="Home"><div class="hwrap">
@@ -1519,6 +1584,13 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
   <div class="vgroup">Italiano</div><div class="seg vstack" id="viseg"><button data-vi="r20">Riveduta 2020</button><button data-vi="nr">Nuova Riveduta</button><button data-vi="lnd">Nuova Diodati</button></div>
   <div class="vgroup">English</div><div class="seg vstack" id="viseg-en"><button data-vi="kjv">King James Version</button><button data-vi="nkjv">New King James Version</button></div>
   <div class="vgroup">Español</div><div class="seg vstack" id="viseg-es"><button data-vi="rvr">Reina-Valera 1960</button></div>
+</div>
+<div class="pop mpop" id="mpop" role="menu" aria-label="Altri strumenti">
+  <button type="button" role="menuitemcheckbox" class="mitem" id="mi-tr" aria-checked="false"><svg viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.6 3.2 2.7 5.8 6 7.5M10 5c-.6 3.4-3 6.4-6.5 8M13 21l4-9 4 9M14.4 18h5.2"/></svg><span>Traduci in italiano</span><i class="msw"></i></button>
+  <button type="button" role="menuitemcheckbox" class="mitem" id="mi-multi" aria-checked="false"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><span>Selezione multipla</span><i class="msw"></i></button>
+  <button type="button" role="menuitemcheckbox" class="mitem" id="mi-ink" aria-checked="false"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg><span>Penna</span><i class="msw"></i></button>
+  <div class="msep" role="separator"></div>
+  <button type="button" role="menuitem" class="mitem" id="mi-off"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Scarica per uso offline</span></button>
 </div>
 <div class="pop" id="opop" role="dialog" aria-label="Uso offline">
   <label>Uso offline</label><button type="button" class="btn rowbtn" id="offbtn">Scarica tutto (circa 60 MB)</button><div class="hint" id="offhint">Dopo il download la Bibbia funziona anche senza connessione.</div>
@@ -1736,7 +1808,7 @@ function applySettings(){
 }
 /* Cambio versione: ricarica il capitolo corrente (o la home) con la nuova versione */
 /* Pannelli in alto: Aspetto (pop), Versione (vpop), Download (opop). Uno solo aperto per volta. */
-const POPS=['pop','vpop','opop'];
+const POPS=['pop','vpop','opop','mpop'];
 function closePops(){POPS.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('on');});document.body.classList.remove('pop-open');if(S.scrimFor==='pop')$('#scrim').classList.remove('on');}
 function togglePop(id,e){if(e)e.stopPropagation();const el=document.getElementById(id);const on=!el.classList.contains('on');closePops();
   if(on){el.classList.add('on');document.body.classList.add('pop-open');if(isPhone()){$('#scrim').classList.add('on');S.scrimFor='pop';}}}
@@ -2017,8 +2089,8 @@ function selectVerse(v){
 function updateMultiToolbar(){
   const b=$('#multiCopyToggle'),off=$('#offtop');
   if(b){b.classList.toggle('on',S.multiMode);b.setAttribute('aria-pressed',String(S.multiMode));b.setAttribute('aria-label',S.multiMode?'Disattiva selezione multipla':'Attiva selezione multipla');}
-  if(off){if(sheetMode()&&S.multiMode){off.removeAttribute('data-pop');off.setAttribute('aria-label','Copia versetti');off.innerHTML='<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>';}
-    else{off.setAttribute('data-pop','opop');off.setAttribute('aria-label','Scarica per uso offline');off.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>';}}
+  if(off){if(sheetMode()&&S.multiMode){off.removeAttribute('data-pop');off.setAttribute('aria-label','Copia versetti');off.innerHTML='<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><span class="plbl">Copia</span>';}
+    else{off.setAttribute('data-pop','opop');off.setAttribute('aria-label','Scarica per uso offline');off.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span class="plbl">Offline</span>';}}
 }
 function multiCopyText(){
   const verses=(S.loaded?.c?.[S.c-1]||[]),nums=S.multiVerses.slice().sort((a,b)=>a-b);
@@ -4438,6 +4510,34 @@ const nb=document.getElementById('notesbtn')||document.getElementById('setbtn');
 /* nella home la penna non c'e': se era attiva, si spegne */
 new MutationObserver(()=>{if(document.body.classList.contains('home-on')&&on)setOn(false);}).observe(document.body,{attributes:true,attributeFilter:['class']});
 updBtns();load();
+})();
+</script>
+<script>
+/* ===== v20: menu ⋯ della barra superiore ed etichetta "Note" ===== */
+(function(){
+const g=id=>document.getElementById(id);
+const mp=g('mpop'),mb=g('morebtn');if(!mp||!mb)return;
+const nb=g('notesbtn');
+if(nb&&!nb.querySelector('.plbl')){nb.classList.add('pillb');nb.insertAdjacentHTML('beforeend','<span class="plbl">Note</span>');}
+const on=b=>!!b&&b.getAttribute('aria-pressed')==='true';
+function sync(){
+  const tr=g('trbtn'),mc=g('multiCopyToggle'),ib=g('inkbtn'),home=document.body.classList.contains('home-on');
+  const it=g('mi-tr');it.hidden=!tr||tr.hidden;it.setAttribute('aria-checked',String(on(tr)));
+  const im=g('mi-multi');im.hidden=!mc||home;im.setAttribute('aria-checked',String(on(mc)));
+  const ii=g('mi-ink');ii.hidden=!ib||home;ii.setAttribute('aria-checked',String(on(ib)));
+  const sp=document.querySelector('#mpop .msep');if(sp)sp.hidden=it.hidden&&im.hidden&&ii.hidden;
+  mb.setAttribute('aria-expanded',String(mp.classList.contains('on')));
+}
+const mo=new MutationObserver(sync);
+mo.observe(mp,{attributes:true,attributeFilter:['class']});
+['trbtn','multiCopyToggle','inkbtn'].forEach(id=>{const b=g(id);if(b)mo.observe(b,{attributes:true,attributeFilter:['aria-pressed','hidden']});});
+mo.observe(document.body,{attributes:true,attributeFilter:['class']});
+/* le voci azionano i pulsanti originali (stessa logica di prima), poi il menu si chiude */
+const proxy=(mi,id)=>{const el=g(mi);if(el)el.addEventListener('click',()=>{const b=g(id);if(b)b.click();if(typeof closePops==='function')closePops();sync();});};
+proxy('mi-tr','trbtn');proxy('mi-multi','multiCopyToggle');proxy('mi-ink','inkbtn');
+/* "Scarica per uso offline" apre il suo pannello al posto del menu */
+g('mi-off').addEventListener('click',e=>{e.stopPropagation();if(typeof togglePop==='function')togglePop('opop',e);});
+sync();
 })();
 </script>
 </body>
