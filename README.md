@@ -12,3 +12,13 @@ L'elenco dei 142 personaggi, con nomi italiani, epoche, ruoli, riassunti e date,
 vedi la sua [bibliografia](https://github.com/robertrouse/theographic-bible-metadata/blob/master/docs/data-source-bibliography.md).
 
 Le date di nascita e morte di Theographic **non** sono usate: seguono la cronologia di Ussher e di F. N. Jones, diversa dalle ipotesi a confronto mostrate per gli eventi.
+
+## Storia: cronologia completa, libri e dizionario
+
+- `Bibbia/storia/data/events.json` (501 eventi): `python3 tools/build_events.py --src /percorso/theographic/json`. Date secondo Ussher e F. N. Jones, diverse da quelle degli «Eventi chiave». Titoli in inglese.
+- `Bibbia/storia/data/dict/` (3.962 voci): `python3 tools/build_dict.py --src /percorso/theographic/json`. *Easton's Bible Dictionary* (1897, pubblico dominio) nella versione di Theographic; testo in inglese.
+- `Bibbia/storia/data/books.json`: `python3 tools/build_books.py`. Autori e datazioni dei 66 libri, scritti a mano nello script.
+
+Per i primi due: `git clone --depth 1 https://github.com/robertrouse/theographic-bible-metadata /percorso/theographic`.
+Eventi e dizionario sono adattamenti di Theographic e restano sotto **CC BY-SA 4.0** (la dicitura è nel campo `fonte` e nel piede della pagina Storia).
+Non si usa `definitions.json` di Theographic: i suoi testi sono marcati come bozze generate automaticamente.
