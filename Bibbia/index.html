@@ -373,7 +373,8 @@ body.home-on.pop-open .scrim{pointer-events:none}
 /* ===== MOBILE v4: solo telefono (max 760px); desktop e tablet invariati ===== */
 @media (hover:none){.v:hover:not([data-hl]):not(.sel){background:transparent}}
 @media (max-width:760px){
-  #app{position:fixed;top:0;left:0;right:0;bottom:0;height:auto}
+  #app{position:fixed;top:0;left:0;right:0;bottom:0;height:auto;grid-template-columns:minmax(0,1fr)}
+  #bar{justify-self:start;width:min-content;min-width:100%}
   body.home-on #app{grid-template-rows:minmax(0,1fr)}
   body{-webkit-text-size-adjust:100%}
   button,.v,.w,.sw,.chip,.hrow{touch-action:manipulation}
