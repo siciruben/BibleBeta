@@ -1562,6 +1562,13 @@ body.home-on #navpill{visibility:hidden}
   .nbtop .nbst{max-width:60px}
 }
 @media (max-width:940px) and (max-height:520px) and (orientation:landscape) and (hover:none){.nbtop{--pb-h:38px}}
+/* bollino rosso: nuovo aggiornamento disponibile */
+.upd{position:relative}
+.upd::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--bg);pointer-events:none}
+#bar .pillb.upd::after{top:3px;right:3px}
+#mi-off.upd::after{top:50%;right:14px;margin-top:-4px;box-shadow:none}
+#appupdatehint.new{color:#d23a3f;font-weight:600}
+#appupdatehint.new::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#e5484d}
 </style>
 </head>
 <body>
@@ -1692,7 +1699,7 @@ body.home-on #navpill{visibility:hidden}
   <input type="file" id="bkfile" accept=".json,application/json" hidden>
   <div class="hint" id="bkhint">Temi, evidenziazioni, note, segnalibri, versione, recenti e impostazioni in un unico file. Il file si chiamerà bibbia-preferenze-AAAA-MM-GG.json (formato JSON, con la data del giorno).</div>
   <div id="instwrap" hidden><label>App</label><button type="button" class="btn rowbtn" id="instbtn">Installa come app</button><div class="hint" id="insthint" hidden></div></div>
-  <label>Aggiornamenti</label><button type="button" class="btn rowbtn" id="appupdatebtn">Aggiorna</button><div class="hint">Se è disponibile un nuovo aggiornamento, tocca Aggiorna, poi chiudi l'app e riaprila.</div><div class="hint" id="appupdatehint" aria-live="polite"></div>
+  <label>Aggiornamenti</label><button type="button" class="btn rowbtn" id="appupdatebtn">Aggiorna</button><div class="hint">Se è disponibile un nuovo aggiornamento, tocca Aggiorna: l'app si riavvia da sola con la nuova versione.</div><div class="hint" id="appupdatehint" aria-live="polite"></div>
   
 </div>
 
@@ -3687,26 +3694,64 @@ if(SW_OK){
    toglie la copia dell'app salvata sul dispositivo e la riscarica, cosi' alla riapertura parte la versione nuova.
    I dati scaricati per l'uso offline (cache "data") restano. */
 (function(){
-  const APP_BUILD='2026-11-27T10:20:00+01:00';
+  const APP_BUILD='2026-12-04T12:00:00+01:00';
   const btn=document.getElementById('appupdatebtn'),hint=document.getElementById('appupdatehint');if(!btn)return;
-  const say=t=>{hint.textContent=t;};
+  const say=(t,n)=>{hint.textContent=t;hint.classList.toggle('new',!!n);};
+  /* bollino rosso sui pulsanti (download, menu \u22ef) e avviso nel pannello */
+  const mark=on=>{
+    ['offtop','home-off','morebtn','mi-off'].forEach(id=>{const e=document.getElementById(id);if(e){e.classList.toggle('upd',on);if(id!=='mi-off'){if(on)e.dataset.t0=e.title||'';e.title=on?'Nuovo aggiornamento disponibile':(e.dataset.t0||'');}}});
+    if(on)say('Nuovo aggiornamento disponibile. Tocca Aggiorna per installarlo.',true);
+    else if(hint.classList.contains('new'))say('');
+  };
+  /* impronta (ETag o data di modifica) della pagina online: letta all'apertura e riletta al tocco su Aggiorna.
+     Se cambia, c'e' una nuova versione anche quando APP_BUILD non e' stato aggiornato. */
+  const pageTag=async()=>{try{const x=new URL(location.href);x.hash='';x.search='';const r=await fetch(x.toString(),{method:'HEAD',cache:'no-store'});return r.ok?(r.headers.get('etag')||r.headers.get('last-modified')||''):'';}catch(e){return '';}};
+  let baseTag='';
+  if(SW_OK)addEventListener('load',()=>{pageTag().then(t=>{baseTag=t;});},{once:true});
   async function remoteIsNewer(){
     try{
-      const u=new URL(location.href);u.hash='';u.searchParams.set('chk',String(Date.now()));
-      const r=await fetch(u.toString(),{cache:'no-store'});if(!r.ok)return false;
-      const m=(await r.text()).match(/APP_BUILD\s*=\s*'([^']+)'/);if(!m)return false;
-      const remote=new Date(m[1]).getTime(),local=new Date(APP_BUILD).getTime();
-      return !Number.isNaN(remote)&&remote>local;
-    }catch(e){return false;}
+      const u=new URL(location.href);u.hash='';u.searchParams.set('chk','1');
+      const r=await fetch(u.toString(),{cache:'no-store'});
+      if(r.ok){
+        const m=(await r.text()).match(/APP_BUILD\s*=\s*'([^']+)'/);
+        if(m){const remote=new Date(m[1]).getTime(),local=new Date(APP_BUILD).getTime();if(!Number.isNaN(remote)&&remote>local)return true;}
+      }
+    }catch(e){}
+    const t=await pageTag();
+    return !!(baseTag&&t&&t!==baseTag);
   }
   async function applyUpdate(){
     try{const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()));}catch(e){}
     try{const keys=await caches.keys();await Promise.all(keys.filter(k=>!/data/i.test(k)).map(k=>caches.delete(k)));}catch(e){}
-    try{const u=new URL(location.href);u.hash='';u.search='';await fetch(u.toString(),{cache:'reload'});}catch(e){}
+    try{const u=new URL(location.href);u.hash='';await fetch(u.toString(),{cache:'reload'});u.search='';await fetch(u.toString(),{cache:'reload'});}catch(e){}
+  }
+  /* controllo automatico (senza scaricare nulla): all'apertura, al ritorno sull'app e ogni 30 minuti */
+  let lastCheck=0;
+  async function checkNow(force){
+    if(!SW_OK||!navigator.onLine||document.hidden||btn.disabled)return;
+    if(!force&&Date.now()-lastCheck<10*60*1000)return;lastCheck=Date.now();
+    let pending=false;
+    try{
+      const reg=await navigator.serviceWorker.getRegistration();
+      if(reg){
+        await reg.update();
+        const w=reg.installing;
+        if(w&&w.state!=='installed'&&w.state!=='activated'&&w.state!=='redundant'){
+          await new Promise(res=>{const t=setTimeout(res,20000);w.addEventListener('statechange',()=>{if(w.state==='installed'||w.state==='activated'||w.state==='redundant'){clearTimeout(t);res();}});});
+        }
+        pending=!!(reg.waiting&&navigator.serviceWorker.controller);
+      }
+    }catch(e){}
+    if(pending||await remoteIsNewer())mark(true);
+  }
+  if(SW_OK){
+    addEventListener('load',()=>setTimeout(checkNow,4000),{once:true});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNow();});
+    setInterval(()=>checkNow(),30*60*1000);
   }
   btn.onclick=async()=>{
     if(!SW_OK){say('L\u2019aggiornamento funziona solo quando l\u2019app \u00e8 aperta da un indirizzo web (https).');return;}
-    btn.disabled=true;say('Controllo aggiornamenti\u2026');
+    btn.disabled=true;say('Controllo aggiornamenti\u2026');let reloading=false;
     try{
       let pending=false;
       try{
@@ -3719,11 +3764,13 @@ if(SW_OK){
         pending=!!((w&&w.state!=='redundant'||reg.waiting)&&navigator.serviceWorker.controller);
       }catch(e){}
       if(pending||await remoteIsNewer()){
+        say('Aggiornamento in corso\u2026');
         await applyUpdate();
-        say('Nuova versione pronta: chiudi l\u2019app e riaprila per usarla.');
-      }else say('L\u2019app \u00e8 gi\u00e0 aggiornata.');
+        reloading=true;mark(false);say('Nuova versione pronta: l\u2019app si riavvia\u2026');
+        setTimeout(()=>location.reload(),700);
+      }else{mark(false);say('L\u2019app \u00e8 gi\u00e0 aggiornata.');}
     }catch(e){say('Controllo non riuscito. Verifica la connessione e riprova.');}
-    finally{btn.disabled=false;}
+    finally{if(!reloading)btn.disabled=false;}
   };
 })();
 </script>
