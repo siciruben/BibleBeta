@@ -158,6 +158,23 @@ def main():
                 if o["id"] not in ids[t]["f"]["children"]:
                     ids[t]["f"]["children"].append(o["id"])
 
+    # elenco completo dei versetti in cui e' citato ciascun personaggio (file a parte, caricato solo
+    # all'apertura di una scheda): numeri interi libro*1000000+capitolo*1000+versetto, in ordine canonico
+    order = list(OSIS.values())
+    vid_of = {v["id"]: (v["fields"]["verseID"], v["fields"]["osisRef"]) for v in verses}
+    vout = {}
+    for slug, *_ in P:
+        lst = []
+        for v in by_slug[slug]["fields"].get("verses", []):
+            if v in vid_of:
+                o, c, vv = vid_of[v][1].split(".")
+                if o in OSIS:
+                    lst.append((vid_of[v][0], order.index(OSIS[o]) * 1000000 + int(c) * 1000 + int(vv)))
+        vout[slug] = [x[1] for x in sorted(set(lst))]
+    vdest = Path(a.out).with_name("people_verses.json")
+    vdest.write_text(json.dumps({"b": order, "v": vout}, separators=(",", ":")), encoding="utf-8")
+    print(f"versetti -> {vdest} ({vdest.stat().st_size // 1024} KB)")
+
     doc = {
         "fonte": "Parentele, numero di versetti e prima menzione: Theographic Bible Metadata "
                  "(github.com/robertrouse/theographic-bible-metadata), licenza CC BY-SA 4.0 "
