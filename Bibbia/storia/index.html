@@ -107,7 +107,7 @@ footer{max-width:720px;margin:24px auto 0;padding:0 18px;font-size:12px;line-hei
 .trb[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
 /* pannello: a destra su desktop, dal basso su mobile */
 #bd{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.38);opacity:0;pointer-events:none;transition:opacity .25s}
-#panel{position:fixed;z-index:40;left:0;right:0;bottom:0;height:78%;height:78dvh;display:flex;flex-direction:column;background:var(--bg);border-radius:20px 20px 0 0;border:1px solid var(--line);box-shadow:0 -8px 40px rgba(0,0,0,.28);transform:translateY(104%);transition:transform .32s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+#panel{position:fixed;z-index:40;left:0;right:0;bottom:0;height:auto;max-height:78%;max-height:78dvh;display:flex;flex-direction:column;background:var(--bg);border-radius:20px 20px 0 0;border:1px solid var(--line);box-shadow:0 -8px 40px rgba(0,0,0,.28);transform:translateY(104%);transition:transform .32s cubic-bezier(.2,.8,.2,1);visibility:hidden}
 body.p-open #panel{transform:none;visibility:visible}
 body.p-open #bd{opacity:1;pointer-events:auto}
 .ph{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px 6px 16px;position:relative;touch-action:none}
@@ -115,16 +115,16 @@ body.p-open #bd{opacity:1;pointer-events:auto}
 .phl{flex:1;font:600 12px var(--ui);color:var(--accent);letter-spacing:.02em;padding-top:8px}
 #px{flex:none;width:34px;height:34px;border:0;border-radius:999px;background:var(--bg2);color:var(--ink2);display:grid;place-items:center;cursor:pointer}
 #px svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
-.pb{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 18px calc(24px + env(safe-area-inset-bottom))}
+.pb{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 18px calc(24px + env(safe-area-inset-bottom))}
 #pb h3{margin:8px 0 0;font:650 22px/1.25 var(--ui);letter-spacing:-.015em}
 #pb .role{margin-top:2px;font-size:14.5px;color:var(--ink2)}
 #pb .more{display:block;margin-top:12px}
 #pb .more p{line-height:1.6}
-.trnote{margin:0 0 12px;font-size:12px;color:var(--ink3)}
+.trnote{margin:0 0 12px;font-size:12px;color:var(--ink3)}.trnote .rel{height:26px;padding:0 10px;margin-left:6px;font-size:12px}
 @media(max-width:899px){body.p-open{overflow:hidden}}
 @media(min-width:900px){
   #bd{display:none}
-  #panel{left:auto;top:0;bottom:0;right:0;width:440px;height:auto;border-radius:0;border-width:0 0 0 1px;box-shadow:var(--shadow);transform:translateX(104%);padding-top:env(safe-area-inset-top)}
+  #panel{left:auto;top:0;bottom:0;right:0;width:440px;height:auto;max-height:none;border-radius:0;border-width:0 0 0 1px;box-shadow:var(--shadow);transform:translateX(104%);padding-top:env(safe-area-inset-top)}
   .grab{display:none}.phl{padding-top:0}
   body.p-open{padding-right:440px}
 }
@@ -855,9 +855,12 @@ async function showDict(c){
   m.innerHTML=dmap(c)+html;
   if(!TR.on)return;
   m.insertAdjacentHTML('afterbegin','<div class="trnote tring">Traduzione in corso…</div>');
-  try{const t=await trDict(c.dataset.l+':'+c.dataset.k,html);
-    if(curCard===c&&TR.on){m.innerHTML='<div class="trnote">Traduzione automatica dall’inglese</div>'+dmap(c)+t;}}
-  catch(e){if(curCard===c){const n=m.querySelector('.trnote');if(n)n.textContent='Traduzione non disponibile: mostro il testo originale.';}}
+  try{const r=await trDict(c.dataset.l+':'+c.dataset.k,html);
+    if(curCard!==c||!TR.on)return;
+    const bad=r.tot&&r.fail>=r.tot,note=bad?'Traduzione non disponibile: mostro il testo originale. <button type="button" class="rel" id="trretry">Riprova</button>':r.fail?'Traduzione automatica dall’inglese: alcune parti sono rimaste in originale. <button type="button" class="rel" id="trretry">Riprova</button>':'Traduzione automatica dall’inglese';
+    m.innerHTML='<div class="trnote">'+note+'</div>'+dmap(c)+r.h;
+    const rb=m.querySelector('#trretry');if(rb)rb.onclick=()=>showDict(c);}
+  catch(e){if(curCard===c){const n=m.querySelector('.trnote');if(n){n.classList.remove('tring');n.innerHTML='Traduzione non disponibile: mostro il testo originale. <button type="button" class="rel" id="trretry">Riprova</button>';const rb=n.querySelector('#trretry');if(rb)rb.onclick=()=>showDict(c);}}}
 }
 async function loadPeople(){
   if(PE)return true;
@@ -1012,7 +1015,9 @@ async function tMyMem(text){
   if(rest)parts.push(rest);
   return (await Promise.all(parts.map(async p=>{const r=await tf('https://api.mymemory.translated.net/get?q='+encodeURIComponent(p)+'&langpair=en|it');if(!r.ok)throw 0;const j=await r.json();if(j.responseStatus!==200)throw 0;return j.responseData.translatedText;}))).join(' ');
 }
-const tOne=async s=>{try{return (await tGoogle(s)).trim();}catch(e){return (await tMyMem(s)).trim();}};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* tre tentativi su Google con pausa crescente (ripiego sul limite di richieste), poi MyMemory */
+const tOne=async s=>{for(let k=0;k<3;k++){try{const t=(await tGoogle(s)).trim();if(t)return t;}catch(e){}await sleep(400*(k+1));}return (await tMyMem(s)).trim();};
 async function tPool(items,fn,n=4){const out=Array(items.length);let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k]);}}));return out;}
 async function trTitles(){
   const cards=[...document.querySelectorAll('.ea')];
@@ -1030,16 +1035,32 @@ async function trTitles(){
   cards.forEach(c=>{const n=EA[+c.dataset.j].n,h=c.querySelector('h3');if(h)h.classList.remove('tring');if(h&&c.isConnected)h.textContent=TR.on&&TR.t[n]?TR.t[n]:n;});
   panelTitle();
 }
+/* voce del dizionario: i paragrafi sono tradotti a blocchi (poche richieste); se un blocco fallisce resta in inglese */
 async function trDict(key,html){
-  if(TR.d[key])return TR.d[key];
+  if(TR.d[key])return {h:TR.d[key],fail:0,tot:1};
   const box=document.createElement('div');box.innerHTML=html;
-  const out=await tPool([...box.children],async p=>{
-    const links=[...p.querySelectorAll('a')].map(a=>a.outerHTML),cl=p.cloneNode(true);let i=0;
+  const items=[...box.children].map(p=>{const links=[...p.querySelectorAll('a')].map(a=>a.outerHTML),cl=p.cloneNode(true);let i=0;
     cl.querySelectorAll('a').forEach(a=>a.replaceWith('['+(++i)+']'));
-    const src=cl.textContent.trim();if(!src)return '';
-    const t=await tOne(src);
-    return '<p>'+esc(t).replace(/\[(\d+)\]/g,(m,n)=>links[n-1]||'')+'</p>';});
-  const h=out.join('');TR.d[key]=h;const k=Object.keys(TR.d);if(k.length>60)delete TR.d[k[0]];trSave();return h;
+    return {links,src:cl.textContent.replace(/\s+/g,' ').trim(),orig:p.outerHTML};});
+  const batches=[];let cur=[],len=0;
+  items.forEach((it,i)=>{if(!it.src)return;if(cur.length&&len+it.src.length>2400){batches.push(cur);cur=[];len=0;}cur.push(i);len+=it.src.length+1;});
+  if(cur.length)batches.push(cur);
+  const res=Array(items.length);let fail=0,tot=0;
+  await tPool(batches,async g=>{
+    let out=null;
+    try{out=(await tOne(g.map(i=>items[i].src).join('\n'))).split('\n').map(x=>x.trim());}catch(e){}
+    if(!out||out.length!==g.length){
+      out=await tPool(g,async i=>{try{return await tOne(items[i].src);}catch(e){return '';}},2);}
+    g.forEach((i,k)=>{tot++;if(out[k])res[i]=out[k];else fail++;});
+  },2);
+  const h=items.map((it,i)=>{
+    if(res[i]==null)return it.orig;
+    const used=new Set();
+    let t=esc(res[i]).replace(/\[\s*(\d+)\s*\]/g,(m,n)=>{used.add(n-1);return it.links[n-1]||'';});
+    const rest=it.links.filter((l,k)=>!used.has(k));
+    return '<p>'+t+(rest.length?' '+rest.join(' '):'')+'</p>';}).join('');
+  if(!fail&&tot){TR.d[key]=h;const k=Object.keys(TR.d);if(k.length>60)delete TR.d[k[0]];trSave();}
+  return {h,fail,tot};
 }
 function updTr(){
   const can=view==='di'||(view==='ev'&&evMode==='all');
