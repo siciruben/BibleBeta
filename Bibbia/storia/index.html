@@ -168,6 +168,35 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .th.im{background-position:center 22%}.bkn{margin:9px 4px 0;font-size:13px;color:var(--ink2)}
 .th.pt{background-size:auto 112%,cover;background-position:center 100%,center;background-repeat:no-repeat,no-repeat}.pbig{height:210px;margin:0 0 12px;border-radius:16px;background-size:auto 112%,cover;background-position:center 100%,center;background-repeat:no-repeat,no-repeat}
 .sp .th.pt{background-size:auto 100%,cover;background-position:center bottom,center}.hero .th.pt{background-size:auto 104%,cover}
+/* ===== stesso stile della sezione principale: barra in alto piatta con pillole, controlli segmentati, barra in basso piu' grande ===== */
+:root{--gfill:rgba(31,30,29,.04);--gline:rgba(31,30,29,.10)}
+:root[data-theme="dark"]{--gfill:rgba(255,255,255,.055);--gline:rgba(255,255,255,.12)}
+:root[data-theme="pergamena"]{--gfill:rgba(90,64,28,.06);--gline:rgba(90,64,28,.15)}
+header{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;padding:calc(env(safe-area-inset-top) + 8px + var(--topx,0px)) 8px 8px}
+.top{gap:6px}
+.back{width:40px;height:40px;background:var(--bg2)}
+.back svg{width:20px;height:20px}
+.ttl{height:40px;padding:0 15px;font:600 14px/1 var(--ui);color:var(--ink2)}
+.trb{height:40px;padding:0 15px;font-size:14px}
+.trb svg{width:20px;height:20px}
+.srch{margin-top:8px}
+#q{height:40px}
+.chips{gap:2px;padding:2px;margin-top:8px;border-radius:999px;background:var(--gfill);box-shadow:0 0 0 1px var(--gline) inset}
+.chip{border-radius:999px}
+.chip.on{background:var(--card);box-shadow:0 0 0 1px var(--line),0 1px 3px rgba(0,0,0,.12)}
+.chip.on::after{display:none}
+.chip.m{background:transparent;border:0;height:auto;min-height:40px;display:flex;align-items:center}
+.chip.m.on{background:var(--card);box-shadow:0 0 0 1px var(--line),0 1px 3px rgba(0,0,0,.12)}
+.mseg{border-radius:999px;background:var(--gfill);box-shadow:0 0 0 1px var(--gline) inset}
+.mseg button{height:40px;border-radius:999px}
+.mseg button.on{box-shadow:0 0 0 1px var(--line),0 1px 3px rgba(0,0,0,.12)}
+.tabbar{height:64px;padding:0 8px;max-width:calc(100vw - 28px)}
+.tabbar button{height:50px;min-width:52px;padding:0 13px;font-size:14px}
+.tabbar button svg{width:24px;height:24px}
+.tabbar .aa{font-size:17px;line-height:24px;width:24px}
+.tabbar button.on{padding:0 17px 0 14px}
+.tabbar button.on .tl{max-width:90px;margin-left:8px}
+@media(min-width:761px){header{padding-left:18px;padding-right:18px}}
 </style>
 </head>
 <body>
