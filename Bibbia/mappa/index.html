@@ -1904,7 +1904,7 @@ function renderDetail(root, p) {
   }
   root.append(wrap);
   const foot = h('div', { class: 'foot' });
-  foot.innerHTML = 'Identificazione e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> (CC BY 4.0)' + (p.wd ? ` · <a href="https://www.wikidata.org/wiki/${p.wd}" target="_blank" rel="noopener">Wikidata</a>` : '') + '. Testo: Riveduta 2020.';
+  foot.innerHTML = 'Identificazione e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> (CC BY 4.0)'  + '. Testo: Riveduta 2020.';
   root.append(foot);
 }
 function highlight(t, p) {

@@ -22,3 +22,6 @@ Le date di nascita e morte di Theographic **non** sono usate: seguono la cronolo
 Per i primi due: `git clone --depth 1 https://github.com/robertrouse/theographic-bible-metadata /percorso/theographic`.
 Eventi e dizionario sono adattamenti di Theographic e restano sotto **CC BY-SA 4.0** (la dicitura è nel campo `fonte` e nel piede della pagina Storia).
 Non si usa `definitions.json` di Theographic: i suoi testi sono marcati come bozze generate automaticamente.
+
+## Nota: niente Wikipedia
+Immagini e collegamenti a Wikipedia, Wikimedia Commons e Wikidata sono stati rimossi (Storia, Mappa, lettore, service worker). I dati non contengono più il campo `wd`.
