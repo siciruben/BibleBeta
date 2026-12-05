@@ -197,6 +197,14 @@ header{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;pa
 .tabbar button.on{padding:0 17px 0 14px}
 .tabbar button.on .tl{max-width:90px;margin-left:8px}
 @media(min-width:761px){header{padding-left:18px;padding-right:18px}}
+/* versetti in cui e' citato un personaggio: stesso aspetto delle occorrenze del lessico */
+.occs{margin-top:6px}
+.occs .occ{display:block;width:100%;text-align:left;padding:10px 2px;border:0;border-top:1px solid var(--line);background:none;color:inherit;text-decoration:none;font:inherit}
+.occs .occ:first-child{border-top:0}
+.occs .occ .r{font:600 13.5px var(--ui);color:var(--accent)}
+.occs .occ .t{font:14.5px/1.45 Georgia,"Iowan Old Style","Times New Roman",serif;color:var(--ink);margin-top:2px}
+.occs .omore{width:100%;margin-top:8px;padding:10px;border:0;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:600 14px var(--ui);cursor:pointer}
+.occs .hint{font-size:13px;color:var(--ink3)}
 </style>
 </head>
 <body>
@@ -297,7 +305,7 @@ function peCard(p,hero){
   const by=Object.fromEntries(PE.map(x=>[x.id,x]));
   const fam=REL.filter(([k])=>p.f&&p.f[k]).map(([k,l])=>`<div class="row"><span>${l}</span>${p.f[k].map(t=>`<button class="rel" data-id="${t}">${by[t].n}</button>`).join('')}</div>`).join('');
   const links=(p.k||[]).concat(p.p?[p.p]:[]).map((r,i,a)=>`<a href="../index.html#${r[1]}">${p.p&&i===a.length-1?'Prima menzione ':'Leggi '}${r[0]}</a>`).join('');
-  const more=`<div class="more"><div class="pbig" style="background-image:url('${pUri(p.id)}'),${pBg(p.id)}"></div><p>${p.s}</p>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam?`<div class="fam"><b>Parenti presenti in questa sezione</b>${fam}</div>`:''}<div class="acts">${links}</div><div class="cnt">Citato in ${p.c} versetti</div></div>`;
+  const more=`<div class="more"><div class="pbig" style="background-image:url('${pUri(p.id)}'),${pBg(p.id)}"></div><p>${p.s}</p>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam?`<div class="fam"><b>Parenti presenti in questa sezione</b>${fam}</div>`:''}<div class="acts">${links}</div><div class="cnt">Citato in ${p.c} versetti</div><div class="occs" data-id="${p.id}"></div></div>`;
   const nf=Object.values(p.f||{}).reduce((a,v)=>a+v.length,0);
   const body=`<div class="meta">${p.d?`<span class="date">${p.d}</span>`:`<span class="date">${eraName(p.e)}</span>`}</div><h3>${p.n}</h3><div class="role">${p.r}</div>`+nums([[p.c,'versetti']].concat(nf?[[nf,'parenti']]:[]));
   return `<article class="ev pe ${hero?'hero':'sp'}" id="p-${p.id}" data-id="${p.id}">${thumbP(p.e,p.id,hero?eraName(p.e):'')}<div class="bd">${body}${more}</div></article>`;}
@@ -543,6 +551,34 @@ async function openPerson(id){
   c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');
   openPanel(c);
 }
+/* elenco dei versetti in cui e' citato il personaggio: 20 alla volta, con il testo (Riveduta 2020) */
+let PV=null,BKL=null;const VT={};
+const verseTxt=t=>t==null?'':typeof t==='string'?t:Array.isArray(t)?t.map(verseTxt).join(' '):typeof t==='object'?verseTxt(t.text??t.t??t.content??t.verse):String(t);
+async function showVerses(id,card){
+  const box=$('#pb .occs');if(!box)return;
+  box.innerHTML='<div class="hint">Carico i versetti…</div>';
+  try{
+    if(!PV){const r=await fetch('data/people_verses.json');if(!r.ok)throw 0;PV=await r.json();}
+    if(!BKL){const r=await fetch('data/books.json');if(!r.ok)throw 0;BKL=(await r.json()).books;}
+  }catch(e){if(curCard===card)box.innerHTML='<div class="hint">Non riesco a caricare i versetti. Controlla la connessione.</div>';return;}
+  if(curCard!==card)return;
+  const list=PV.v[id]||[];box.innerHTML='';
+  if(!list.length)return;
+  let shown=0;
+  const more=document.createElement('button');more.type='button';more.className='omore';more.onclick=()=>step();
+  const bid=bi=>PV.b[bi],bname=bi=>(BKL.find(b=>b.id===PV.b[bi])||{}).n||PV.b[bi];
+  async function txt(bi,c,v){const k=PV.b[bi];if(!VT[k]){const r=await fetch('../data/it/'+k+'.json');if(!r.ok)throw 0;VT[k]=await r.json();}return verseTxt((VT[k].c[c-1]||[])[v-1]).replace(/[\u0001\u0002]/g,'').replace(/\n/g,' ');}
+  function step(){
+    more.remove();
+    const slice=list.slice(shown,shown+20);shown+=slice.length;
+    slice.forEach(n=>{const bi=Math.floor(n/1e6),c=Math.floor(n%1e6/1e3),v=n%1e3;
+      const a=document.createElement('a');a.className='occ';a.href='../index.html#'+bid(bi).toLowerCase()+'-'+c+'-'+v;
+      a.innerHTML='<div class="r">'+esc(bname(bi)+' '+c+':'+v)+'</div><div class="t">…</div>';box.append(a);
+      txt(bi,c,v).then(t=>{if(a.isConnected)a.querySelector('.t').textContent=t;}).catch(()=>{});});
+    if(shown<list.length){more.textContent='Mostra altri ('+(list.length-shown).toLocaleString('it-IT')+')';box.append(more);}
+  }
+  step();
+}
 /* pannello dettaglio */
 let curCard=null;
 const PL={ev:'Evento',pe:'Personaggio',bk:'Libro',di:'Dizionario'};
@@ -555,6 +591,7 @@ function openPanel(c){
   document.body.classList.add('p-open');
   if(c.dataset.i!==undefined)loadImg(EV[+c.dataset.i],$('#pb .img'));if(c.dataset.w)loadImg({w:c.dataset.w},$('#pb .img'));
   if(c.dataset.k!==undefined)showDict(c);
+  if(c.classList.contains('pe')&&c.dataset.id)showVerses(c.dataset.id,c);
   if(c.dataset.j!==undefined)panelTitle();
   updTr();
 }
