@@ -756,6 +756,7 @@ html{background:var(--bg)}
 .v.flash[data-hl]{animation-name:verseflashline;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
 /* ===== Blocco note (beta, solo desktop) ===== */
 #notesbtn{position:relative}
+#stobtn .stl{display:none}
 #notesbtn i{position:absolute;top:1px;right:-3px;font:700 8px/1 var(--ui);font-style:normal;background:var(--accent);color:var(--accent-ink);padding:2px 4px;border-radius:99px}
 @media(max-width:760px){#notesbtn,#nbov{display:none!important}}
 /* In orizzontale su telefono nascondi il simbolo del Blocco note */
@@ -1466,7 +1467,11 @@ body.home-on #navpill{visibility:hidden}
   #bar #notesbtn{display:inline-flex!important}
   #bar #multiCopyToggle{display:none!important}
   #bar #setbtn{width:36px;height:36px;flex:none;background:var(--bg2)}
-  #bar #verbtn{order:1}#bar #notesbtn{order:2}#bar #trbtn{order:3}#bar #offtop{order:4}#bar #setbtn{order:5}
+  #bar #stobtn{display:inline-flex!important;align-items:center;gap:7px;flex:none;width:auto;height:36px;padding:0 14px;border-radius:999px;background:var(--bg2);color:var(--ink2);font:600 13px/1 var(--ui);order:3}
+  #bar #stobtn svg{width:18px;height:18px}
+  #bar #stobtn .stl{display:inline}
+  #bar #stobtn:hover{background:var(--accent-soft);color:var(--accent)}
+  #bar #verbtn{order:1}#bar #notesbtn{order:2}#bar #trbtn{order:4}#bar #offtop{order:5}#bar #setbtn{order:6}
 }
 /* ===== v21: barra in basso a isola (telefono): solo icone, la voce attiva si allarga in pillola ===== */
 @media (max-width:760px){
@@ -1638,7 +1643,7 @@ body.home-on #navpill{visibility:hidden}
     <div class="baract" id="baract">
     <button class="ibtn" id="searchbtn" aria-label="Cerca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
     <button class="ibtn" id="mapbtn" aria-label="Mappa biblica" title="Mappa biblica"><svg viewBox="0 0 24 24"><path d="M12 20.5s-6-5.4-6-10.5a6 6 0 0 1 12 0c0 5.1-6 10.5-6 10.5z"/><circle cx="12" cy="10" r="2"/></svg></button>
-    <button class="ibtn" id="stobtn" aria-label="Storia biblica" title="Storia biblica"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button>
+    <button class="ibtn" id="stobtn" aria-label="Storia biblica" title="Storia biblica"><svg viewBox="0 0 24 24"><path d="M5 20.5V11a7 7 0 0 1 14 0v9.5"/><path d="M3 20.5h18"/><path d="M9 20.5v-5.5a3 3 0 0 1 6 0v5.5"/></svg><span class="stl">Storia</span></button>
     <button class="ibtn vbtn pillb" id="verbtn" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button>
     <button class="ibtn pillb" id="trbtn" type="button" hidden aria-pressed="false" aria-label="Traduci"><svg viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.6 3.2 2.7 5.8 6 7.5M10 5c-.6 3.4-3 6.4-6.5 8M13 21l4-9 4 9M14.4 18h5.2"/></svg><span class="plbl">Traduci</span></button>
     <button class="ibtn pillb" id="multiCopyToggle" type="button" aria-label="Attiva selezione multipla" title="Selezione multipla"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><span class="plbl">Seleziona</span></button>
@@ -1649,7 +1654,7 @@ body.home-on #navpill{visibility:hidden}
   <div id="prog"></div></header>
   <div id="body">
     <section id="home" aria-label="Home"><div class="hwrap">
-      <div class="htop"><div class="hid"><svg class="hlogo" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="15" fill="#1f1e1d"/><text x="15" y="21.7" text-anchor="middle" font-size="19" font-weight="700" fill="#e08b6b">B</text></svg><div class="hidt"><span class="hbrand">Bibbia</span><span class="hdate" id="hdate"></span></div></div><div class="hbtns"><button class="ibtn" id="home-sto" type="button" aria-label="Storia biblica" title="Storia biblica"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button><button class="ibtn vbtn" id="home-ver" type="button" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button><button class="ibtn" id="home-off" type="button" data-pop="opop" aria-label="Scarica per uso offline"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button><button class="ibtn" id="home-set" type="button" data-pop="pop" aria-label="Aspetto del testo"><svg viewBox="0 0 24 24"><path d="M3 19l5-13 5 13M5 14h6M15 19l3.5-8 3.5 8M16.3 16.5h4.4"/></svg></button></div></div>
+      <div class="htop"><div class="hid"><svg class="hlogo" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="15" fill="#1f1e1d"/><text x="15" y="21.7" text-anchor="middle" font-size="19" font-weight="700" fill="#e08b6b">B</text></svg><div class="hidt"><span class="hbrand">Bibbia</span><span class="hdate" id="hdate"></span></div></div><div class="hbtns"><button class="ibtn" id="home-sto" type="button" aria-label="Storia biblica" title="Storia biblica"><svg viewBox="0 0 24 24"><path d="M5 20.5V11a7 7 0 0 1 14 0v9.5"/><path d="M3 20.5h18"/><path d="M9 20.5v-5.5a3 3 0 0 1 6 0v5.5"/></svg></button><button class="ibtn vbtn" id="home-ver" type="button" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button><button class="ibtn" id="home-off" type="button" data-pop="opop" aria-label="Scarica per uso offline"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button><button class="ibtn" id="home-set" type="button" data-pop="pop" aria-label="Aspetto del testo"><svg viewBox="0 0 24 24"><path d="M3 19l5-13 5 13M5 14h6M15 19l3.5-8 3.5 8M16.3 16.5h4.4"/></svg></button></div></div>
       <div class="hm-hero">
         <div class="hm-pill rv"><i></i><span>Testo, lessico e studio in un solo posto</span></div>
         <h1 class="hhead hm-title" aria-label="Cosa cerchi oggi?"><span class="hmw" style="--i:0">Cosa</span> <span class="hmw" style="--i:1">cerchi</span> <span class="hmw" style="--i:2">oggi?</span></h1>
@@ -1742,7 +1747,7 @@ body.home-on #navpill{visibility:hidden}
   <button type="button" role="menuitemcheckbox" class="mitem" id="mi-multi" aria-checked="false"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><span>Selezione multipla</span><i class="msw"></i></button>
   <button type="button" role="menuitemcheckbox" class="mitem" id="mi-ink" aria-checked="false"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg><span>Penna</span><i class="msw"></i></button>
   <div class="msep" role="separator"></div>
-  <button type="button" role="menuitem" class="mitem" id="mi-sto"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Storia biblica</span></button>
+  <button type="button" role="menuitem" class="mitem" id="mi-sto"><svg viewBox="0 0 24 24"><path d="M5 20.5V11a7 7 0 0 1 14 0v9.5"/><path d="M3 20.5h18"/><path d="M9 20.5v-5.5a3 3 0 0 1 6 0v5.5"/></svg><span>Storia biblica</span></button>
   <button type="button" role="menuitem" class="mitem" id="mi-off"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Scarica per uso offline</span></button>
 </div>
 <div class="pop" id="opop" role="dialog" aria-label="Uso offline">
