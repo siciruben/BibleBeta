@@ -265,6 +265,21 @@ body.i-open #infbd,body.i-open #infp{display:block}
 #pb[data-t=dict] .more>p{margin:0 0 12px;font-size:15px;line-height:1.65;color:var(--ink)}
 #pb[data-t=dict] .more>p:first-of-type::first-letter{float:left;font:700 52px/.9 Georgia,serif;color:var(--accent);margin:6px 8px 0 0}
 #pb[data-t=dict] .more a{color:var(--accent)}
+/* ===== skeleton di caricamento ===== */
+.sk{display:block;border-radius:8px;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 9%,var(--card)) 0%,color-mix(in srgb,var(--ink) 4%,var(--card)) 50%,color-mix(in srgb,var(--ink) 9%,var(--card)) 100%);background-size:220% 100%;animation:skm 1.3s linear infinite}
+@keyframes skm{from{background-position:220% 0}to{background-position:-220% 0}}
+@keyframes skp{0%,100%{opacity:.4}50%{opacity:.9}}
+.tring{animation:skp 1.2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.sk,.tring{animation:none}}
+.sk-l{height:11px}.sk-t{height:16px}.sk-h{height:30px;border-radius:10px}
+.skb{display:flex;flex-direction:column;gap:9px}
+.skc{display:flex;border-radius:20px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.skc .th{flex:none;width:92px;min-height:96px;border-radius:0}
+.skc .skb{flex:1;min-width:0;padding:14px;justify-content:center}
+.skchip{flex:none;min-width:58px;padding:9px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#pb .more>div:empty{display:none}
+#pb .sk-img{aspect-ratio:5/3;border-radius:20px}
+.occs .occ .t .sk{margin:5px 0}
 </style>
 </head>
 <body>
@@ -323,7 +338,11 @@ let view='ev',PE=null,peState='',evMode='key',EA=null,BK=null,DI=null,dLet='A';c
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const VP={ev:'Cerca evento, persona o anno',pe:'Cerca un personaggio',bk:'Cerca un libro, un autore o un secolo',di:'Cerca una voce del dizionario (in inglese)'};
 const msg=t=>{main.innerHTML=`<div class="none">${t}</div>`;};
-const wait=()=>msg(peState==='err'?'Non riesco a caricare i dati. Controlla la connessione e riprova.':'Caricamento…');
+const skL=(...w)=>w.map(x=>`<span class="sk sk-l" style="width:${x}%"></span>`).join('');
+const skCard=()=>`<div class="skc"><span class="sk th"></span><div class="skb"><span class="sk sk-l" style="width:34%"></span><span class="sk sk-t" style="width:78%"></span>${skL(58)}</div></div>`;
+const skMain=()=>`<div role="status" aria-label="Caricamento"><div class="tb"><div class="skb"><span class="sk sk-l" style="width:28%"></span><span class="sk sk-h" style="width:64%"></span><span class="sk sk-l" style="width:46%"></span></div></div><div class="stats"><span class="sk st" style="height:56px"></span><span class="sk st" style="height:56px"></span></div><div class="tl" style="margin-top:26px">${skCard().repeat(6)}</div></div>`;
+const skChips=()=>Array.from({length:6},()=>`<span class="skchip"><span class="sk sk-l" style="width:34px"></span><span class="sk sk-t" style="width:30px"></span></span>`).join('');
+const wait=()=>{if(peState==='err')msg('Non riesco a caricare i dati. Controlla la connessione e riprova.');else main.innerHTML=skMain();};
 const REL=[['father','Padre'],['mother','Madre'],['partners','Coniugi'],['children','Figli'],['siblings','Fratelli']];
 const eraName=id=>(ERAS.find(e=>e[0]===id)||[])[1]||'';
 function evCard(x){const i=EV.indexOf(x),b=CL[x.c];
@@ -812,7 +831,7 @@ function drawChips(){
   else if(view==='bk')h=bkGroups().map(g=>ch(`data-e="${g.id}"`,g.cs,g.cb)).join('');
   else if(view==='pe')h=era(PE||[]);
   else h=era(evMode==='all'?(EA||[]):EV);
-  $('#chips').innerHTML=h;
+  $('#chips').innerHTML=(h||peState==='err')?h:skChips();
 }
 async function ensure(v){
   const get=async u=>{try{const r=await fetch(u);if(!r.ok)throw 0;return await r.json();}catch(e){return null;}};
@@ -830,12 +849,12 @@ async function dictHtml(c){
 async function showDict(c){
   const m=$('#pb .more');if(!m)return;
   let html;
-  try{m.innerHTML='<p>Caricamento…</p>';await loadDP();html=await dictHtml(c);}
+  try{m.innerHTML='<div class="skb" role="status" aria-label="Caricamento">'+skL(100,96,100,88,100,72,100,94,60)+'</div>';await loadDP();html=await dictHtml(c);}
   catch(e){if(curCard===c)m.innerHTML='<p>Non riesco a caricare la voce. Controlla la connessione.</p>';return;}
   if(curCard!==c)return;
   m.innerHTML=dmap(c)+html;
   if(!TR.on)return;
-  m.insertAdjacentHTML('afterbegin','<div class="trnote">Traduzione in corso…</div>');
+  m.insertAdjacentHTML('afterbegin','<div class="trnote tring">Traduzione in corso…</div>');
   try{const t=await trDict(c.dataset.l+':'+c.dataset.k,html);
     if(curCard===c&&TR.on){m.innerHTML='<div class="trnote">Traduzione automatica dall’inglese</div>'+dmap(c)+t;}}
   catch(e){if(curCard===c){const n=m.querySelector('.trnote');if(n)n.textContent='Traduzione non disponibile: mostro il testo originale.';}}
@@ -874,7 +893,7 @@ async function bookText(k){const v=curVer(),key=v+'/'+k;
 const verseTxt=t=>t==null?'':typeof t==='string'?t:Array.isArray(t)?t.map(verseTxt).join(' '):typeof t==='object'?verseTxt(t.text??t.t??t.content??t.verse):String(t);
 async function showVerses(id,card){
   const box=$('#pb .occs');if(!box)return;
-  box.innerHTML='<div class="hint">Carico i versetti…</div>';
+  box.innerHTML='<div class="skb" role="status" aria-label="Caricamento" style="padding:6px 2px">'+skL(30,100,80,30,100,70,30,100,76)+'</div>';
   if(!PE||!PVB)await loadPeople();
   if(curCard!==card)return;
   const pp=PE&&PE.find(x=>x.id===id),list=(pp&&pp.v)||[];box.innerHTML='';
@@ -888,7 +907,7 @@ async function showVerses(id,card){
     const slice=list.slice(shown,shown+20);shown+=slice.length;
     slice.forEach(n=>{const bi=Math.floor(n/1e6),c=Math.floor(n%1e6/1e3),v=n%1e3;
       const a=document.createElement('a');a.className='occ';a.href='../index.html#'+bid(bi).toLowerCase()+'-'+c+'-'+v;
-      a.innerHTML='<div class="r">'+esc(bname(bi)+' '+c+':'+v)+'</div><div class="t">…</div>';box.append(a);
+      a.innerHTML='<div class="r">'+esc(bname(bi)+' '+c+':'+v)+'</div><div class="t"><span class="sk sk-l" style="width:96%"></span><span class="sk sk-l" style="width:68%"></span></div>';box.append(a);
       txt(bi,c,v).then(t=>{if(a.isConnected)a.querySelector('.t').textContent=t;}).catch(()=>{if(a.isConnected)a.querySelector('.t').textContent='Tocca per leggere il versetto.';});});
     if(shown<list.length){more.textContent='Mostra altri ('+(list.length-shown).toLocaleString('it-IT')+')';box.append(more);}
   }
@@ -917,10 +936,10 @@ async function enrich(c){
     const st=$('#s-top');if(st&&top)st.innerHTML=`<div class="ext"><b>Dove compare di più</b><p>${top}</p></div>`;
     if(!EA){try{const r=await fetch('data/events.json');if(r.ok)EA=(await r.json()).events;}catch(e){}}
     const ev=(EA||[]).filter(q=>(q.p||[]).some(z=>z[1]===p.id)).sort((u,w)=>u.y-w.y);
-    const se=$('#s-ev');if(curCard===c&&se&&ev.length)se.innerHTML=`<div class="ext"><b>Nella cronologia (${ev.length})</b><p>${ev.slice(0,10).map(q=>`${q.d}: ${esc(q.n)}`).join('<br>')}${ev.length>10?`<br>e altri ${ev.length-10}…`:''}</p></div>`;
+    const se=$('#s-ev');if(curCard===c&&se&&!ev.length)se.innerHTML='';if(curCard===c&&se&&ev.length)se.innerHTML=`<div class="ext"><b>Nella cronologia (${ev.length})</b><p>${ev.slice(0,10).map(q=>`${q.d}: ${esc(q.n)}`).join('<br>')}${ev.length>10?`<br>e altri ${ev.length-10}…`:''}</p></div>`;
     return;
   }else return;
-  if(a){try{const t=await passage(a,5);const sv=$('#s-verse');if(t&&curCard===c&&sv)sv.innerHTML=`<div class="verse"><small>Il racconto biblico <i>${esc(VERS[curVer()][0])}</i></small><p class="pass">${t}</p></div>`;}catch(e){}}
+  if(a){try{const t=await passage(a,5);const sv=$('#s-verse');if(!t&&curCard===c&&sv)sv.remove();if(t&&curCard===c&&sv)sv.innerHTML=`<div class="verse"><small>Il racconto biblico <i>${esc(VERS[curVer()][0])}</i></small><p class="pass">${t}</p></div>`;}catch(e){const sv=$('#s-verse');if(curCard===c&&sv)sv.remove();}}
 }
 /* ===== contenuto del pannello, per tipo ===== */
 const pillH=c=>`<span class="pill ${c}">${CL[c][0]}</span>`;
@@ -932,17 +951,18 @@ const mapHref=x=>{const i=x.lm&&x.l&&x.l.map(n=>x.lm[n]).find(Boolean);return MA
 const eraBar=id=>{const k=ERAS.findIndex(e=>e[0]===id);if(k<0)return'';const e=ERAS[k];
   return secH('Epoca',`<div class="tlb">${ERAS.map((_,i)=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div><div class="tlt"><span>${e[1]}</span><span>${e[2]}</span></div>`);};
 const rels=(a)=>(a||[]).map(([n,i])=>i?`<button class="rel" data-id="${i}">${esc(n)}</button>`:`<span class="rel plain">${esc(n)}</span>`).join('');
+const slotV=a=>a?`<div id="s-verse"><div class="verse"><div class="skb">${skL(36,100,94,100,82,60)}</div></div></div>`:'';
 function panelHtml(c){
   const d=c.dataset;let x;
   if(d.i!==undefined){x=EV[+d.i];
-    return {t:'ev',h:ebH(esc(x.d),pillH(x.c))+`<h3>${x.t}</h3><div class="more">${sbig(x.t,x.e)}<p class="pbody">${x.s}</p><div id="s-verse"></div>${x.x?`<div class="ext"><b>Il contesto</b><p>${x.x}</p></div>`:''}${x.alt?`<div class="alt"><b>Ipotesi a confronto</b>${x.alt}</div>`:''}${plk(x)}${eraBar(x.e)}${ctaH((x.r||[]).map(r=>['../index.html#'+r[1],'Leggi '+r[0]]).concat([[mapHref(x),'Sulla mappa']]))}</div>`};}
+    return {t:'ev',h:ebH(esc(x.d),pillH(x.c))+`<h3>${x.t}</h3><div class="more">${sbig(x.t,x.e)}<p class="pbody">${x.s}</p>${slotV(x.r&&x.r[0][1])}${x.x?`<div class="ext"><b>Il contesto</b><p>${x.x}</p></div>`:''}${x.alt?`<div class="alt"><b>Ipotesi a confronto</b>${x.alt}</div>`:''}${plk(x)}${eraBar(x.e)}${ctaH((x.r||[]).map(r=>['../index.html#'+r[1],'Leggi '+r[0]]).concat([[mapHref(x),'Sulla mappa']]))}</div>`};}
   if(d.j!==undefined&&EA){x=EA[+d.j];
-    return {t:'ev',h:ebH(esc(x.d),x.u?`<span class="pill n">${esc(x.u)}</span>`:'')+`<h3>${esc(x.n)}</h3><div class="more">${sbig(x.n,x.e)}<div id="s-verse"></div>${x.p&&x.p.length?secH('Persone',`<div class="chs">${rels(x.p)}</div>`):''}${plk(x)}${eraBar(x.e)}${ctaH((x.r?[['../index.html#'+x.r[1],'Leggi '+x.r[0]]]:[]).concat([[mapHref(x),'Sulla mappa']]))}</div>`};}
+    return {t:'ev',h:ebH(esc(x.d),x.u?`<span class="pill n">${esc(x.u)}</span>`:'')+`<h3>${esc(x.n)}</h3><div class="more">${sbig(x.n,x.e)}${slotV(x.r&&x.r[1])}${x.p&&x.p.length?secH('Persone',`<div class="chs">${rels(x.p)}</div>`):''}${plk(x)}${eraBar(x.e)}${ctaH((x.r?[['../index.html#'+x.r[1],'Leggi '+x.r[0]]]:[]).concat([[mapHref(x),'Sulla mappa']]))}</div>`};}
   if(c.classList.contains('pe')&&d.id&&PE){const p=PE.find(q=>q.id===d.id);if(!p)return null;
     const by=Object.fromEntries(PE.map(q=>[q.id,q])),nf=Object.values(p.f||{}).reduce((a,v)=>a+v.length,0);
     const fam=REL.filter(([k])=>p.f&&p.f[k]).map(([k,l])=>`<div class="fr"><span>${l}</span><div class="chs">${p.f[k].map(t=>by[t]?`<button class="rel" data-id="${t}">${by[t].n}</button>`:'').join('')}</div></div>`).join('');
     const links=(p.k||[]).concat(p.p?[p.p]:[]).map((r,i,a)=>['../index.html#'+r[1],(p.p&&i===a.length-1?'Prima menzione ':'Leggi ')+r[0]]);
-    return {t:'pe',h:ebH(eraName(p.e),'')+`<div class="hd"><div class="av" style="background-image:url('${pUri(p.id)}'),${pBg(p.id)}"></div><div><h3>${p.n}</h3><div class="role">${p.r}</div></div></div><div class="more">${statsH([[p.c,'versetti']].concat(nf?[[nf,'parenti']]:[]))}<p class="pbody">${p.s}</p>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam||p.d?`<div class="grp">${p.d?`<div class="fr"><span>Date</span><b>${esc(p.d)}</b></div>`:''}${fam}</div>`:''}<div id="s-top"></div><div id="s-ev"></div>${secH('Dove è citato','<div class="occs" data-id="'+p.id+'"></div>')}${ctaH(links)}</div>`};}
+    return {t:'pe',h:ebH(eraName(p.e),'')+`<div class="hd"><div class="av" style="background-image:url('${pUri(p.id)}'),${pBg(p.id)}"></div><div><h3>${p.n}</h3><div class="role">${p.r}</div></div></div><div class="more">${statsH([[p.c,'versetti']].concat(nf?[[nf,'parenti']]:[]))}<p class="pbody">${p.s}</p>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam||p.d?`<div class="grp">${p.d?`<div class="fr"><span>Date</span><b>${esc(p.d)}</b></div>`:''}${fam}</div>`:''}<div id="s-top"></div><div id="s-ev">${EA?'':`<div class="ext"><div class="skb">${skL(44,100,86,92)}</div></div>`}</div>${secH('Dove è citato','<div class="occs" data-id="'+p.id+'"></div>')}${ctaH(links)}</div>`};}
   if(d.b&&BK){const b=BK.find(q=>q.id===d.b);if(!b)return null;const ty=TY[b.id];
     return {t:'bk',h:ebH(b.t==1?'Antico Testamento':'Nuovo Testamento',pillH(b.c))+`<h3>${b.n}</h3><div class="role">${b.a}</div><div class="more"><div class="pbig sc" style="background-image:url('${bookUri(b.id)}')"></div>${statsH([[b.cap,'capitoli'],[b.ver.toLocaleString('it-IT'),'versetti'],[(BK.indexOf(b)+1)+'°','libro']])}<div class="grp"><div class="fr"><span>Tradizione</span><b>circa ${Math.abs(ty)} ${ty<0?'a.C.':'d.C.'}</b></div><div class="fr"><span>Studiosi</span><b>${b.d}</b></div></div>${b.alt?`<div class="alt"><b>Ipotesi a confronto</b>${b.alt}</div>`:''}${ctaH([['../index.html#'+b.id.toLowerCase()+'-1-1','Leggi '+b.n]])}</div>`};}
   if(d.k!==undefined){return {t:'dict',h:ebH('Lettera '+esc(d.l),'<span class="src">Easton, 1897</span>')+`<h3>${c.querySelector('h3').innerHTML}</h3><p class="role">Voce del dizionario · testo originale in inglese</p><div class="more"></div>`};}
@@ -998,6 +1018,7 @@ async function trTitles(){
   const cards=[...document.querySelectorAll('.ea')];
   const todo=[...new Set(cards.map(c=>EA[+c.dataset.j].n).filter(n=>!TR.t[n]))];
   if(TR.on&&todo.length){
+    cards.forEach(c=>{const h=c.querySelector('h3');if(h)h.classList.add('tring');});
     const groups=[];let g=[],len=0;
     todo.forEach(n=>{if(len+n.length>1200){groups.push(g);g=[];len=0;}g.push(n);len+=n.length+1;});if(g.length)groups.push(g);
     await tPool(groups,async g=>{
@@ -1006,7 +1027,7 @@ async function trTitles(){
       g.forEach((n,i)=>{if(out[i])TR.t[n]=out[i];});});
     trSave();
   }
-  cards.forEach(c=>{const n=EA[+c.dataset.j].n,h=c.querySelector('h3');if(h&&c.isConnected)h.textContent=TR.on&&TR.t[n]?TR.t[n]:n;});
+  cards.forEach(c=>{const n=EA[+c.dataset.j].n,h=c.querySelector('h3');if(h)h.classList.remove('tring');if(h&&c.isConnected)h.textContent=TR.on&&TR.t[n]?TR.t[n]:n;});
   panelTitle();
 }
 async function trDict(key,html){
