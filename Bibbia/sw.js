@@ -20,7 +20,6 @@ const FILES_TO_CACHE = [
   './mappa/index.html',
   './storia/index.html',
   './storia/data/people.json',
-  './storia/data/people_verses.json',
   './storia/data/events.json',
   './storia/data/books.json',
   './storia/data/dict/index.json',

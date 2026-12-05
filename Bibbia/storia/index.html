@@ -530,7 +530,7 @@ async function showDict(c){
 }
 async function loadPeople(){
   if(PE)return true;
-  try{const r=await fetch('data/people.json');if(!r.ok)throw 0;PE=(await r.json()).people;return true;}
+  try{const r=await fetch('data/people.json');if(!r.ok)throw 0;const j=await r.json();PE=j.people;PVB=j.b;return true;}
   catch(e){peState='err';return false;}
 }
 async function setView(v){
@@ -552,29 +552,26 @@ async function openPerson(id){
   openPanel(c);
 }
 /* elenco dei versetti in cui e' citato il personaggio: 20 alla volta, con il testo (Riveduta 2020) */
-let PV=null,BKL=null;const VT={};
+const BKN2=["Genesi", "Esodo", "Levitico", "Numeri", "Deuteronomio", "Giosuè", "Giudici", "Rut", "1 Samuele", "2 Samuele", "1 Re", "2 Re", "1 Cronache", "2 Cronache", "Esdra", "Neemia", "Ester", "Giobbe", "Salmi", "Proverbi", "Ecclesiaste", "Cantico", "Isaia", "Geremia", "Lamentazioni", "Ezechiele", "Daniele", "Osea", "Gioele", "Amos", "Abdia", "Giona", "Michea", "Naum", "Abacuc", "Sofonia", "Aggeo", "Zaccaria", "Malachia", "Matteo", "Marco", "Luca", "Giovanni", "Atti", "Romani", "1 Corinzi", "2 Corinzi", "Galati", "Efesini", "Filippesi", "Colossesi", "1 Tessalonicesi", "2 Tessalonicesi", "1 Timoteo", "2 Timoteo", "Tito", "Filemone", "Ebrei", "Giacomo", "1 Pietro", "2 Pietro", "1 Giovanni", "2 Giovanni", "3 Giovanni", "Giuda", "Apocalisse"];let PVB=null;const VT={};
 const verseTxt=t=>t==null?'':typeof t==='string'?t:Array.isArray(t)?t.map(verseTxt).join(' '):typeof t==='object'?verseTxt(t.text??t.t??t.content??t.verse):String(t);
 async function showVerses(id,card){
   const box=$('#pb .occs');if(!box)return;
   box.innerHTML='<div class="hint">Carico i versetti…</div>';
-  try{
-    if(!PV){const r=await fetch('data/people_verses.json');if(!r.ok)throw 0;PV=await r.json();}
-    if(!BKL){const r=await fetch('data/books.json');if(!r.ok)throw 0;BKL=(await r.json()).books;}
-  }catch(e){if(curCard===card)box.innerHTML='<div class="hint">Non riesco a caricare i versetti. Controlla la connessione.</div>';return;}
+  if(!PE||!PVB)await loadPeople();
   if(curCard!==card)return;
-  const list=PV.v[id]||[];box.innerHTML='';
+  const pp=PE&&PE.find(x=>x.id===id),list=(pp&&pp.v)||[];box.innerHTML='';
   if(!list.length)return;
   let shown=0;
   const more=document.createElement('button');more.type='button';more.className='omore';more.onclick=()=>step();
-  const bid=bi=>PV.b[bi],bname=bi=>(BKL.find(b=>b.id===PV.b[bi])||{}).n||PV.b[bi];
-  async function txt(bi,c,v){const k=PV.b[bi];if(!VT[k]){const r=await fetch('../data/it/'+k+'.json');if(!r.ok)throw 0;VT[k]=await r.json();}return verseTxt((VT[k].c[c-1]||[])[v-1]).replace(/[\u0001\u0002]/g,'').replace(/\n/g,' ');}
+  const bid=bi=>PVB[bi],bname=bi=>BKN2[bi]||PVB[bi];
+  async function txt(bi,c,v){const k=PVB[bi];if(!VT[k]){const r=await fetch('../data/it/'+k+'.json');if(!r.ok)throw 0;VT[k]=await r.json();}return verseTxt((VT[k].c[c-1]||[])[v-1]).replace(/[\u0001\u0002]/g,'').replace(/\n/g,' ');}
   function step(){
     more.remove();
     const slice=list.slice(shown,shown+20);shown+=slice.length;
     slice.forEach(n=>{const bi=Math.floor(n/1e6),c=Math.floor(n%1e6/1e3),v=n%1e3;
       const a=document.createElement('a');a.className='occ';a.href='../index.html#'+bid(bi).toLowerCase()+'-'+c+'-'+v;
       a.innerHTML='<div class="r">'+esc(bname(bi)+' '+c+':'+v)+'</div><div class="t">…</div>';box.append(a);
-      txt(bi,c,v).then(t=>{if(a.isConnected)a.querySelector('.t').textContent=t;}).catch(()=>{});});
+      txt(bi,c,v).then(t=>{if(a.isConnected)a.querySelector('.t').textContent=t;}).catch(()=>{if(a.isConnected)a.querySelector('.t').textContent='Tocca per leggere il versetto.';});});
     if(shown<list.length){more.textContent='Mostra altri ('+(list.length-shown).toLocaleString('it-IT')+')';box.append(more);}
   }
   step();
