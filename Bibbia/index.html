@@ -1727,32 +1727,41 @@ body.home-on #navpill{visibility:hidden}
 #home .hm-tools .hm-ti svg{width:18px;height:18px}
 #home .hm-tools .hm-tt{align-self:end;text-align:left;font-size:15px}
 #home .hm-tools .hm-td{align-self:start;text-align:left;color:var(--ink3);font-size:12.5px;line-height:1.4}
-/* G: anello di avanzamento + medaglione, due card della stessa altezza, colori neutri */
-#home .hcont,#home .hword{display:flex;align-items:center;gap:16px;height:124px;padding:0 20px;grid-template-columns:none;margin:0;text-align:left;width:100%}
+/* Card come nella proposta 2: Piano, Continua a leggere, Parola del giorno */
+#hplantop:not(:empty){margin-top:16px}
+#hplantop:not(:empty)+.hm-bento{margin-top:12px}
+.hm-sh[hidden]{display:none!important}
+#home .hcont,#home .hword,#home .plan2{display:flex;align-items:center;gap:14px;height:auto;min-height:0;padding:16px 18px;grid-template-columns:none;margin:0;text-align:left;width:100%;border-radius:24px}
 #home .hcb{flex:1;min-width:0}
-#home .hcb .heb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.06em}
-#home .hct{font-size:clamp(21px,5.6vw,24px);margin:3px 0 0;font-weight:700;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:auto}
+#home .hcb .heb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.08em}
+#home .hct{font-size:22px;font-weight:700;letter-spacing:-.025em;margin:3px 0 0;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:auto}
 #home .hcx{display:block;margin:2px 0 0;height:19px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;line-height:19px;color:var(--ink2);grid-column:auto}
 #home .hcx .skel-line{display:none}
-#home .hcx:has(.skeleton){background:var(--hchip);border-radius:6px;width:70%}
-#home .hwt{font-size:13px;color:var(--ink2);margin-top:1px}
-.hring{position:relative;width:80px;height:80px;flex:none}
-.hring svg{width:80px;height:80px;display:block}
-.hring circle{fill:none;stroke-width:7}
-.hring .rt{stroke:var(--bg2)}
-.hring .rp{stroke:var(--ink3);stroke-linecap:round}
-.hrn2{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.hrn2 b{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--ink)}
-.hrn2 span{font-size:11px;color:var(--ink2);margin-top:2px}
-.hmed{width:80px;height:80px;border-radius:50%;background:var(--bg2);color:var(--ink);display:grid;place-items:center;flex:none}
-.hmed .hwl{color:inherit;font-size:38px;line-height:1}
-.hmed .hwl[lang="he"]{font-size:38px}
-.hmed .hwl[lang="el"]{font-size:34px}
-#home .hplay{width:48px;height:48px;border-radius:50%;background:var(--bg2);color:var(--ink2);display:grid;place-items:center;flex:none;padding:0;min-height:0;margin:0}
+#home .hcx:has(.skeleton){background:var(--bg2);border-radius:6px;width:70%}
+#home .hwt{font-size:13px;color:var(--ink2);margin-top:2px}
+#home .hword .hwl{font-size:44px;line-height:1;color:var(--ink);flex:none}
+#home .hword .hwl[lang="he"],#home .hword .hwl[lang="el"]{font-size:44px}
+#home .hplay{width:46px;height:46px;border-radius:50%;background:var(--bg2);color:var(--ink);display:grid;place-items:center;flex:none;padding:0;min-height:0;margin:0}
 #home .hplay svg{width:18px;height:18px;fill:currentColor}
-#home .hplay:hover{filter:none;opacity:.88}
-#home .hword .hwgo{width:48px;height:48px;background:var(--bg2);color:var(--ink2)}
-#home .hword .hwgo svg{width:20px;height:20px}
+#home .hplay:hover{filter:none;opacity:.85}
+#home .hm-bento{gap:12px}
+/* piano del giorno */
+#home .plan2{display:block}
+.pl2-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pl2-eb{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl2-chg{font-size:12px;font-weight:500;color:var(--ink3);padding:4px 0 4px 8px;flex:none;min-height:32px}
+.pl2-chg:hover{color:var(--ink2)}
+.pl2-t{font-size:19px;font-weight:700;letter-spacing:-.02em;margin-top:2px;line-height:1.25}
+.pl2-d{font-size:13.5px;color:var(--ink2);margin-top:4px}
+.pl2-new{margin-top:12px;height:40px;padding:0 18px;border-radius:999px;background:var(--bg2);color:var(--ink);font-size:14px;font-weight:600}
+.pl2-list{margin-top:8px;display:flex;flex-direction:column;gap:0}
+.pl2-row{display:flex;align-items:center;gap:10px;min-height:44px}
+.pl2-ck{width:44px;height:44px;margin:0 -11px 0 -11px;display:grid;place-items:center;flex:none;background:none}
+.pl2-ck::before{content:"";width:22px;height:22px;border-radius:50%;border:2px solid var(--ink3);box-sizing:border-box;grid-area:1/1;transition:background .15s,border-color .15s}
+.pl2-ck svg{grid-area:1/1;width:13px;height:13px;stroke:var(--card);fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.pl2-row.on .pl2-ck::before{background:var(--ink2);border-color:var(--ink2)}
+.pl2-go{flex:1;min-width:0;text-align:left;font-size:14.5px;color:var(--ink);padding:10px 0;min-height:44px}
+.pl2-row.on .pl2-go{color:var(--ink2);text-decoration:line-through}
 #home #hrecent:has(.hrec){gap:12px}
 #home #hrecent .hrec{padding:14px 18px;border-radius:22px}
 #home #hrecent .empty{padding:2px 4px}
@@ -1801,8 +1810,9 @@ body.home-on #navpill{visibility:hidden}
         <button type="button" class="hsearch rv" id="hsearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Parola, versetto o numero Strong</span></button>
       </div>
       <div class="hm-stats rv" id="hstats"></div>
+      <div id="hplantop"></div>
       <div class="hm-bento"><div id="hcont" class="rv"></div><div id="hword" class="rv"></div></div>
-      <div class="hm-sh rv"><span class="heb">Piani</span><h2>Piani di lettura</h2><p>Leggi la Bibbia un po’ ogni giorno, a modo tuo.</p></div>
+      <div class="hm-sh rv" id="hplans-h"><span class="heb">Piani</span><h2>Piani di lettura</h2><p>Leggi la Bibbia un po’ ogni giorno, a modo tuo.</p></div>
       <div id="hplans" class="hm-stg"></div>
       <div class="hm-sh rv"><span class="heb">Libri</span><h2>Sfoglia per sezione</h2></div>
       <div class="hsecs hm-stg" id="hsecs"></div>
@@ -3490,8 +3500,9 @@ function planDialog(){
   $('#plok',ov).onclick=()=>{const{a,z,dd}=calc();close();planSet({t:'custom',from:Math.min(a,z),to:Math.max(a,z),days:dd});};
 }
 function renderPlans(){
-  const box=$('#hplans');if(!box||!B.length)return;
+  const box=$('#hplans'),top=$('#hplantop'),hd=$('#hplans-h');if(!box||!B.length)return;
   const p=store.plan;
+  if(top)top.innerHTML='';if(hd)hd.hidden=!!p;
   if(!p){
     const n=B.reduce((t,b)=>t+b.v.length,0),pd=(n/365).toFixed(1).replace('.',',');
     box.innerHTML='<div class="pl-grid">'
@@ -3499,23 +3510,33 @@ function renderPlans(){
       +'<div class="pl-card hm-card"><span class="pl-ic">'+planSvg('custom')+'</span><div class="pl-t">Piano personalizzato</div><div class="pl-d">Scegli da quale libro a quale libro leggere e in quanti giorni.</div><button type="button" class="pl-cta ghost" data-pl="custom">Crea il tuo piano</button></div>'
       +'</div>';
   }else{
+    box.innerHTML='';
     const list=planList(p),days=Math.max(1,Math.min(p.days,list.length)),fin=p.d>days;
-    const title=p.t==='year'?'Bibbia in un anno':'Piano personalizzato',rng=B[Math.min(p.from,p.to)].n+' → '+B[Math.max(p.from,p.to)].n;
-    const head='<div class="pl-top"><span class="pl-ic">'+planSvg(p.t==='year'?'year':'custom')+'</span><div><div class="pl-t">'+title+'</div><div class="pl-meta">'+rng+'</div></div></div>';
+    const title=p.t==='year'?'Bibbia in un anno':'Piano personalizzato';
+    const eb='<div class="pl2-top"><div class="pl2-eb">Piano · '+title+'</div><button type="button" class="pl2-chg" data-pl="change">Cambia piano</button></div>';
     if(fin){
-      box.innerHTML='<div class="pl-card pl-on hm-card">'+head+'<div class="pl-today">Piano completato</div><div class="pl-d">Hai letto tutti i '+list.length+' capitoli in programma.</div><div class="pl-row"><button type="button" class="pl-cta" data-pl="change">Scegli un nuovo piano</button></div></div>';
+      top.innerHTML='<div class="pl-card plan2">'+eb+'<div class="pl2-t">Piano completato</div><div class="pl2-d">Hai letto tutti i '+list.length+' capitoli in programma.</div><button type="button" class="pl2-new" data-pl="change">Scegli un nuovo piano</button></div>';
     }else{
-      const items=planDay(list,p.d,days),pct=Math.round((p.d-1)/days*100);
-      box.innerHTML='<div class="pl-card pl-on hm-card">'+head+'<div class="pl-meta">Giorno '+p.d+' di '+days+'</div><div class="pl-today">'+planLabel(items)+'</div><div class="pl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div><div class="pl-meta">'+pct+'% completato</div><div class="pl-row"><button type="button" class="pl-cta" data-pl="read">Leggi oggi</button><button type="button" class="pl-cta ghost" data-pl="done">Segna come letto</button><button type="button" class="pl-link" data-pl="change">Cambia piano</button></div></div>';
+      const items=planDay(list,p.d,days),chk=(p.chkd===p.d&&p.chk)||[];
+      const rows=items.map(it=>{const k=it.bi+':'+it.c,on=chk.includes(k),nm=B[it.bi].n+' '+it.c;
+        return '<div class="pl2-row'+(on?' on':'')+'"><button type="button" class="pl2-ck" data-pl="chk" data-k="'+k+'" role="checkbox" aria-checked="'+on+'" aria-label="Segna come letto: '+nm+'">'+(on?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'')+'</button><button type="button" class="pl2-go" data-pl="open" data-bi="'+it.bi+'" data-c="'+it.c+'">'+nm+'</button></div>';}).join('');
+      top.innerHTML='<div class="pl-card plan2">'+eb+'<div class="pl2-t">Giorno '+p.d+' di '+days+'</div><div class="pl2-list">'+rows+'</div></div>';
     }
   }
-  box.onclick=e=>{const b=e.target.closest('[data-pl]');if(!b)return;const a=b.dataset.pl,pp=store.plan;
+  const onPl=e=>{const b=e.target.closest('[data-pl]');if(!b)return;const a=b.dataset.pl,pp=store.plan;
     if(a==='year')planSet({t:'year',from:0,to:B.length-1,days:365});
     else if(a==='custom')planDialog();
     else if(a==='read'&&pp){const l=planList(pp),dd=Math.max(1,Math.min(pp.days,l.length)),it=planDay(l,pp.d,dd);if(it.length)go(it[0].bi,it[0].c,null);}
     else if(a==='done'&&pp){pp.d++;save();renderPlans();}
+    else if(a==='open'){go(+b.dataset.bi,+b.dataset.c,null);}
+    else if(a==='chk'&&pp){const l=planList(pp),dd=Math.max(1,Math.min(pp.days,l.length)),it=planDay(l,pp.d,dd),k=b.dataset.k;
+      if(pp.chkd!==pp.d){pp.chkd=pp.d;pp.chk=[];}
+      const i=pp.chk.indexOf(k);if(i>=0)pp.chk.splice(i,1);else pp.chk.push(k);
+      if(it.length&&it.every(x=>pp.chk.includes(x.bi+':'+x.c))){pp.d++;pp.chk=[];pp.chkd=pp.d;}
+      save();renderPlans();}
     else if(a==='change'){if(!pp||pp.d>Math.min(pp.days,planList(pp).length)||confirm('Vuoi cambiare piano? I progressi di questo piano andranno persi.')){store.plan=null;save();renderPlans();}}
   };
+  [box,top].forEach(el=>{if(el)el.onclick=onPl;});
 }
 function renderHome(){
   homeDay=dayNum();lockPortrait(true);
@@ -3528,19 +3549,15 @@ function renderHome(){
   const ex=h('div',{class:'hcx'},h('div',{class:'skeleton skel-line long'}),h('div',{class:'skeleton skel-line mid'}));
   getIt(B[last.bi].id).then(d=>{ex.textContent=plain((d.c[last.c-1]||[''])[0]);}).catch(()=>ex.replaceChildren());
   const resume=()=>go(last.bi,last.c,null);
-  const nch=B[last.bi].v.length,frac=Math.min(1,Math.max(.04,last.c/nch));
-  const ring=h('div',{class:'hring','aria-hidden':'true'});
-  ring.innerHTML='<svg viewBox="0 0 80 80"><circle class="rt" cx="40" cy="40" r="34"/><circle class="rp" cx="40" cy="40" r="34" stroke-dasharray="'+(frac*213.63).toFixed(1)+' 213.63" transform="rotate(-90 40 40)"/></svg>';
-  ring.append(h('div',{class:'hrn2'},h('b',{text:String(last.c)}),h('span',{text:'di '+nch})));
   const play=h('button',{type:'button',class:'hplay','aria-label':(hadLast?'Riprendi la lettura: ':'Comincia: ')+B[last.bi].n+' '+last.c,on:{click:e=>{e.stopPropagation();resume();}}});
   play.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>';
-  cont.append(h('div',{class:'hcont hm-card',on:{click:resume}},ring,h('div',{class:'hcb'},h('div',{class:'heb',text:hadLast?'Continua a leggere':'Inizia a leggere'}),h('div',{class:'hct',text:B[last.bi].n}),ex),play));
+  cont.append(h('div',{class:'hcont hm-card',on:{click:resume}},h('div',{class:'hcb'},h('div',{class:'heb',text:hadLast?'Continua a leggere':'Inizia a leggere'}),h('div',{class:'hct',text:B[last.bi].n+' '+last.c}),ex),play));
   /* Parola del giorno */
   const w=wordOfDay(),he=w[0][0]==='H';
   const arrow=h('span',{class:'hwgo','aria-hidden':'true'});arrow.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
   $('#hword').replaceChildren(h('button',{type:'button',class:'hword hm-card','aria-label':'Parola del giorno: '+w[2]+', '+w[3]+'. Apri il lessico',on:{click:()=>openStrong(w[0])}},
-    h('div',{class:'hmed','aria-hidden':'true'},h('span',{class:'hwl',lang:he?'he':'el',dir:he?'rtl':'ltr',text:w[1]})),
-    h('div',{class:'hcb'},h('div',{class:'heb',text:'Parola del giorno'}),h('div',{class:'hct',text:w[3]}),h('div',{class:'hwt'},h('i',{text:w[2]}),' · '+sdisp(w[0]))),arrow));
+    h('div',{class:'hcb'},h('div',{class:'heb',text:'Parola del giorno'}),h('div',{class:'hct',text:w[3]}),h('div',{class:'hwt'},h('i',{text:w[2]}),' · '+sdisp(w[0]))),
+    h('span',{class:'hwl','aria-hidden':'true',lang:he?'he':'el',dir:he?'rtl':'ltr',text:w[1]})));
   /* Sezioni */
   $('#hsecs').replaceChildren(...HSECT.filter(([n,a,z])=>idIdx(a)>=0&&idIdx(z)>=0).map(([n,a,z],i)=>{const cnt=idIdx(z)-idIdx(a)+1;
     return h('button',{type:'button',class:'hsec hm-card',style:'--i:'+i,on:{click:()=>openSection(a)}},h('span',{class:'hsn',text:n}),h('span',{class:'hss',text:B[idIdx(a)].n+' – '+B[idIdx(z)].n}),h('span',{class:'hsc',text:cnt+(cnt===1?' libro':' libri')}));}));
