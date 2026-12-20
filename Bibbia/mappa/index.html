@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mappa biblica</title>
-<meta name="theme-color" id="tc" content="#1f1e1d">
+<meta name="theme-color" id="tc" content="#1c1c1e">
 <script>(function(){var d=document.documentElement,t,s={};try{s=JSON.parse(localStorage.getItem('godeep:v1')||'{}').set||{};t=s.th}catch(e){}
 if(t!=='light'&&t!=='dark'&&t!=='pergamena'&&t!=='custom')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t);d.style.setProperty('--topx',(Math.max(0,Math.min(80,+s.top||0)))+'px');})();</script>
 <meta name="mobile-web-app-capable" content="yes">
@@ -20,16 +20,16 @@ if(t!=='light'&&t!=='dark'&&t!=='pergamena'&&t!=='custom')t=matchMedia('(prefers
 }
 /* temi dell'app + tavolozza cartografica (--m-*) */
 :root,:root[data-theme="light"]{
-  --bg:#faf9f5; --bg2:#f1efe8; --card:#ffffff; --ink:#1f1e1d; --ink2:#6a675f; --ink3:#9d998f;
-  --line:rgba(31,30,29,.11); --accent:#b8532f; --accent-ink:#fffaf5; --accent-soft:rgba(184,83,47,.09);
-  --glass:rgba(250,249,245,.72); --panel:rgba(250,249,245,.9); --shadow:0 14px 44px rgba(31,30,29,.18); color-scheme:light;
+  --bg:#f7f7f8; --bg2:#eeeef0; --card:#ffffff; --ink:#1c1c1e; --ink2:#6c6c70; --ink3:#9a9a9f;
+  --line:rgba(0,0,0,.11); --accent:#b8532f; --accent-ink:#fffaf5; --accent-soft:rgba(184,83,47,.09);
+  --glass:rgba(247,247,248,.72); --panel:rgba(247,247,248,.9); --shadow:0 14px 44px rgba(0,0,0,.18); color-scheme:light;
   --m-sea:#c9dbe3; --m-sea2:#b4cdd9; --m-land:#f5f0e1; --m-coast:#7897a5; --m-lake:#bcd5df; --m-river:#7ea7ba;
   --m-border:#b5a688; --m-ink:#3a3023; --m-ink2:#76694f; --m-water:#4b7c92; --m-halo:#f5f0e1; --m-mount:#8a5a3a;
 }
 :root[data-theme="dark"]{
-  --bg:#1f1e1d; --bg2:#262624; --card:#2d2c2a; --ink:#f3f0e8; --ink2:#aaa69c; --ink3:#77736b;
-  --line:rgba(243,240,232,.11); --accent:#e08b6b; --accent-ink:#2b1409; --accent-soft:rgba(224,139,107,.15);
-  --glass:rgba(31,30,29,.66); --panel:rgba(33,32,30,.9); --shadow:0 14px 50px rgba(0,0,0,.55); color-scheme:dark;
+  --bg:#1c1c1e; --bg2:#242426; --card:#2c2c2e; --ink:#f7f7f8; --ink2:#a1a1a6; --ink3:#737378;
+  --line:rgba(255,255,255,.11); --accent:#e08b6b; --accent-ink:#2b1409; --accent-soft:rgba(224,139,107,.15);
+  --glass:rgba(0,0,0,.66); --panel:rgba(33,32,30,.9); --shadow:0 14px 50px rgba(0,0,0,.55); color-scheme:dark;
   --m-sea:#141f27; --m-sea2:#1c2c38; --m-land:#2a2925; --m-coast:#4b6676; --m-lake:#1b2e3b; --m-river:#3f6b84;
   --m-border:#5b5546; --m-ink:#ece6d4; --m-ink2:#a9a290; --m-water:#7fb0c8; --m-halo:#2a2925; --m-mount:#c99a74;
 }
@@ -416,7 +416,7 @@ const alpha = (c, a) => { const v = rgb(c); return `rgba(${v[0]},${v[1]},${v[2]}
    Tema (condiviso con l'app: localStorage "godeep:v1")
    ===================================================================== */
 const LS = 'godeep:v1', MS = 'mappa:v1';
-const CU_DEF = { bg: '#faf9f5', bg2: '#f1efe8', card: '#ffffff', ink: '#1f1e1d', ink2: '#6a675f', accent: '#b8532f' };
+const CU_DEF = { bg: '#f7f7f8', bg2: '#eeeef0', card: '#ffffff', ink: '#1c1c1e', ink2: '#6c6c70', accent: '#b8532f' };
 let pal = {};
 let customKeys = [];
 function applyTheme() {
@@ -432,7 +432,7 @@ function applyTheme() {
     const sea = mixc(c.bg, dk ? '#0b1620' : '#5d8aa3', dk ? .5 : .3);
     const v = {
       '--bg': c.bg, '--bg2': c.bg2, '--card': c.card, '--ink': c.ink, '--ink2': c.ink2, '--ink3': mixc(c.ink2, c.bg, .45),
-      '--line': alpha(c.ink, .12), '--accent': c.accent, '--accent-ink': lumi(c.accent) > .45 ? '#1f1e1d' : '#ffffff',
+      '--line': alpha(c.ink, .12), '--accent': c.accent, '--accent-ink': lumi(c.accent) > .45 ? '#1c1c1e' : '#ffffff',
       '--accent-soft': alpha(c.accent, .13), '--glass': alpha(c.bg, .72), '--panel': alpha(c.bg, .9),
       '--shadow': '0 14px 44px ' + (dk ? 'rgba(0,0,0,.55)' : alpha(c.ink, .16)), 'color-scheme': dk ? 'dark' : 'light',
       '--m-sea': sea, '--m-sea2': mixc(sea, c.ink, .08), '--m-land': c.bg, '--m-coast': mixc(sea, c.ink, .35),

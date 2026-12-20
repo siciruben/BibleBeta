@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bibbia</title>
-<meta name="theme-color" id="tc" content="#1f1e1d">
+<meta name="theme-color" id="tc" content="#1c1c1e">
 <script>(function(){var d=document.documentElement,t,s={};try{s=JSON.parse(localStorage.getItem('godeep:v1')||'{}').set||{};t=s.th}catch(e){}
-if(t!=='light'&&t!=='dark'&&t!=='pergamena'&&t!=='custom')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t);if(t==='custom'&&s.cu&&s.cu.bg){d.style.setProperty('--bg',s.cu.bg);d.style.setProperty('--ink',s.cu.ink||'#1f1e1d');}})();</script>
+if(t!=='light'&&t!=='dark'&&t!=='pergamena'&&t!=='custom')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t);if(t==='custom'&&s.cu&&s.cu.bg){d.style.setProperty('--bg',s.cu.bg);d.style.setProperty('--ink',s.cu.ink||'#1c1c1e');}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Bibbia">
@@ -29,15 +29,15 @@ if(t!=='light'&&t!=='dark'&&t!=='pergamena'&&t!=='custom')t=matchMedia('(prefers
   --hl-yellow:rgba(255,204,0,.38); --hl-green:rgba(52,199,89,.30); --hl-blue:rgba(10,132,255,.26); --hl-pink:rgba(255,55,95,.24);
 }
 :root,:root[data-theme="light"]{
-  --bg:#faf9f5; --bg2:#f1efe8; --card:#ffffff; --ink:#1f1e1d; --ink2:#6a675f; --ink3:#9d998f;
-  --line:rgba(31,30,29,.11); --accent:#b8532f; --accent-ink:#fffaf5; --accent-soft:rgba(184,83,47,.09); --sel:rgba(217,119,87,.20);
-  --gfill:rgba(31,30,29,.04); --gline:rgba(31,30,29,.10); --glass:rgba(250,249,245,.72); --shadow:0 14px 44px rgba(31,30,29,.16); color-scheme:light;
+  --bg:#f7f7f8; --bg2:#eeeef0; --card:#ffffff; --ink:#1c1c1e; --ink2:#6c6c70; --ink3:#9a9a9f;
+  --line:rgba(0,0,0,.11); --accent:#b8532f; --accent-ink:#fffaf5; --accent-soft:rgba(184,83,47,.09); --sel:rgba(217,119,87,.20);
+  --gfill:rgba(0,0,0,.04); --gline:rgba(0,0,0,.10); --glass:rgba(247,247,248,.72); --shadow:0 14px 44px rgba(0,0,0,.16); color-scheme:light;
 }
 :root[data-theme="dark"]{
-  --bg:#1f1e1d; --bg2:#262624; --card:#2d2c2a; --ink:#f3f0e8; --ink2:#aaa69c; --ink3:#77736b;
-  --line:rgba(243,240,232,.11); --accent:#e08b6b; --accent-ink:#2b1409; --accent-soft:rgba(224,139,107,.15); --sel:rgba(224,139,107,.24);
+  --bg:#1c1c1e; --bg2:#242426; --card:#2c2c2e; --ink:#f7f7f8; --ink2:#a1a1a6; --ink3:#737378;
+  --line:rgba(255,255,255,.11); --accent:#e08b6b; --accent-ink:#2b1409; --accent-soft:rgba(224,139,107,.15); --sel:rgba(224,139,107,.24);
   --hl-yellow:rgba(255,214,10,.30); --hl-green:rgba(48,209,88,.28); --hl-blue:rgba(10,132,255,.34); --hl-pink:rgba(255,69,58,.30);
-  --gfill:rgba(255,255,255,.055); --gline:rgba(255,255,255,.12); --glass:rgba(31,30,29,.66); --shadow:0 14px 50px rgba(0,0,0,.55); color-scheme:dark;
+  --gfill:rgba(255,255,255,.055); --gline:rgba(255,255,255,.12); --glass:rgba(0,0,0,.66); --shadow:0 14px 50px rgba(0,0,0,.55); color-scheme:dark;
 }
 :root[data-theme="pergamena"]{
   --bg:#f2e8d2; --bg2:#e9dcc0; --card:#f8f0dc; --ink:#3b2e1d; --ink2:#7b684a; --ink3:#a8956f;
@@ -1640,10 +1640,10 @@ body.home-on #navpill{visibility:hidden}
 /* un solo stile per tutte le card */
 #home .hcont,#home .hword,#home .hsec,#home .hm-tool,#home .hrec,#home .pl-card{
   background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;margin:0;
-  box-shadow:0 1px 2px rgba(31,30,29,.04);transition:border-color .15s,box-shadow .2s,transform .2s}
+  box-shadow:0 1px 2px rgba(0,0,0,.04);transition:border-color .15s,box-shadow .2s,transform .2s}
 #home .hm-card::before{display:none}
 #home .hcont:hover,#home .hword:hover,#home .hsec:hover,#home .hm-tool:hover,#home .hrec:hover,#home .pl-card:hover{
-  border-color:var(--accent);background:var(--card);box-shadow:0 6px 20px rgba(31,30,29,.08);transform:none}
+  border-color:var(--accent);background:var(--card);box-shadow:0 6px 20px rgba(0,0,0,.08);transform:none}
 #home .hcont:active,#home .hword:active,#home .hsec:active,#home .hm-tool:active,#home .hrec:active{transform:scale(.985)}
 #home .hm-bento .hcont{background:var(--card)}
 #home .hcont .hgo{background:var(--accent);color:var(--accent-ink);border-radius:999px;font-weight:600;padding:10px 18px}
@@ -1683,9 +1683,8 @@ body.home-on #navpill{visibility:hidden}
 
 <style id="home-v3">
 /* Home v3: sfondo grigio caldo + card bianche con ombra morbida, solo la barra di ricerca in alto */
-#home{--hbg:#f2f2f3;--hcard:#ffffff;--hchip:#f2f2f3;background:var(--hbg)}
-:root[data-theme="dark"] #home{--hbg:#181716;--hcard:var(--card);--hchip:var(--bg2)}
-:root[data-theme="pergamena"] #home{--hbg:#e6d9bc;--hcard:var(--card);--hchip:var(--bg2)}
+#home{--hbg:var(--bg);--hcard:var(--card);--hchip:var(--bg);background:var(--hbg)}
+:root[data-theme="dark"] #home,:root[data-theme="pergamena"] #home{--hchip:var(--bg2)}
 #home .hm-hero{padding:4px 0 0}
 #home .hm-hero::before{display:none}
 #home .hm-hero .hsearch{max-width:none;height:52px;border-radius:999px;background:var(--hcard);border:0;box-shadow:0 1px 2px rgba(0,0,0,.03),0 6px 20px rgba(0,0,0,.05);margin:0 0 6px;color:var(--ink3)}
@@ -1733,13 +1732,24 @@ body.home-on #navpill{visibility:hidden}
 #home #hrecent .empty{padding:2px 4px}
 </style>
 
+<style id="btn-v1">
+/* Pulsanti in alto: cerchi e pillole bianche (colore delle card) con ombra leggera, sullo sfondo grigio */
+#bar{border-bottom:0}
+#bar .ibtn,#bar #stobtn,#bar .pillb,#bar #navpill,.hbtns .ibtn,.nbtop .ibtn:not(.on){background:var(--card);color:var(--ink2);box-shadow:0 1px 2px rgba(0,0,0,.04),0 2px 8px rgba(0,0,0,.05)}
+#bar .ibtn:hover,#bar #stobtn:hover,#bar .pillb:hover,.hbtns .ibtn:hover,.nbtop .ibtn:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 9%,var(--card));color:var(--accent)}
+#bar .ibtn:active,#bar .pillb:active,.hbtns .ibtn:active{transform:scale(.96)}
+#bar .act,#bar .act:hover{background:color-mix(in srgb,var(--accent) 14%,var(--card))!important;color:var(--accent)!important}
+.nbtop .ibtn.on{background:color-mix(in srgb,var(--accent) 14%,var(--card));color:var(--accent)}
+/* dentro la pillola del titolo i pulsanti restano trasparenti */
+#bar #navpill .ibtn,#bar #navpill .titlebtn{background:transparent!important;box-shadow:none}
+</style>
 </head>
 <body>
 <div id="sbscrim" aria-hidden="true"></div>
 <div id="app">
   <header id="bar">
     <button class="ibtn" id="navtoggle" aria-label="Libri e capitoli"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg></button>
-    <span class="brand" role="img" aria-label="Bibbia"><svg class="blogo" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="15" fill="#1f1e1d"/><text x="15" y="21.7" text-anchor="middle" font-size="19" font-weight="700" fill="#e08b6b">B</text></svg></span>
+    <span class="brand" role="img" aria-label="Bibbia"><svg class="blogo" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="15" fill="#1c1c1e"/><text x="15" y="21.7" text-anchor="middle" font-size="19" font-weight="700" fill="#e08b6b">B</text></svg></span>
     <div class="navpill" id="navpill">
       <button class="ibtn" id="prev" aria-label="Capitolo precedente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="titlebtn" id="titlebtn" aria-label="Scegli libro e capitolo"><span id="title" data-full="Giovanni 3">Giovanni 3</span><span id="titleab" aria-hidden="true"></span></button>
@@ -1760,7 +1770,7 @@ body.home-on #navpill{visibility:hidden}
   <div id="prog"></div></header>
   <div id="body">
     <section id="home" aria-label="Home"><div class="hwrap">
-      <div class="htop"><div class="hid"><svg class="hlogo" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="15" fill="#1f1e1d"/><text x="15" y="21.7" text-anchor="middle" font-size="19" font-weight="700" fill="#e08b6b">B</text></svg><div class="hidt"><span class="hbrand">Bibbia</span><span class="hdate" id="hdate"></span></div></div><div class="hbtns"><button class="ibtn" id="home-sto" type="button" aria-label="Storia biblica" title="Storia biblica"><svg viewBox="0 0 24 24"><path d="M5 20.5V11a7 7 0 0 1 14 0v9.5"/><path d="M3 20.5h18"/><path d="M9 20.5v-5.5a3 3 0 0 1 6 0v5.5"/></svg></button><button class="ibtn vbtn" id="home-ver" type="button" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button><button class="ibtn" id="home-off" type="button" data-pop="opop" aria-label="Scarica per uso offline"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button><button class="ibtn" id="home-set" type="button" data-pop="pop" aria-label="Aspetto del testo"><svg viewBox="0 0 24 24"><path d="M3 19l5-13 5 13M5 14h6M15 19l3.5-8 3.5 8M16.3 16.5h4.4"/></svg></button></div></div>
+      <div class="htop"><div class="hid"><svg class="hlogo" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="15" fill="#1c1c1e"/><text x="15" y="21.7" text-anchor="middle" font-size="19" font-weight="700" fill="#e08b6b">B</text></svg><div class="hidt"><span class="hbrand">Bibbia</span><span class="hdate" id="hdate"></span></div></div><div class="hbtns"><button class="ibtn" id="home-sto" type="button" aria-label="Storia biblica" title="Storia biblica"><svg viewBox="0 0 24 24"><path d="M5 20.5V11a7 7 0 0 1 14 0v9.5"/><path d="M3 20.5h18"/><path d="M9 20.5v-5.5a3 3 0 0 1 6 0v5.5"/></svg></button><button class="ibtn vbtn" id="home-ver" type="button" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button><button class="ibtn" id="home-off" type="button" data-pop="opop" aria-label="Scarica per uso offline"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button><button class="ibtn" id="home-set" type="button" data-pop="pop" aria-label="Aspetto del testo"><svg viewBox="0 0 24 24"><path d="M3 19l5-13 5 13M5 14h6M15 19l3.5-8 3.5 8M16.3 16.5h4.4"/></svg></button></div></div>
       <div class="hm-hero">
         <button type="button" class="hsearch rv" id="hsearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Parola, versetto o numero Strong</span></button>
       </div>
@@ -2031,14 +2041,14 @@ function loadFont(f){if(!f[3]||fontLoaded[f[0]])return;fontLoaded[f[0]]=1;docume
 (function(){const g=$('#ffseg');FONTS.forEach(f=>{const b=h('button',{type:'button','data-f':f[0],text:f[1],style:'font-family:'+f[2]});g.append(b);});
 })();
 /* tema personalizzato */
-const CU_DEF={bg:'#faf9f5',bg2:'#f1efe8',card:'#ffffff',ink:'#1f1e1d',ink2:'#6a675f',accent:'#b8532f',lh:1.72,mw:44,gk:1,hb:1,vc:1,fc:1};
+const CU_DEF={bg:'#f7f7f8',bg2:'#eeeef0',card:'#ffffff',ink:'#1c1c1e',ink2:'#6c6c70',accent:'#b8532f',lh:1.72,mw:44,gk:1,hb:1,vc:1,fc:1};
 const CU_ROWS=[['bg','Sfondo'],['bg2','Barre e pannelli'],['card','Schede'],['ink','Testo'],['ink2','Testo secondario'],['accent','Accento: numeri, link, selezione']];
 const CU_KEYS=['--bg','--bg2','--card','--ink','--ink2','--ink3','--line','--accent','--accent-ink','--accent-soft','--sel','--gfill','--gline','--glass','--shadow','--lh','--mw','--gk','--hb','--vc','--fc','color-scheme'];
 const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 const rgba=(c,a)=>{const v=hx(c);return 'rgba('+v[0]+','+v[1]+','+v[2]+','+a+')';};
 const mixc=(a,b,t)=>{const A=hx(a),B=hx(b);return '#'+A.map((x,i)=>Math.round(x+(B[i]-x)*t).toString(16).padStart(2,'0')).join('');};
 const lumi=c=>{const v=hx(c).map(x=>{x/=255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4);});return .2126*v[0]+.7152*v[1]+.0722*v[2];};
-function cuVars(c){const dk=lumi(c.bg)<.4;return {'--bg':c.bg,'--bg2':c.bg2,'--card':c.card,'--ink':c.ink,'--ink2':c.ink2,'--ink3':mixc(c.ink2,c.bg,.45),'--line':rgba(c.ink,.12),'--accent':c.accent,'--accent-ink':lumi(c.accent)>.45?'#1f1e1d':'#ffffff','--accent-soft':rgba(c.accent,.13),'--sel':rgba(c.accent,.22),'--gfill':rgba(c.ink,.05),'--gline':rgba(c.ink,.12),'--glass':rgba(c.bg,.72),'--shadow':'0 14px 44px '+(dk?'rgba(0,0,0,.55)':rgba(c.ink,.16)),'--lh':c.lh,'--mw':c.mw+'rem','--gk':c.gk,'--hb':c.hb,'--vc':c.vc,'--fc':c.fc,'color-scheme':dk?'dark':'light'};}
+function cuVars(c){const dk=lumi(c.bg)<.4;return {'--bg':c.bg,'--bg2':c.bg2,'--card':c.card,'--ink':c.ink,'--ink2':c.ink2,'--ink3':mixc(c.ink2,c.bg,.45),'--line':rgba(c.ink,.12),'--accent':c.accent,'--accent-ink':lumi(c.accent)>.45?'#1c1c1e':'#ffffff','--accent-soft':rgba(c.accent,.13),'--sel':rgba(c.accent,.22),'--gfill':rgba(c.ink,.05),'--gline':rgba(c.ink,.12),'--glass':rgba(c.bg,.72),'--shadow':'0 14px 44px '+(dk?'rgba(0,0,0,.55)':rgba(c.ink,.16)),'--lh':c.lh,'--mw':c.mw+'rem','--gk':c.gk,'--hb':c.hb,'--vc':c.vc,'--fc':c.fc,'color-scheme':dk?'dark':'light'};}
 const cuGet=()=>store.set.cu||(store.set.cu={...CU_DEF});
 (function(){const g=$('#cugrid');CU_ROWS.forEach(([k,n])=>{const i=h('input',{id:'cu-'+k,'aria-label':n});i.type='color';i.oninput=()=>{cuGet()[k]=i.value;save();applySettings();};g.append(h('div',{class:'curow'},h('span',{text:n}),i));});
   $('#culh').oninput=e=>{cuGet().lh=+e.target.value;save();applySettings();};
@@ -4582,7 +4592,7 @@ const chapter=document.getElementById('chapter');
 const wrap=document.createElement('div');wrap.id='inkw';rd.prepend(wrap);
 const TH=1024,tiles=new Map();let W=0,Hc=0,D=1,rafL=0,needMig=false;
 function measure(){wrap.style.display='none';Hc=rd.scrollHeight;W=rd.clientWidth;wrap.style.display='';D=window.devicePixelRatio||1;}
-const inkColor=c=>c==='ink'?(getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#1f1e1d'):c;
+const inkColor=c=>c==='ink'?(getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#1c1c1e'):c;
 const vEl=n=>chapter.querySelector('.v[data-v="'+n+'"]');
 /* posizione (contenuto, centro) del carattere o del versetto v */
 function charRect(v,o){
