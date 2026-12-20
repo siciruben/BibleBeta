@@ -1682,56 +1682,53 @@ body.home-on #navpill{visibility:hidden}
 </style>
 
 <style id="home-v3">
-/* Home v3: solo la barra di ricerca in alto, card piatte e silenziose (angoli sempre morbidi) */
+/* Home v3: sfondo grigio caldo + card bianche con ombra morbida, solo la barra di ricerca in alto */
+#home{--hbg:#ebe9e2;--hcard:#ffffff;--hchip:#f1efe8;background:var(--hbg)}
+:root[data-theme="dark"] #home{--hbg:#181716;--hcard:var(--card);--hchip:var(--bg2)}
+:root[data-theme="pergamena"] #home{--hbg:#e6d9bc;--hcard:var(--card);--hchip:var(--bg2)}
 #home .hm-hero{padding:4px 0 0}
 #home .hm-hero::before{display:none}
-#home .hm-hero .hsearch{max-width:none;height:52px;border-radius:999px;background:var(--bg2);border:1px solid transparent;box-shadow:none;margin:0 0 6px;color:var(--ink3)}
-#home .hm-hero .hsearch:hover{transform:none;border-color:var(--line);box-shadow:none}
-#home .hm-hero .hsearch:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-/* card: niente ombre, niente bordo marcato, fondo tenue */
+#home .hm-hero .hsearch{max-width:none;height:52px;border-radius:999px;background:var(--hcard);border:0;box-shadow:0 1px 2px rgba(0,0,0,.03),0 6px 20px rgba(0,0,0,.05);margin:0 0 6px;color:var(--ink3)}
+#home .hm-hero .hsearch:hover{transform:none;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.08)}
+#home .hm-hero .hsearch:focus-visible{outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+/* card bianche, senza bordo, ombra morbida */
 #home .hcont,#home .hword,#home .hsec,#home .hm-tool,#home #hrecent .hrec,#home .pl-card{
-  background:var(--bg2);border:1px solid transparent;border-radius:24px;box-shadow:none;padding:18px 20px}
+  background:var(--hcard);border:0;border-radius:24px;padding:18px 20px;
+  box-shadow:0 1px 2px rgba(0,0,0,.03),0 6px 20px rgba(0,0,0,.05)}
 #home .hcont:hover,#home .hword:hover,#home .hsec:hover,#home .hm-tool:hover,#home #hrecent .hrec:hover,#home .pl-card:hover{
-  background:var(--bg2);border-color:var(--line);box-shadow:none}
+  background:var(--hcard);box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 28px rgba(0,0,0,.08)}
 #home .hcont:active,#home .hword:active,#home .hsec:active,#home .hm-tool:active,#home .hrec:active{transform:scale(.99)}
-#home .hm-bento{margin-top:16px;gap:10px}
-#home .hm-bento .hcont{background:var(--bg2)}
-/* etichette piu' discrete */
+#home .hm-bento{margin-top:16px;gap:12px}
+#home .hm-bento .hcont{background:var(--hcard)}
 #home .heb{color:var(--ink3);font-size:11px;font-weight:600;letter-spacing:.08em}
 #home .hm-sh{margin:34px 4px 12px}
 #home .hm-sh .heb{display:none}
-#home .hm-sh h2{font-size:clamp(17px,4.6vw,20px);font-weight:650;letter-spacing:-.02em}
+#home .hm-sh h2{font-size:clamp(19px,5vw,22px);font-weight:700;letter-spacing:-.022em}
 #home .hm-sh p{margin-top:2px;color:var(--ink3);font-size:13px}
-/* Continua: pulsante piu' leggero */
-#home .hcont .hgo{background:var(--ink);color:var(--bg);font-weight:600;padding:9px 18px}
+#home .hcont .hgo{background:var(--ink);color:var(--hcard);font-weight:600;padding:9px 18px}
 #home .hct{font-size:clamp(22px,5.6vw,26px)}
-/* Parola del giorno */
 #home .hword{padding:16px 16px 16px 20px}
-#home .hwgo{border:0;background:var(--card);color:var(--ink2)}
-/* piani */
+#home .hwgo{border:0;background:var(--hchip);color:var(--ink2)}
 #home .pl-card{gap:4px}
 #home .pl-ic{background:transparent;color:var(--ink2);width:auto;height:auto;border-radius:0;justify-content:start}
 #home .pl-t{font-size:16px}
-#home .pl-cta{background:var(--ink);color:var(--bg);margin-top:10px}
-#home .pl-cta.ghost{background:var(--card);color:var(--ink)}
-#home .pl-bar{background:var(--card)}
-/* sezioni: tessere semplici, senza pillola dei conteggi */
-#home .hsecs{gap:10px}
+#home .pl-cta{background:var(--ink);color:var(--hcard);margin-top:10px}
+#home .pl-cta.ghost{background:var(--hchip);color:var(--ink)}
+#home .pl-bar{background:var(--hchip)}
+#home .hsecs{gap:12px}
 #home .hsec{padding:16px 18px;min-height:0;gap:2px;justify-content:flex-start;border-radius:22px}
 #home .hsn{font-size:16px}
 #home .hss{color:var(--ink3)}
 #home .hsc{display:none}
-/* strumenti: elenco pulito, icona a sinistra */
-#home .hm-tools{display:grid;grid-template-columns:1fr;gap:10px;padding:0;background:none;border:0;border-radius:0}
+#home .hm-tools{display:grid;grid-template-columns:1fr;gap:12px;padding:0;background:none;border:0;border-radius:0}
 @media (min-width:761px){#home .hm-tools{grid-template-columns:1fr 1fr 1fr}}
-#home .hm-tools .hm-tool{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:14px;row-gap:1px;align-items:center;text-align:left;min-height:0;padding:14px 18px;border-radius:22px;background:var(--bg2)}
-#home .hm-tools .hm-tool:hover{background:var(--bg2)}
-#home .hm-tools .hm-ti{grid-row:1/3;width:36px;height:36px;margin:0;border-radius:999px;background:var(--card);color:var(--ink2);display:grid;place-items:center}
+#home .hm-tools .hm-tool{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:14px;row-gap:1px;align-items:center;text-align:left;min-height:0;padding:14px 18px;border-radius:22px;background:var(--hcard)}
+#home .hm-tools .hm-tool:hover{background:var(--hcard)}
+#home .hm-tools .hm-ti{grid-row:1/3;width:36px;height:36px;margin:0;border-radius:999px;background:var(--hchip);color:var(--ink2);display:grid;place-items:center}
 #home .hm-tools .hm-ti svg{width:18px;height:18px}
 #home .hm-tools .hm-tt{align-self:end;text-align:left;font-size:15px}
 #home .hm-tools .hm-td{align-self:start;text-align:left;color:var(--ink3);font-size:12.5px;line-height:1.4}
-/* recenti */
-#home #hrecent:has(.hrec){gap:10px}
+#home #hrecent:has(.hrec){gap:12px}
 #home #hrecent .hrec{padding:14px 18px;border-radius:22px}
 #home #hrecent .empty{padding:2px 4px}
 </style>
