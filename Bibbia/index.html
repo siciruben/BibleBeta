@@ -1797,6 +1797,12 @@ body.home-on #navpill{visibility:hidden}
 #home .plo .pl-d{font-size:13.5px;line-height:1.45;color:var(--ink2);margin-top:4px}
 .plo .hresume,.plan2 .hresume{margin-top:14px}
 .plan2 .pl2-chg{margin:6px 0 -4px -2px;padding:4px 2px}
+.plan2.isdone .pl2-t{color:var(--ink)}
+.plan2.isdone .pl2-list{margin-top:6px}
+.plan2 .pl2-d{margin-top:3px}
+#pager .plend{grid-column:1/-1}
+.pager button.plend{text-align:center;background:var(--accent-soft)}
+.pager .plend b{color:var(--accent)}
 #home #hrecent:has(.hrec){gap:12px}
 #home #hrecent .hrec{padding:14px 18px;border-radius:22px}
 #home #hrecent .empty{padding:2px 4px}
@@ -2240,6 +2246,8 @@ async function go(bi,c,v,opt={}){
   hideHome();const tok=++S.tok;
   /* salto a un versetto (ricerca, salvati, elenco versetti): il versetto lampeggia e poi l'evidenziazione sparisce */
   const flashV=(v&&!opt.quiet)?v:0;
+  if(S.pl){const it=S.pl.items,j=it.findIndex(x=>x.bi===bi&&x.c===c);
+    if(j<0)S.pl=null;else{if(S.pl.cur>=0&&j===S.pl.cur+1)planMark(it.slice(0,j),S.pl.d);S.pl.cur=j;}}
   const prevBook=S.bi;S.bi=bi;S.c=c;S.v=(flashV&&sheetMode())?null:(v||null);S.multiMode=false;S.multiVerses=[];updateMultiToolbar();
   $('#title').textContent=B[bi].n+' '+c;$('#titleab').textContent=abbrOf(bi)+' '+c;document.title=B[bi].n+' '+c+' · Bibbia';
   S.navPick=null;if(prevBook!==bi){S.navOpenBook=null;S.word=null;}
@@ -2403,10 +2411,17 @@ function renderPager(){
   const p=$('#pager');p.replaceChildren();
   const pv=prevCh(),nx=nextCh();
   p.append(pv?h('button',{type:'button',on:{click:()=>go(pv.bi,pv.c,null)}},h('small',{text:'Precedente'}),h('b',{text:B[pv.bi].n+' '+pv.c})):h('span'),
-           nx?h('button',{type:'button',class:'next',on:{click:()=>go(nx.bi,nx.c,null)}},h('small',{text:'Successivo'}),h('b',{text:B[nx.bi].n+' '+nx.c})):h('span'));
+           nx?h('button',{type:'button',class:'next',on:{click:()=>go(nx.bi,nx.c,null)}},h('small',{text:'Successivo'}),h('b',{text:B[nx.bi].n+' '+nx.c})):(S.pl?h('button',{type:'button',class:'next plend',on:{click:planFinishDay}},h('small',{text:'Piano di lettura'}),h('b',{text:'Giornata completata · Torna alla home'})):h('span')));
 }
-function prevCh(){if(S.c>1)return{bi:S.bi,c:S.c-1};if(S.bi>0)return{bi:S.bi-1,c:B[S.bi-1].v.length};return null;}
-function nextCh(){if(S.c<B[S.bi].v.length)return{bi:S.bi,c:S.c+1};if(S.bi<B.length-1)return{bi:S.bi+1,c:1};return null;}
+function planMark(list,d){const p=store.plan;if(!p||p.d!==d)return;if(p.chkd!==d){p.chkd=d;p.chk=[];}
+  list.forEach(x=>{const k=x.bi+':'+x.c;if(!p.chk.includes(k))p.chk.push(k);});save();}
+function planFinishDay(){const p=store.plan;
+  if(p&&S.pl&&p.d===S.pl.d){planMark(S.pl.items,S.pl.d);p.dd=p.d;p.don=dayNum();save();}
+  showHome();requestAnimationFrame(()=>{const el=$('#hplans');if(el)el.scrollIntoView({block:'center'});});}
+function prevCh(){if(S.pl){const i=S.pl.items.findIndex(x=>x.bi===S.bi&&x.c===S.c);return i>0?S.pl.items[i-1]:null;}
+  if(S.c>1)return{bi:S.bi,c:S.c-1};if(S.bi>0)return{bi:S.bi-1,c:B[S.bi-1].v.length};return null;}
+function nextCh(){if(S.pl){const i=S.pl.items.findIndex(x=>x.bi===S.bi&&x.c===S.c);return i>=0&&i<S.pl.items.length-1?S.pl.items[i+1]:null;}
+  if(S.c<B[S.bi].v.length)return{bi:S.bi,c:S.c+1};if(S.bi<B.length-1)return{bi:S.bi+1,c:1};return null;}
 function selectVerse(v){
   if(S.multiMode){
     S.multiRefText='';
@@ -3449,7 +3464,7 @@ function bindUI(){
 function effTheme(){const t=store.set.th;return(t==='light'||t==='dark'||t==='pergamena'||t==='custom')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');}
 function updateTabs(){const a=$('#tb-home'),b=$('#tb-books');if(a)a.classList.toggle('on',!!S.home);if(b)b.classList.toggle('on',!S.home);}
 function hideHome(){lockPortrait(false);S.home=false;document.body.classList.remove('home-on');updateTabs();}
-function showHome(){S.home=true;document.body.classList.add('home-on');renderHome();$('#home').scrollTop=0;updateTabs();}
+function showHome(){S.pl=null;S.home=true;document.body.classList.add('home-on');renderHome();$('#home').scrollTop=0;updateTabs();}
 /* Sigle classiche italiane dei libri (titolo su telefono) */
 const ABBR={GEN:'Gn',EXO:'Es',LEV:'Lv',NUM:'Nm',DEU:'Dt',JOS:'Gs',JDG:'Gdc',RUT:'Rt','1SA':'1Sam','2SA':'2Sam','1KI':'1Re','2KI':'2Re','1CH':'1Cr','2CH':'2Cr',EZR:'Esd',NEH:'Ne',EST:'Est',JOB:'Gb',PSA:'Sal',PRO:'Pr',ECC:'Qo',SNG:'Ct',ISA:'Is',JER:'Ger',LAM:'Lam',EZK:'Ez',DAN:'Dn',HOS:'Os',JOL:'Gl',AMO:'Am',OBA:'Abd',JON:'Gio',MIC:'Mi',NAM:'Na',HAB:'Ab',ZEP:'Sof',HAG:'Ag',ZEC:'Zc',MAL:'Ml',MAT:'Mt',MRK:'Mc',LUK:'Lc',JHN:'Gv',ACT:'At',ROM:'Rm','1CO':'1Cor','2CO':'2Cor',GAL:'Gal',EPH:'Ef',PHP:'Fil',COL:'Col','1TH':'1Ts','2TH':'2Ts','1TI':'1Tm','2TI':'2Tm',TIT:'Tt',PHM:'Fm',HEB:'Eb',JAS:'Gc','1PE':'1Pt','2PE':'2Pt','1JN':'1Gv','2JN':'2Gv','3JN':'3Gv',JUD:'Gd',REV:'Ap'};
 /* Titoli e sigle dei libri nella lingua della versione (inglese, spagnolo); per l'italiano restano i nomi del file e ABBR */
@@ -3537,7 +3552,9 @@ function planDialog(){
 function renderPlans(){
   const box=$('#hplans'),top=$('#hplantop'),hd=$('#hplans-h');if(!box||!B.length)return;
   const p=store.plan;
-  if(top)top.innerHTML='';if(hd)hd.hidden=!!p;
+  if(top)top.innerHTML='';if(hd)hd.hidden=false;
+  /* calendario: un giorno completato resta tale fino a domani; poi il piano propone il successivo */
+  if(p&&p.dd===p.d&&p.don!=null&&p.don<dayNum()){p.d++;p.chk=[];p.chkd=p.d;p.dd=null;p.don=null;save();}
   if(!p){
     const n=B.reduce((t,b)=>t+b.v.length,0),pd=(n/365).toFixed(1).replace('.',',');
     box.innerHTML='<div class="pl-grid">'
@@ -3545,19 +3562,21 @@ function renderPlans(){
       +'<div class="pl-card hm-card plo"><div class="plo-row"><div class="plo-b"><div class="pl-t">Piano personalizzato</div><div class="pl-d">Scegli da quale libro a quale libro leggere e in quanti giorni.</div></div><div class="plo-tile" aria-hidden="true">'+planSvg('custom')+'</div></div><button type="button" class="hresume" data-pl="custom">Crea il tuo piano</button></div>'
       +'</div>';
   }else{
-    box.innerHTML='';
-    const list=planList(p),days=Math.max(1,Math.min(p.days,list.length)),fin=p.d>days;
+    const list=planList(p),days=Math.max(1,Math.min(p.days,list.length));
+    const done=p.dd===p.d,fin=p.d>days||(done&&p.d>=days);
     const title=p.t==='year'?'Bibbia in un anno':'Piano personalizzato';
     const tl='<div class="plo-tile sm" aria-hidden="true">'+planSvg(p.t==='year'?'year':'custom')+'</div>';
     const eb='<div class="pl2-eb">Piano · '+title+'</div>';
     const chg='<button type="button" class="pl2-chg" data-pl="change">Cambia piano</button>';
     if(fin){
-      top.innerHTML='<div class="pl-card plan2"><div class="plo-row"><div class="plo-b">'+eb+'<div class="pl2-t">Piano completato</div><div class="pl2-d">Hai letto tutti i '+list.length+' capitoli in programma.</div></div>'+tl+'</div><button type="button" class="hresume" data-pl="change">Scegli un nuovo piano</button></div>';
+      box.innerHTML='<div class="pl-card plan2"><div class="plo-row"><div class="plo-b">'+eb+'<div class="pl2-t">Piano completato</div><div class="pl2-d">Hai letto tutti i '+list.length+' capitoli in programma.</div></div>'+tl+'</div><button type="button" class="hresume" data-pl="change">Scegli un nuovo piano</button></div>';
     }else{
       const items=planDay(list,p.d,days),chk=(p.chkd===p.d&&p.chk)||[];
       const rows=items.map(it=>{const k=it.bi+':'+it.c,on=chk.includes(k),nm=B[it.bi].n+' '+it.c;
         return '<div class="pl2-row'+(on?' on':'')+'"><button type="button" class="pl2-ck" data-pl="chk" data-k="'+k+'" role="checkbox" aria-checked="'+on+'" aria-label="Segna come letto: '+nm+'">'+(on?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'')+'</button><button type="button" class="pl2-go" data-pl="open" data-bi="'+it.bi+'" data-c="'+it.c+'">'+nm+'</button></div>';}).join('');
-      top.innerHTML='<div class="pl-card plan2"><div class="plo-row"><div class="plo-b">'+eb+'<div class="pl2-t">Giorno '+p.d+' di '+days+'</div></div>'+tl+'</div><div class="pl2-list">'+rows+'</div>'+chg+'</div>';
+      const head=done?'<div class="pl2-t">Giorno '+p.d+' completato</div><div class="pl2-d">Il giorno '+(p.d+1)+' ti aspetta domani.</div>':'<div class="pl2-t">Giorno '+p.d+' di '+days+'</div>';
+      const nxt=done?'<button type="button" class="hresume" data-pl="nextday">Continua con il giorno '+(p.d+1)+'</button>':'';
+      box.innerHTML='<div class="pl-card plan2'+(done?' isdone':'')+'"><div class="plo-row"><div class="plo-b">'+eb+head+'</div>'+tl+'</div><div class="pl2-list">'+rows+'</div>'+nxt+chg+'</div>';
     }
   }
   const onPl=e=>{const b=e.target.closest('[data-pl]');if(!b)return;const a=b.dataset.pl,pp=store.plan;
@@ -3565,11 +3584,14 @@ function renderPlans(){
     else if(a==='custom')planDialog();
     else if(a==='read'&&pp){const l=planList(pp),dd=Math.max(1,Math.min(pp.days,l.length)),it=planDay(l,pp.d,dd);if(it.length)go(it[0].bi,it[0].c,null);}
     else if(a==='done'&&pp){pp.d++;save();renderPlans();}
-    else if(a==='open'){go(+b.dataset.bi,+b.dataset.c,null);}
+    else if(a==='open'&&pp){const l=planList(pp),dd=Math.max(1,Math.min(pp.days,l.length)),it=planDay(l,pp.d,dd);
+      S.pl={items:it,d:pp.d,cur:-1};go(+b.dataset.bi,+b.dataset.c,null);}
+    else if(a==='nextday'&&pp){pp.d++;pp.chk=[];pp.chkd=pp.d;pp.dd=null;pp.don=null;save();renderPlans();}
     else if(a==='chk'&&pp){const l=planList(pp),dd=Math.max(1,Math.min(pp.days,l.length)),it=planDay(l,pp.d,dd),k=b.dataset.k;
       if(pp.chkd!==pp.d){pp.chkd=pp.d;pp.chk=[];}
       const i=pp.chk.indexOf(k);if(i>=0)pp.chk.splice(i,1);else pp.chk.push(k);
-      if(it.length&&it.every(x=>pp.chk.includes(x.bi+':'+x.c))){pp.d++;pp.chk=[];pp.chkd=pp.d;}
+      if(it.length&&it.every(x=>pp.chk.includes(x.bi+':'+x.c))){pp.dd=pp.d;pp.don=dayNum();}
+      else if(pp.dd===pp.d){pp.dd=null;pp.don=null;}
       save();renderPlans();}
     else if(a==='change'){if(!pp||pp.d>Math.min(pp.days,planList(pp).length)||confirm('Vuoi cambiare piano? I progressi di questo piano andranno persi.')){store.plan=null;save();renderPlans();}}
   };
