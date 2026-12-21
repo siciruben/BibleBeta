@@ -1803,6 +1803,44 @@ body.home-on #navpill{visibility:hidden}
 #pager .plend{grid-column:1/-1}
 .pager button.plend{text-align:center;background:var(--accent-soft)}
 .pager .plend b{color:var(--accent)}
+/* ===== Rifinitura: tipografia omogenea, allineamenti, dialogo piano ===== */
+#home .heb,.pl2-eb,#home .hdate{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+#home .hcb .heb{letter-spacing:.08em}
+#home .hct,#home .hcont .hct,.pl2-t,#home .plo .pl-t{font-size:22px;font-weight:700;letter-spacing:-.025em;line-height:1.2}
+#home .hcont .hct{font-weight:600}
+#home .hwt,#home .plo .pl-d,.pl2-d{font-size:13px;line-height:1.45}
+#home .hcont .hcx{font-size:14px;line-height:1.5}
+#home .hm-sh h2{font-size:21px;font-weight:700;letter-spacing:-.02em}
+#home .hm-sh p{font-size:13px}
+#home .hsn{font-size:16px;font-weight:650;font-family:var(--ui)}
+#home .hss{display:block;font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl2-go{font-size:15px}
+.pl2-chg{font-size:13px}
+.hresume{font-size:15px}
+/* quadrati tutti della stessa misura */
+.hbib,.hwtile,.plo-tile{width:88px;min-height:88px;border-radius:22px}
+.plo-tile.sm{width:72px;min-height:72px;border-radius:20px}
+.plo-tile.sm svg{width:32px;height:32px}
+/* centrature */
+#home .hcont .hcb,#home .hword .hcb,.plo-b{align-self:center}
+.plan2 .pl2-chg{display:block;margin:8px auto -4px;padding:6px 10px;text-align:center}
+#home #hrecent .empty{text-align:center;padding:4px 0}
+#home .hsec{justify-content:center}
+/* dialogo "Piano personalizzato": stesso stile della home */
+.pl-ov{background:rgba(20,20,22,.38);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pl-box{background:var(--card);border-radius:32px 32px 0 0;padding:12px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.14);max-height:92vh;overflow:auto}
+.pl-grab{display:block;width:40px;height:5px;border-radius:3px;background:var(--bg2);margin:0 auto 16px}
+@media (min-width:761px){.pl-box{border-radius:32px;padding-top:24px}.pl-grab{display:none}}
+.pl-box .pl-t.big{font-size:22px;font-weight:700;letter-spacing:-.025em;line-height:1.2;margin:0}
+.pl-box .pl-d{font-size:13px;line-height:1.45;color:var(--ink2);margin-top:4px}
+.pl-box label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin:18px 4px 8px}
+.pl-box select,.pl-box input{height:50px;padding:0 18px;border-radius:999px;border:0;background:var(--bg2);color:var(--ink);font:500 15px var(--ui);appearance:none;-webkit-appearance:none;outline:none}
+.pl-box select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;background-size:18px;padding-right:44px}
+.pl-box select:focus-visible,.pl-box input:focus-visible{box-shadow:0 0 0 3px var(--accent-soft)}
+.pl-sum{margin-top:16px;padding:12px 16px;border-radius:18px;background:var(--bg2);text-align:center;font-size:13px;color:var(--ink2)}
+.pl-box .pl-row{flex-direction:column;align-items:stretch;gap:10px;margin-top:16px}
+.pl-box .hresume{margin-top:0}
+.pl-box .hresume.pl-prime{background:var(--accent);color:var(--accent-ink)}
 #home #hrecent:has(.hrec){gap:12px}
 #home #hrecent .hrec{padding:14px 18px;border-radius:22px}
 #home #hrecent .empty{padding:2px 4px}
@@ -1857,8 +1895,6 @@ body.home-on #navpill{visibility:hidden}
       <div id="hplans" class="hm-stg"></div>
       <div class="hm-sh rv"><span class="heb">Libri</span><h2>Sfoglia per sezione</h2></div>
       <div class="hsecs hm-stg" id="hsecs"></div>
-      <div class="hm-sh rv"><span class="heb">Studio</span><h2>Strumenti per approfondire</h2><p>Tocca uno strumento per aprirlo sul tuo ultimo capitolo.</p></div>
-      <div class="hm-tools hm-stg" id="htools"></div>
       <div class="hm-sh rv"><span class="heb">Cronologia</span><h2>Recenti</h2></div>
       <div id="hrecent" class="hm-stg"></div>
     </div></section>
@@ -3538,7 +3574,7 @@ function planSet(p){store.plan={...p,d:1,t0:dayNum()};save();renderPlans();}
 function planDialog(){
   const opts=B.map((b,i)=>'<option value="'+i+'">'+b.n+'</option>').join('');
   const ov=document.createElement('div');ov.className='pl-ov';
-  ov.innerHTML='<div class="pl-box" role="dialog" aria-modal="true" aria-label="Piano personalizzato"><div class="pl-t big">Piano personalizzato</div><label for="plf">Dal libro</label><select id="plf">'+opts+'</select><label for="plt">Al libro</label><select id="plt">'+opts+'</select><label for="pld">In quanti giorni</label><input id="pld" type="number" inputmode="numeric" min="1" max="730" value="30"><div class="pl-sum" id="pls"></div><div class="pl-row"><button type="button" class="pl-cta" id="plok">Inizia il piano</button><button type="button" class="pl-cta ghost" id="plno">Annulla</button></div></div>';
+  ov.innerHTML='<div class="pl-box" role="dialog" aria-modal="true" aria-label="Piano personalizzato"><span class="pl-grab" aria-hidden="true"></span><div class="plo-row"><div class="plo-b"><div class="pl-t big">Piano personalizzato</div><div class="pl-d">Scegli da quale libro a quale libro leggere e in quanti giorni.</div></div><div class="plo-tile sm" aria-hidden="true">'+planSvg('custom')+'</div></div><label for="plf">Dal libro</label><select id="plf">'+opts+'</select><label for="plt">Al libro</label><select id="plt">'+opts+'</select><label for="pld">In quanti giorni</label><input id="pld" type="number" inputmode="numeric" min="1" max="730" value="30"><div class="pl-sum" id="pls"></div><div class="pl-row"><button type="button" class="hresume pl-prime" id="plok">Inizia il piano</button><button type="button" class="hresume" id="plno">Annulla</button></div></div>';
   document.body.appendChild(ov);
   const f=$('#plf',ov),t=$('#plt',ov),d=$('#pld',ov),s=$('#pls',ov);
   f.value=String(Math.max(0,idIdx('MAT')));t.value=String(Math.max(0,idIdx('JHN')));
@@ -3630,7 +3666,7 @@ function renderHome(){
     /* su telefono la tendina si alza subito sul versetto 1 del capitolo, come per il Lessico */
     await go(last.bi,last.c,1,{open:true,quiet:sheetMode()});
     if(sheetMode())openSheet();};
-  $('#htools').replaceChildren(...HM_TOOLS.map(([t,n,d,p],i)=>{const ic=h('span',{class:'hm-ti','aria-hidden':'true'});ic.innerHTML='<svg viewBox="0 0 24 24">'+p+'</svg>';
+  $('#htools')&&$('#htools').replaceChildren(...HM_TOOLS.map(([t,n,d,p],i)=>{const ic=h('span',{class:'hm-ti','aria-hidden':'true'});ic.innerHTML='<svg viewBox="0 0 24 24">'+p+'</svg>';
     return h('button',{type:'button',class:'hm-tool hm-card',style:'--i:'+i,on:{click:()=>openTool(t)}},ic,h('span',{class:'hm-tt',text:n}),h('span',{class:'hm-td',text:d}));}));
   /* Recenti (escluso il capitolo gia' nella card Continua) */
   const rl=$('#hrecent');rl.replaceChildren();
