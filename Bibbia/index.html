@@ -53,6 +53,10 @@ input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable=""],[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* Selezione libera: il testo biblico si seleziona trascinando, come su una pagina web */
+#chapter,#chapter .v,#chapter .vn{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#chapter .v{cursor:text}
+#chapter ::selection{background:var(--accent-soft)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 #app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
@@ -2463,7 +2467,7 @@ function parseRefText(s){const m=s.match(/^((?:I{1,3}\s+)?[1-3]?\s*[A-Za-zÀ-ù 
 function richInto(parent,t){let it=false;for(const tok of verseStr(t).split(/(\u0001|\u0002|\n)/)){if(tok==='\u0001')it=true;else if(tok==='\u0002')it=false;else if(tok==='\n')parent.append(document.createElement('br'));else if(tok){if(it)parent.append(h('i',{text:tok}));else parent.append(tok);}}}
 function verseNode(t,v,id,c){
   const k=id+'.'+c+'.'+v;const tr=trActive();const poem=!tr&&t.includes('\n');
-  const sp=h(poem||tr?'div':'span',{class:'v'+(poem?' poem':'')+(tr?' tv':'')+((S.multiMode&&S.multiVerses.includes(v))||(!S.multiMode&&S.v===v)?' sel':''),id:'v'+v,'data-v':v,tabindex:0,role:'button','aria-label':'Versetto '+v,on:{click:()=>selectVerse(v),keydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectVerse(v);}}}});
+  const sp=h(poem||tr?'div':'span',{class:'v'+(poem?' poem':'')+(tr?' tv':'')+((S.multiMode&&S.multiVerses.includes(v))||(!S.multiMode&&S.v===v)?' sel':''),id:'v'+v,'data-v':v,tabindex:0,role:'button','aria-label':'Versetto '+v,on:{click:()=>{if(!getSelection().isCollapsed)return;selectVerse(v);},keydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectVerse(v);}}}});
   if(store.hl[k])sp.dataset.hl=store.hl[k];
   const vn=h('sup',{class:'vn',text:v,hidden:tr});
   if(tr){
@@ -5000,6 +5004,32 @@ mo.observe(document.body,{attributes:true,attributeFilter:['class']});
 /* le voci azionano i pulsanti originali (stessa logica di prima), poi il menu si chiude */
 const proxy=(mi,id)=>{const el=g(mi);if(el)el.addEventListener('click',()=>{const b=g(id);if(b)b.click();if(typeof closePops==='function')closePops();sync();});};
 proxy('mi-tr','trbtn');proxy('mi-multi','multiCopyToggle');proxy('mi-ink','inkbtn');
+/* Selezione libera: copia con numeri dei versetti a dimensione normale */
+(function(){
+  function fragText(frag){
+    frag.querySelectorAll('[hidden],[aria-hidden="true"],.mark').forEach(e=>e.remove());
+    frag.querySelectorAll('sup.vn').forEach(e=>e.replaceWith(document.createTextNode(e.textContent.trim()+' ')));
+    let o='';const nl=()=>{if(o&&!o.endsWith('\n'))o+='\n';};
+    (function w(n){
+      if(n.nodeType===3){o+=n.nodeValue;return;}
+      if(n.nodeType===1){
+        if(n.tagName==='BR'){o+='\n';return;}
+        const blk=/^(DIV|H1|H2|P)$/.test(n.tagName)||n.classList.contains('ln');
+        if(blk)nl();n.childNodes.forEach(w);if(blk)nl();return;
+      }
+      n.childNodes.forEach(w);
+    })(frag);
+    return o.split('\n').map(x=>x.replace(/[ \t\u00a0]+/g,' ').trim()).join('\n').replace(/\n{2,}/g,'\n').trim();
+  }
+  document.addEventListener('copy',e=>{
+    const sel=getSelection();if(!sel||sel.isCollapsed||!sel.rangeCount)return;
+    const ch=document.getElementById('chapter');
+    if(!ch||!ch.contains(sel.anchorNode)||!ch.contains(sel.focusNode))return;
+    const t=fragText(sel.getRangeAt(0).cloneContents());
+    if(!t)return;
+    e.clipboardData.setData('text/plain',t);e.preventDefault();
+  });
+})();
 /* "Scarica per uso offline" apre il suo pannello al posto del menu */
 g('mi-sto').addEventListener('click',e=>{e.stopPropagation();openStoria();});
 g('mi-off').addEventListener('click',e=>{e.stopPropagation();if(typeof togglePop==='function')togglePop('opop',e);});
