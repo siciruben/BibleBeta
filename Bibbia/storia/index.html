@@ -418,6 +418,19 @@ main .sp .nums span{display:inline;margin:0;font:500 12.5px var(--ui)}
   #chips{order:4;flex-basis:100%;min-width:0}
 }
 </style>
+<style>
+/* barra epoche, gruppi e lettere: linguette sottolineate (su schermi grandi resta la colonna laterale) */
+@media(max-width:899px){
+#chips#chips{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:2px 0!important}
+#chips#chips .chip{background:none;border:0;box-shadow:none;flex:none;margin:0}
+#chips .chip::after,#chips .chip::before{display:none}
+#chips .chip small{color:var(--ink2);opacity:1}#chips .chip b{color:var(--ink)}#chips#chips{gap:0!important}
+#chips#chips .chip{display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;gap:1px;height:46px;min-height:46px;min-width:64px;padding:0 10px;border-radius:0;border-bottom:3px solid transparent}
+#chips .chip b{font:650 15px var(--ui)}#chips .chip small{font:500 11.5px var(--ui)}
+#chips#chips .chip.on{border-bottom-color:var(--accent)}#chips#chips .chip.on *{color:var(--accent)}
+body[data-view=di] #chips .chip small{display:none}body[data-view=di] #chips#chips .chip{min-width:40px;height:38px;min-height:38px}
+}
+</style>
 </head>
 <body data-view="ev">
 <header>
