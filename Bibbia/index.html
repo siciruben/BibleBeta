@@ -1785,6 +1785,18 @@ body.home-on #navpill{visibility:hidden}
 .pl2-row.on .pl2-ck::before{background:var(--ink2);border-color:var(--ink2)}
 .pl2-go{flex:1;min-width:0;text-align:left;font-size:14.5px;color:var(--ink);padding:10px 0;min-height:44px}
 .pl2-row.on .pl2-go{color:var(--ink2);text-decoration:line-through}
+/* piani: testo a sinistra, icona del piano dentro un quadrato a destra */
+.plo-row{display:flex;gap:16px;align-items:stretch}
+.plo-b{flex:1;min-width:0;align-self:center}
+.plo-tile{width:84px;min-height:84px;align-self:stretch;border-radius:22px;background:var(--bg2);color:var(--ink2);display:grid;place-items:center;flex:none}
+.plo-tile svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.plo-tile.sm{width:64px;min-height:64px;border-radius:18px}
+.plo-tile.sm svg{width:30px;height:30px}
+#home .pl-card.plo{padding:16px}
+#home .plo .pl-t{font-size:20px;font-weight:700;letter-spacing:-.025em;line-height:1.2;margin:0}
+#home .plo .pl-d{font-size:13.5px;line-height:1.45;color:var(--ink2);margin-top:4px}
+.plo .hresume,.plan2 .hresume{margin-top:14px}
+.plan2 .pl2-chg{margin:6px 0 -4px -2px;padding:4px 2px}
 #home #hrecent:has(.hrec){gap:12px}
 #home #hrecent .hrec{padding:14px 18px;border-radius:22px}
 #home #hrecent .empty{padding:2px 4px}
@@ -3529,21 +3541,23 @@ function renderPlans(){
   if(!p){
     const n=B.reduce((t,b)=>t+b.v.length,0),pd=(n/365).toFixed(1).replace('.',',');
     box.innerHTML='<div class="pl-grid">'
-      +'<div class="pl-card hm-card"><span class="pl-ic">'+planSvg('year')+'</span><div class="pl-t">Bibbia in un anno</div><div class="pl-d">Da Genesi ad Apocalisse in 365 giorni, circa '+pd+' capitoli al giorno.</div><button type="button" class="pl-cta" data-pl="year">Inizia il piano</button></div>'
-      +'<div class="pl-card hm-card"><span class="pl-ic">'+planSvg('custom')+'</span><div class="pl-t">Piano personalizzato</div><div class="pl-d">Scegli da quale libro a quale libro leggere e in quanti giorni.</div><button type="button" class="pl-cta ghost" data-pl="custom">Crea il tuo piano</button></div>'
+      +'<div class="pl-card hm-card plo"><div class="plo-row"><div class="plo-b"><div class="pl-t">Bibbia in un anno</div><div class="pl-d">Da Genesi ad Apocalisse in 365 giorni, circa '+pd+' capitoli al giorno.</div></div><div class="plo-tile" aria-hidden="true">'+planSvg('year')+'</div></div><button type="button" class="hresume" data-pl="year">Inizia il piano</button></div>'
+      +'<div class="pl-card hm-card plo"><div class="plo-row"><div class="plo-b"><div class="pl-t">Piano personalizzato</div><div class="pl-d">Scegli da quale libro a quale libro leggere e in quanti giorni.</div></div><div class="plo-tile" aria-hidden="true">'+planSvg('custom')+'</div></div><button type="button" class="hresume" data-pl="custom">Crea il tuo piano</button></div>'
       +'</div>';
   }else{
     box.innerHTML='';
     const list=planList(p),days=Math.max(1,Math.min(p.days,list.length)),fin=p.d>days;
     const title=p.t==='year'?'Bibbia in un anno':'Piano personalizzato';
-    const eb='<div class="pl2-top"><div class="pl2-eb">Piano · '+title+'</div><button type="button" class="pl2-chg" data-pl="change">Cambia piano</button></div>';
+    const tl='<div class="plo-tile sm" aria-hidden="true">'+planSvg(p.t==='year'?'year':'custom')+'</div>';
+    const eb='<div class="pl2-eb">Piano · '+title+'</div>';
+    const chg='<button type="button" class="pl2-chg" data-pl="change">Cambia piano</button>';
     if(fin){
-      top.innerHTML='<div class="pl-card plan2">'+eb+'<div class="pl2-t">Piano completato</div><div class="pl2-d">Hai letto tutti i '+list.length+' capitoli in programma.</div><button type="button" class="pl2-new" data-pl="change">Scegli un nuovo piano</button></div>';
+      top.innerHTML='<div class="pl-card plan2"><div class="plo-row"><div class="plo-b">'+eb+'<div class="pl2-t">Piano completato</div><div class="pl2-d">Hai letto tutti i '+list.length+' capitoli in programma.</div></div>'+tl+'</div><button type="button" class="hresume" data-pl="change">Scegli un nuovo piano</button></div>';
     }else{
       const items=planDay(list,p.d,days),chk=(p.chkd===p.d&&p.chk)||[];
       const rows=items.map(it=>{const k=it.bi+':'+it.c,on=chk.includes(k),nm=B[it.bi].n+' '+it.c;
         return '<div class="pl2-row'+(on?' on':'')+'"><button type="button" class="pl2-ck" data-pl="chk" data-k="'+k+'" role="checkbox" aria-checked="'+on+'" aria-label="Segna come letto: '+nm+'">'+(on?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'')+'</button><button type="button" class="pl2-go" data-pl="open" data-bi="'+it.bi+'" data-c="'+it.c+'">'+nm+'</button></div>';}).join('');
-      top.innerHTML='<div class="pl-card plan2">'+eb+'<div class="pl2-t">Giorno '+p.d+' di '+days+'</div><div class="pl2-list">'+rows+'</div></div>';
+      top.innerHTML='<div class="pl-card plan2"><div class="plo-row"><div class="plo-b">'+eb+'<div class="pl2-t">Giorno '+p.d+' di '+days+'</div></div>'+tl+'</div><div class="pl2-list">'+rows+'</div>'+chg+'</div>';
     }
   }
   const onPl=e=>{const b=e.target.closest('[data-pl]');if(!b)return;const a=b.dataset.pl,pp=store.plan;
