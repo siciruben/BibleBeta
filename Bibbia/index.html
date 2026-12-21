@@ -1421,7 +1421,7 @@ body.home-on #navpill{visibility:hidden}
 #bar .pillb:hover{background:var(--accent-soft);color:var(--accent)}
 #bar .pillb[hidden]{display:none!important}
 #bar #verbtn .vabbr{box-shadow:none;padding:0;border-radius:0;font-size:12.5px;font-weight:600;letter-spacing:.05em}
-#bar #notesbtn{display:inline-flex;padding:0 14px 0 11px;font-size:13.5px}
+#bar #notesbtn{display:inline-flex;padding:0 14px 0 11px}
 #bar #notesbtn i{display:none}
 #bar #trbtn[aria-pressed="true"],#bar #multiCopyToggle[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 #morebtn[aria-expanded="true"]{background:var(--accent-soft);color:var(--accent)}
@@ -1459,8 +1459,7 @@ body.home-on #navpill{visibility:hidden}
   #bar #notesbtn{display:inline-flex!important}
   #bar #multiCopyToggle{display:none!important}
   #bar #setbtn{width:36px;height:36px;flex:none}
-  #bar #stobtn{display:inline-flex!important;align-items:center;gap:7px;flex:none;width:auto;height:36px;padding:0 14px;border-radius:999px;background:var(--bg2);color:var(--ink2);font:600 13px/1 var(--ui);order:3}
-  #bar #stobtn svg{width:18px;height:18px}
+  #bar #stobtn{display:inline-flex!important;order:3}
   #bar #stobtn .stl{display:inline}
   #bar #stobtn:hover{background:var(--accent-soft);color:var(--accent)}
   #bar #verbtn{order:1}#bar #notesbtn{order:2}#bar #trbtn{order:4}#bar #offtop{order:5}#bar #setbtn{order:6}
@@ -1490,7 +1489,7 @@ body.home-on #navpill{visibility:hidden}
   #bar .pillb{height:37px;padding:0 14px;font-size:13.5px}
   #bar .pillb svg{width:19px;height:19px}
   #bar #verbtn .vabbr{font-size:13px}
-  #bar #notesbtn{font-size:14px;padding:0 15px 0 12px}
+  #bar #notesbtn{padding:0 15px 0 12px}
   #bar #navpill{height:37px}
   #bar #navpill .ibtn{width:32px;height:33px}
   #bar #navpill .ibtn svg{width:18px;height:18px}
@@ -1507,7 +1506,6 @@ body.home-on #navpill{visibility:hidden}
   #bar .pillb{height:40px;padding:0 15px;font-size:14px}
   #bar .pillb svg{width:20px;height:20px}
   #bar #verbtn .vabbr{font-size:13.5px}
-  #bar #notesbtn{font-size:14.5px}
   #bar #setbtn{width:40px;height:40px}
   #bar #setbtn svg{width:21px;height:21px}
   #tabbar{height:64px;padding:0 8px}
@@ -1893,7 +1891,7 @@ body.home-on #navpill{visibility:hidden}
     <div class="baract" id="baract">
     <button class="ibtn" id="searchbtn" aria-label="Cerca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
     <button class="ibtn" id="mapbtn" aria-label="Mappa biblica" title="Mappa biblica"><svg viewBox="0 0 24 24"><path d="M12 20.5s-6-5.4-6-10.5a6 6 0 0 1 12 0c0 5.1-6 10.5-6 10.5z"/><circle cx="12" cy="10" r="2"/></svg></button>
-    <button class="ibtn" id="stobtn" aria-label="Storia biblica" title="Storia biblica"><svg viewBox="0 0 24 24"><path d="M5 20.5V11a7 7 0 0 1 14 0v9.5"/><path d="M3 20.5h18"/><path d="M9 20.5v-5.5a3 3 0 0 1 6 0v5.5"/></svg><span class="stl">Storia</span></button>
+    <button class="ibtn pillb" id="stobtn" aria-label="Storia biblica" title="Storia biblica"><svg viewBox="0 0 24 24"><path d="M5 20.5V11a7 7 0 0 1 14 0v9.5"/><path d="M3 20.5h18"/><path d="M9 20.5v-5.5a3 3 0 0 1 6 0v5.5"/></svg><span class="stl">Storia</span></button>
     <button class="ibtn vbtn pillb" id="verbtn" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button>
     <button class="ibtn pillb" id="trbtn" type="button" hidden aria-pressed="false" aria-label="Traduci"><svg viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.6 3.2 2.7 5.8 6 7.5M10 5c-.6 3.4-3 6.4-6.5 8M13 21l4-9 4 9M14.4 18h5.2"/></svg><span class="plbl">Traduci</span></button>
     <button class="ibtn pillb" id="multiCopyToggle" type="button" aria-label="Attiva selezione multipla" title="Selezione multipla"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><span class="plbl">Seleziona</span></button>
@@ -3690,7 +3688,7 @@ function renderPlans(){
 }
 function renderHome(){
   homeDay=dayNum();lockPortrait(true);
-  $('#hdate').textContent=homeDateText();$('#hgreet').textContent=greetText();
+  $('#hdate').textContent=homeDateText();$('#hgreet').textContent=greetText();requestAnimationFrame(fitGreet);
   hmStats();
   renderPlans();
   /* Continua a leggere */
@@ -3734,8 +3732,15 @@ function renderHome(){
   hmStart();
 }
 /* la home si aggiorna da sola al cambio di giorno */
+/* il saluto resta su una riga: se non ci sta, si rimpicciolisce un po' */
+function fitGreet(){const g=document.getElementById('hgreet');if(!g||!g.clientWidth)return;
+  g.style.fontSize='';g.style.whiteSpace='';
+  let fs=parseFloat(getComputedStyle(g).fontSize);const lh=1.08;
+  while(g.scrollHeight>fs*lh*1.5&&fs>22){fs-=1;g.style.fontSize=fs+'px';}}
+addEventListener('resize',()=>fitGreet());
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitGreet());
 function greetText(){const h=new Date().getHours();return h>=5&&h<14?'Buongiorno':h>=14&&h<18?'Buon pomeriggio':'Buonasera';}
-function homeTick(){const g=$('#hgreet');if(g&&g.textContent!==greetText())g.textContent=greetText();if(S.home&&homeDay!==dayNum())renderHome();}
+function homeTick(){const g=$('#hgreet');if(g&&g.textContent!==greetText()){g.textContent=greetText();fitGreet();}if(S.home&&homeDay!==dayNum())renderHome();}
 setInterval(homeTick,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)homeTick();});
 addEventListener('focus',homeTick);
