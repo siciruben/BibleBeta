@@ -57,8 +57,6 @@ input,textarea,select,[contenteditable=""],[contenteditable="true"]{-webkit-user
 #chapter,#chapter .v,#chapter .vn{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #chapter .v{cursor:text}
 #chapter ::selection{background:var(--accent-soft)}
-body.sel-on #reader{scroll-behavior:auto}
-::highlight(bbsel){background-color:rgba(0,122,255,.22)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 #app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
@@ -2124,6 +2122,10 @@ const S={bi:0,c:1,v:null,tab:'int',word:null,navView:'books',tok:0,loaded:null,m
 let lexItalianMode=false;
 const body=document.body;
 const isPhone=()=>matchMedia('(max-width:760px)').matches;
+/* telefono in verticale, lettura: il capitolo scorre con la pagina intera (la selezione nativa di iOS funziona bene solo cosi') */
+const docMode=()=>isPhone()&&!document.body.classList.contains('home-on');
+const scrEl=()=>docMode()?(document.scrollingElement||document.documentElement):document.getElementById('reader');
+const viewTop=()=>docMode()?document.getElementById('bar').getBoundingClientRect().bottom:document.getElementById('reader').getBoundingClientRect().top;
 /* telefono in orizzontale (schermo basso, tocco): Studio e' un pannello laterale a scomparsa */
 const LAND_Q='(orientation:landscape) and (max-height:520px) and (hover:none)';
 const isLand=()=>matchMedia(LAND_Q).matches;
@@ -2340,7 +2342,8 @@ async function go(bi,c,v,opt={}){
   renderPager();
   const rd=$('#reader');rd.style.scrollBehavior='auto';
   const tv=S.v||fv;
-  if(tv){const el=$('#v'+tv);if(el)rd.scrollTop=Math.max(0,el.offsetTop-120);}else rd.scrollTop=0;
+  const se=scrEl();
+  if(tv){const el=$('#v'+tv);if(el){if(docMode())se.scrollTop=Math.max(0,el.getBoundingClientRect().top+se.scrollTop-viewTop()-120);else rd.scrollTop=Math.max(0,el.offsetTop-120);}}else se.scrollTop=0;
   rd.style.scrollBehavior='';
   if(fv){const fe=$('#v'+fv);if(fe){
     const end=()=>{fe.classList.remove('flash','sel');};
@@ -2437,10 +2440,10 @@ function fillTranslations(bi,c,lines){
 /* Ridisegna il capitolo mantenendo in vista il versetto che si stava leggendo */
 function renderChapterKeep(){
   const rd=$('#reader');if(!S.loaded)return;
-  const top=rd.getBoundingClientRect().top+8;let anchor=null;
+  const top=viewTop()+8;let anchor=null;
   for(const el of $$('#chapter .v')){if(el.getBoundingClientRect().bottom>top){anchor=+el.dataset.v;break;}}
   renderChapter(S.loaded,S.bi,S.c);
-  if(anchor){const el=$('#v'+anchor);if(el){rd.style.scrollBehavior='auto';rd.scrollTop+=el.getBoundingClientRect().top-top;rd.style.scrollBehavior='';}}
+  if(anchor){const el=$('#v'+anchor);if(el){rd.style.scrollBehavior='auto';scrEl().scrollTop+=el.getBoundingClientRect().top-top;rd.style.scrollBehavior='';}}
 }
 function renderChapter(d,bi,c){
   const art=$('#chapter');art.replaceChildren();art.lang=VERSIONS[curVi()].lang;art.classList.remove('enter');void art.offsetWidth;art.classList.add('enter');
@@ -2552,8 +2555,8 @@ function closeSheet(){const i=$('#insp');i.style.transform='';i.classList.remove
 function revealVerse(){
   if(!isPhone()||!S.v)return; /* in orizzontale il pannello e' laterale: il versetto resta visibile */
   setTimeout(()=>{const el=$('#v'+S.v),rd=$('#reader');if(!el)return;
-    const r=el.getBoundingClientRect(),rr=rd.getBoundingClientRect(),top=innerHeight-$('#insp').offsetHeight;
-    if(r.top<rr.top+8||r.bottom>top-16)rd.scrollTop+=r.top-rr.top-24;},80);
+    const r=el.getBoundingClientRect(),rr={top:viewTop()},top=innerHeight-$('#insp').offsetHeight;
+    if(r.top<rr.top+8||r.bottom>top-16)scrEl().scrollTop+=r.top-rr.top-24;},80);
 }
 function curKey(){return B[S.bi].id+'.'+S.c+'.'+S.v;}
 async function renderInspector(){
@@ -3749,7 +3752,8 @@ function bindExtra(){setTimeout(bindMobile,0);setTimeout(bindDiag,0);setTimeout(
   $('#hsearch').onclick=openSearch;
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!store.set.th)applySettings();});
   const rd=$('#reader'),pg=$('#prog');
-  rd.addEventListener('scroll',()=>{const m=rd.scrollHeight-rd.clientHeight;pg.style.transform='scaleX('+(m>0?rd.scrollTop/m:0)+')';},{passive:true});
+  const updProg=()=>{const e=scrEl(),m=docMode()?e.scrollHeight-innerHeight:e.scrollHeight-e.clientHeight;pg.style.transform='scaleX('+(m>0?Math.min(1,e.scrollTop/m):0)+')';};
+  rd.addEventListener('scroll',updProg,{passive:true});addEventListener('scroll',updProg,{passive:true});
   let sx=null,sy=0,st=0;
   rd.addEventListener('touchstart',e=>{if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();}else sx=null;},{passive:true});
   rd.addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;
@@ -3814,9 +3818,9 @@ function bindHeal(){
   function stuck(){return stand()&&isPhone()&&!document.body.classList.contains('kb')&&(maxVH-innerHeight>4||screen.height-innerHeight>4);}
   function heal(){
     if(busy||!stuck())return;const sl=getSelection();if(sl&&!sl.isCollapsed)return;busy=true;
-    const app=$('#app'),rd=$('#reader'),st=rd?rd.scrollTop:0;
+    const app=$('#app'),se=scrEl(),st=se?se.scrollTop:0;
     veil.style.opacity='1';
-    setTimeout(()=>{app.style.display='none';void app.offsetHeight;app.style.display='';if(rd)rd.scrollTop=st;
+    setTimeout(()=>{app.style.display='none';void app.offsetHeight;app.style.display='';if(se)se.scrollTop=st;
       setTimeout(()=>{veil.style.opacity='0';busy=false;},120);},150);
   }
   const later=ms=>setTimeout(heal,ms);
@@ -4111,6 +4115,17 @@ if(SW_OK){
 #a2hs p{margin:0 0 12px;font-size:14px;color:var(--ink2)}
 #a2hs .actions{justify-content:flex-end}
 body.nav-open #a2hs,body.sheet-open #a2hs,body.search-open #a2hs,body.kb #a2hs{display:none}
+
+/* ===== Telefono, lettura: scorre la pagina intera (selezione nativa iOS) ===== */
+@media (max-width:760px){
+  html{height:auto}
+  body:not(.home-on){height:auto;min-height:100%;overflow-x:hidden;overflow-y:visible}
+  body:not(.home-on) #app{position:static;display:block;height:auto;min-height:100vh;min-height:100dvh}
+  body:not(.home-on) #bar{position:sticky;top:0}
+  body:not(.home-on) #body{display:block;position:static}
+  body:not(.home-on) #reader{overflow:visible;height:auto;min-height:0;scroll-behavior:auto}
+  .scrim{touch-action:none}
+}
 </style>
 <script>
 (function(){
@@ -4846,7 +4861,7 @@ function drawTile(i){
   if(cur&&cur.b[1]>=t0&&cur.b[0]<=t1)stroke(g,cur,W/2,top);
 }
 function ensureTiles(){
-  const st=rd.scrollTop,vh=rd.clientHeight,a=Math.max(0,Math.floor((st-TH)/TH)),z=Math.min(Math.ceil(Hc/TH)-1,Math.floor((st+vh+TH)/TH));
+  const dm=docMode(),st=dm?Math.max(0,-rd.getBoundingClientRect().top):rd.scrollTop,vh=dm?innerHeight:rd.clientHeight,a=Math.max(0,Math.floor((st-TH)/TH)),z=Math.min(Math.ceil(Hc/TH)-1,Math.floor((st+vh+TH)/TH));
   for(const[i,c]of tiles)if(i<a||i>z){c.remove();tiles.delete(i);}
   for(let i=a;i<=z;i++){if(tiles.has(i))continue;const h=Math.min(TH,Hc-i*TH);if(h<=0)continue;
     const c=document.createElement('canvas');c._h=h;c.width=Math.max(1,Math.round(W*D));c.height=Math.max(1,Math.round(h*D));
@@ -4868,7 +4883,7 @@ new ResizeObserver(fit).observe(rd);new ResizeObserver(fit).observe(chapter);
 let mt=0;new MutationObserver(()=>{clearTimeout(mt);mt=setTimeout(fit,120);}).observe(chapter,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 window.addEventListener('resize',fit);
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',fit);
-let st0=0;rd.addEventListener('scroll',()=>{ensureTiles();clearTimeout(st0);st0=setTimeout(fit,220);},{passive:true}); /* a scroll fermo si ricontrolla la posizione dei tratti */
+let st0=0;const onScr=()=>{ensureTiles();clearTimeout(st0);st0=setTimeout(fit,220);};rd.addEventListener('scroll',onScr,{passive:true});addEventListener('scroll',onScr,{passive:true}); /* a scroll fermo si ricontrolla la posizione dei tratti */
 /* tratti scritti con una versione precedente (coordinate assolute): si agganciano al versetto più vicino */
 function migrate(){
   if(!strokes.some(s=>!s.a))return;
@@ -4908,7 +4923,7 @@ wrap.addEventListener('pointerdown',e=>{
   cur={t:P.tool==='hl'?'h':'p',c:P.color,w:P.size,p:[x,y,pr],b:[y,y],_an:anchorAt(e.clientX,e.clientY)};sched(cur.b);
 });
 wrap.addEventListener('pointermove',e=>{
-  if(drag&&e.pointerId===drag.id){rd.scrollTo({top:rd.scrollTop-(e.clientY-drag.y),behavior:'instant'});drag.y=e.clientY;return;}
+  if(drag&&e.pointerId===drag.id){if(docMode())scrollTo({top:scrollY-(e.clientY-drag.y),behavior:'instant'});else rd.scrollTo({top:rd.scrollTop-(e.clientY-drag.y),behavior:'instant'});drag.y=e.clientY;return;}
   if(ers){const[x,y]=pos(e);erase(x,y);return;}
   if(!cur)return;
   const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];
@@ -5023,42 +5038,6 @@ proxy('mi-tr','trbtn');proxy('mi-multi','multiCopyToggle');proxy('mi-ink','inkbt
     })(frag);
     return o.split('\n').map(x=>x.replace(/[ \t\u00a0]+/g,' ').trim()).join('\n').replace(/\n{2,}/g,'\n').trim();
   }
-  /* Safari iOS nasconde l'evidenziazione nativa quando un estremo della selezione esce dal contenitore che scorre:
-     in quel caso la ridisegniamo noi dentro il testo (CSS Custom Highlight API), cosi' resta visibile mentre si scorre */
-  (function(){
-    const rd=document.getElementById('reader');
-    if(!rd||!window.CSS||!CSS.highlights||typeof Highlight==='undefined')return;
-    const inCh=n=>{const c=document.getElementById('chapter');return !!(c&&n&&c.contains(n));};
-    let raf=0;
-    function edge(n,o,fwd){
-      const r=document.createRange();
-      try{
-        if(n.nodeType===3){
-          const L=n.nodeValue.length;
-          if(fwd){if(o<L){r.setStart(n,o);r.setEnd(n,o+1);}else if(o>0){r.setStart(n,o-1);r.setEnd(n,o);}else return null;}
-          else{if(o>0){r.setStart(n,o-1);r.setEnd(n,o);}else if(L>0){r.setStart(n,0);r.setEnd(n,1);}else return null;}
-        }else{r.setStart(n,o);r.collapse(true);}
-      }catch(_){return null;}
-      const q=r.getClientRects()[0]||r.getBoundingClientRect();
-      return q&&(q.height||q.width)?q:null;
-    }
-    function sync(){
-      raf=0;
-      const s=getSelection();
-      if(!s||!s.rangeCount||s.isCollapsed||!inCh(s.anchorNode)||!inCh(s.focusNode)){
-        CSS.highlights.delete('bbsel');document.body.classList.remove('sel-on');return;
-      }
-      document.body.classList.add('sel-on');
-      const r=s.getRangeAt(0),rr=rd.getBoundingClientRect();
-      const st=edge(r.startContainer,r.startOffset,true),en=edge(r.endContainer,r.endOffset,false);
-      const off=(st&&st.bottom<rr.top+40)||(en&&en.top>rr.bottom)||(st&&st.top>rr.bottom)||(en&&en.bottom<rr.top);
-      if(off)CSS.highlights.set('bbsel',new Highlight(r.cloneRange()));else CSS.highlights.delete('bbsel');
-    }
-    const sched=()=>{if(!raf)raf=requestAnimationFrame(sync);};
-    document.addEventListener('selectionchange',sched);
-    rd.addEventListener('scroll',sched,{passive:true});
-    addEventListener('resize',sched);
-  })();
   document.addEventListener('copy',e=>{
     const sel=getSelection();if(!sel||sel.isCollapsed||!sel.rangeCount)return;
     const ch=document.getElementById('chapter');
