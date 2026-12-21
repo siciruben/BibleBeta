@@ -6,7 +6,8 @@
 <title>Mappa biblica</title>
 <meta name="theme-color" id="tc" content="#1c1c1e">
 <script>(function(){var d=document.documentElement,t,s={};try{s=JSON.parse(localStorage.getItem('godeep:v1')||'{}').set||{};t=s.th}catch(e){}
-if(t!=='light'&&t!=='dark'&&t!=='pergamena'&&t!=='custom')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t);d.style.setProperty('--topx',(Math.max(0,Math.min(80,+s.top||0)))+'px');})();</script>
+var p=s.pal;if(p&&p.base){t=p.base;for(var k in p.vars)d.style.setProperty(k,p.vars[k]);}
+else if(t!=='light'&&t!=='dark'&&t!=='pergamena')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t);d.style.setProperty('--topx',(Math.max(0,Math.min(80,+s.top||0)))+'px');})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mappa biblica">
@@ -416,31 +417,18 @@ const alpha = (c, a) => { const v = rgb(c); return `rgba(${v[0]},${v[1]},${v[2]}
    Tema (condiviso con l'app: localStorage "godeep:v1")
    ===================================================================== */
 const LS = 'godeep:v1', MS = 'mappa:v1';
-const CU_DEF = { bg: '#f7f7f8', bg2: '#eeeef0', card: '#ffffff', ink: '#1c1c1e', ink2: '#6c6c70', accent: '#b8532f' };
 let pal = {};
-let customKeys = [];
+let customKeys = Array.from(document.documentElement.style).filter(k => k.startsWith('--') && k !== '--topx');
 function applyTheme() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(LS) || '{}').set || {}; } catch (e) {}
   let t = s.th;
-  if (!['light', 'dark', 'pergamena', 'custom'].includes(t)) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  if (!['light', 'dark', 'pergamena'].includes(t)) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   const r = document.documentElement;
   customKeys.forEach(k => r.style.removeProperty(k)); customKeys = [];
+  const p = s.pal;
+  if (p && p.base) { t = p.base; for (const k in p.vars) { r.style.setProperty(k, p.vars[k]); customKeys.push(k); } }
   r.setAttribute('data-theme', t);
-  if (t === 'custom' && s.cu && s.cu.bg) {
-    const c = { ...CU_DEF, ...s.cu }, dk = lumi(c.bg) < .4;
-    const sea = mixc(c.bg, dk ? '#0b1620' : '#5d8aa3', dk ? .5 : .3);
-    const v = {
-      '--bg': c.bg, '--bg2': c.bg2, '--card': c.card, '--ink': c.ink, '--ink2': c.ink2, '--ink3': mixc(c.ink2, c.bg, .45),
-      '--line': alpha(c.ink, .12), '--accent': c.accent, '--accent-ink': lumi(c.accent) > .45 ? '#1c1c1e' : '#ffffff',
-      '--accent-soft': alpha(c.accent, .13), '--glass': alpha(c.bg, .72), '--panel': alpha(c.bg, .9),
-      '--shadow': '0 14px 44px ' + (dk ? 'rgba(0,0,0,.55)' : alpha(c.ink, .16)), 'color-scheme': dk ? 'dark' : 'light',
-      '--m-sea': sea, '--m-sea2': mixc(sea, c.ink, .08), '--m-land': c.bg, '--m-coast': mixc(sea, c.ink, .35),
-      '--m-lake': mixc(sea, c.bg, .25), '--m-river': mixc('#5d8aa3', c.bg, dk ? .45 : .1), '--m-border': mixc(c.bg, c.ink, .3),
-      '--m-ink': c.ink, '--m-ink2': c.ink2, '--m-water': mixc('#4f7f94', c.bg, dk ? .2 : 0), '--m-halo': c.bg, '--m-mount': mixc('#8a5a3a', c.ink, dk ? .1 : 0),
-    };
-    for (const k in v) { r.style.setProperty(k, v[k]); customKeys.push(k); }
-  }
   const g = n => getComputedStyle(r).getPropertyValue(n).trim();
   pal = { sea: g('--m-sea'), sea2: g('--m-sea2'), land: g('--m-land'), coast: g('--m-coast'), lake: g('--m-lake'), river: g('--m-river'),
           border: g('--m-border'), ink: g('--m-ink'), ink2: g('--m-ink2'), water: g('--m-water'), halo: g('--m-halo'), mount: g('--m-mount'),
