@@ -303,6 +303,12 @@ body{touch-action:manipulation}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#panel,#toast{transition:none}.sp{animation:none}}
 </style>
+<style>
+/* pulsanti da 40px come nel resto dell'app, icone nel colore dominante */
+#fback,.cb{width:40px;height:40px}
+.cg .cb{height:40px}
+#fback,#ctl .cb:not([aria-pressed="true"]),#mbar button svg{color:var(--accent)}
+</style>
 </head>
 <body>
 <div id="app">
@@ -1246,7 +1252,7 @@ function drawPlaces(vb, grid) {
 }
 function symbolSize(p) { return p.tier === 3 ? 5.6 : p.tier === 2 ? 4.5 : 3.6; }
 function drawSymbol(p, x, y, r, sel) {
-  const ink = sel ? pal.accent : pal.ink, k = p.k;
+  const ink = pal.accent, k = p.k;
   ctx.save(); ctx.translate(x, y);
   if (p.c === 'm') {
     const s = r * 1.35; ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(s * 1.05, s * .75); ctx.lineTo(-s * 1.05, s * .75); ctx.closePath();
@@ -2178,7 +2184,7 @@ function bindLayers() {
     [sv('<path d="M10 3.5L17 16H3z" fill="var(--m-mount)"/>'), 'Monte'],
     [sv('<circle cx="10" cy="10" r="5" fill="var(--m-water)"/>'), 'Sorgente, pozzo'],
     [sv('<path d="M2 14c5-9 11-9 16 0" fill="none" stroke="var(--m-river)" stroke-width="2.4" stroke-linecap="round"/>'), 'Fiume'],
-    [sv('<path d="M3 5.5l5-2 4 2 5-1.5v11l-5 1.5-4-2-5 2z" fill="rgba(184,83,47,.14)" stroke="#b8532f" stroke-width="1.4" stroke-dasharray="2.5 2" stroke-linejoin="round"/>'), 'Regione'],
+    [sv('<path d="M3 5.5l5-2 4 2 5-1.5v11l-5 1.5-4-2-5 2z" style="fill:var(--accent-soft);stroke:var(--accent)" stroke-width="1.4" stroke-dasharray="2.5 2" stroke-linejoin="round"/>'), 'Regione'],
     [sv('<path d="M10 3.5l6.500 6.500-6.500 6.500L3.500 10z" fill="var(--ink)"/>'), 'Altro'],
   ].map(([i, t]) => `<div>${i}${t}</div>`).join('');
 }
