@@ -709,7 +709,10 @@ function renderSnap() {
 }
 function planSnap() {      // prepara l'immagine a mappa ferma, cosi' il prossimo movimento parte subito
   clearTimeout(snapT);
-  snapT = setTimeout(() => { if (performance.now() - lastMove >= SETTLE && !S.anim && !S.inertia && !drag && !S.jplay) renderSnap(); }, 220);
+  snapT = setTimeout(() => {
+    const go = () => { if (performance.now() - lastMove >= SETTLE && !S.anim && !S.inertia && !drag && !S.jplay) renderSnap(); };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 600 }); else go();
+  }, 220);
 }
 function snapPlace() {
   const s = sz(), k = s / (256 * Math.pow(2, snap.z)), w = snap.W * k, h2 = snap.H * k;
@@ -737,13 +740,16 @@ const RSRC = {
   shade: 'https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',
   atlas: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}',
 };
+/* le tessere arrivano a raffica: un solo ridisegno ogni 60 ms invece di uno per tessera */
+let gver = 0, tdT = 0;
+function tileDirty() { gver++; if (!tdT) tdT = setTimeout(() => { tdT = 0; dirty(); }, 60); }
 const tiles = new Map(); const failedBy = { shade: 0, atlas: 0 }; let atlasFail = false;
 function tile(src, z, x, y) {
   const k = src + '/' + z + '/' + x + '/' + y; let t = tiles.get(k);
   if (t) { tiles.delete(k); tiles.set(k, t); return t; }
-  if (tiles.size > 400) { const first = tiles.keys().next().value; tiles.delete(first); }
+  if (tiles.size > 700) { const first = tiles.keys().next().value; tiles.delete(first); }
   const img = new Image(); t = { img, ok: false, err: false };
-  img.onload = () => { t.ok = true; dirty(); };
+  img.onload = () => { t.ok = true; tileDirty(); };
   img.onerror = () => {
     t.err = true;
     if (++failedBy[src] > 12) { if (src === 'shade') prefs.relief_failed = true; else { atlasFail = true; dirty(); } }
@@ -758,9 +764,14 @@ function tileRect(x, y, n) {
   return [X0, Y0, Math.max(1, X1 - X0), Math.max(1, Y1 - Y0)];
 }
 function eachTile(vb, tzMin, tzMax, fn) {
-  const tz = clamp(Math.round(S.z + .2), tzMin, tzMax), n = Math.pow(2, tz);
-  const x0 = Math.floor(vb[0] * n), x1 = Math.floor(vb[2] * n), y0 = Math.floor(vb[1] * n), y1 = Math.floor(vb[3] * n);
-  if ((x1 - x0 + 1) * (y1 - y0 + 1) > 90) return;
+  let tz = clamp(Math.round(S.z + .2), tzMin, tzMax), n, x0, x1, y0, y1;
+  for (;;) {               // schermi grandi: se servono troppe tessere si sale di un livello (meno tessere, piu' grandi)
+    n = Math.pow(2, tz);
+    x0 = Math.floor(vb[0] * n); x1 = Math.floor(vb[2] * n); y0 = Math.floor(vb[1] * n); y1 = Math.floor(vb[3] * n);
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) <= 120 || tz <= tzMin) break;
+    tz--;
+  }
+  if ((x1 - x0 + 1) * (y1 - y0 + 1) > 400) return;
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
     if (y < 0 || y >= n) continue;
     fn(tz, ((x % n) + n) % n, y, tileRect(x, y, n));
@@ -817,7 +828,7 @@ const terr = new Map(); let terrFail = 0, terrOff = false;
 function terrTile(z, x, y) {
   const k = z + '/' + x + '/' + y; let t = terr.get(k);
   if (t) { terr.delete(k); terr.set(k, t); return t; }
-  if (terr.size > 160) { const first = terr.keys().next().value; terr.delete(first); }
+  if (terr.size > 420) { const first = terr.keys().next().value; terr.delete(first); }
   t = { ok: false, el: null, key: '', land: null, sea: null }; terr.set(k, t);
   const img = new Image(); img.crossOrigin = 'anonymous';
   img.onload = () => {
@@ -828,7 +839,7 @@ function terrTile(z, x, y) {
       for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) {
         const o = ((j * 2) * 256 + i * 2) * 4; el[j * TN + i] = d[o] * 256 + d[o + 1] + d[o + 2] / 256 - 32768;
       }
-      t.el = el; t.ok = true; dirty();
+      t.el = el; t.ok = true; try { terrCanvases(t); } catch (e) {} tileDirty();
     } catch (e) { if (++terrFail > 3) terrOff = true; }
   };
   img.onerror = () => { if (++terrFail > 12) { terrOff = true; dirty(); } };
@@ -923,15 +934,42 @@ function forced(p) {
   return S.sel === p || (S.journey && S.journey.set.has(p.id)) || (S.chapter && S.chapter.set.has(p.id));
 }
 
-function draw(offscreen) {
-  if (!BASE) return;
-  const W = S.W, H = S.H, s = sz(), vb = viewBounds(40);
-  ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-  ctx.fillStyle = pal.sea; ctx.fillRect(0, 0, W, H);
-  hits = [];
-
-  const lod = S.z < 5.6 ? 0 : S.z < 7.8 ? 1 : 2;
-  // ---- terra
+/* ---------------------------------------------------------------------
+   Terreno (mare, profondita', terra, rilievo): e' la parte piu' pesante del disegno.
+   - niente clip() sul contorno delle terre: il rilievo si compone su un livello a parte
+     (terra opaca + tessere con fusione), poi si ritaglia UNA volta con 'destination-in';
+   - sul mare le tessere di profondita' si disegnano senza ritaglio: la terra le ricopre;
+   - il risultato finito resta in cache: se la vista non cambia (animazioni, selezioni,
+     etichette) si ridisegna con una sola copia dell'immagine.
+   --------------------------------------------------------------------- */
+const GND = [{ key: '', ll: null, fin: null, path: null }, { key: '', ll: null }];   // 0: schermo, 1: immagine di scorrimento
+function sizedCanvas(o, name, w, h) {
+  let c = o[name]; if (!c) c = o[name] = document.createElement('canvas');
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  return c;
+}
+function drawGround(vb, lod) {
+  const main = ctx.canvas === cv, gc = GND[main ? 0 : 1];
+  const on = online();
+  const seaTerr = prefs.rdepth && !terrOff && on;
+  const rs = reliefStyle();
+  const tintOn = prefs.rtint > 0 && rs === 'atlas' && !terrOff && on;
+  const shadeOn = prefs.relief && !prefs.relief_failed && S.z >= 4.2 && prefs.rint > 0 && on;
+  if (!main) return paintGround(gc, vb, lod, rs, seaTerr, tintOn, shadeOn);
+  const key = [S.u, S.v, S.z, S.W, S.H, S.dpr, gver, pal.sea, pal.sea2, pal.land, pal.coast, pal.dark ? 1 : 0, rs, seaTerr ? 1 : 0, prefs.rdepth ? 1 : 0,
+    tintOn ? prefs.rtint : 0, shadeOn ? prefs.rint : 0].join('|');
+  const real = ctx;
+  if (gc.key !== key || !gc.fin) {
+    const fin = sizedCanvas(gc, 'fin', cv.width, cv.height), g = fin.getContext('2d', { alpha: false });
+    ctx = g; g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+    try { gc.path = paintGround(gc, vb, lod, rs, seaTerr, tintOn, shadeOn); gc.key = key; }
+    finally { ctx = real; }
+  }
+  real.save(); real.setTransform(1, 0, 0, 1, 0, 0); real.drawImage(gc.fin, 0, 0); real.restore();
+  return gc.path;
+}
+function paintGround(gc, vb, lod, rs, seaTerr, tintOn, shadeOn) {
+  const W = S.W, H = S.H;
   const landPath = new Path2D();
   for (const r of BASE.land[lod]) {
     if (!inter(r.b, vb)) continue;
@@ -939,15 +977,19 @@ function draw(offscreen) {
     for (let i = 2; i < a.length; i += 2) landPath.lineTo(toX(a[i]), toY(a[i + 1]));
     landPath.closePath();
   }
+  ctx.fillStyle = pal.sea; ctx.fillRect(0, 0, W, H);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  // profondita' del mare (solo fuori dalla terra)
-  const seaTerr = prefs.rdepth && !terrOff && online();
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'medium';
+  // profondita' del mare (la terra, disegnata dopo, copre le tessere che finiscono sotto di lei)
   if (seaTerr) {
-    ctx.save();
-    const outside = new Path2D(); outside.rect(-60, -60, W + 120, H + 120); outside.addPath(landPath); ctx.clip(outside, 'evenodd');
-    drawTerr(vb, 'sea');
-    ctx.restore();
+    const q = Math.min(S.dpr, 1);
+    if (q < S.dpr) {    // le tessere di quota sono gia' a bassa risoluzione: si compongono a risoluzione CSS e si ingrandiscono una volta sola
+      const dst = ctx, lo = sizedCanvas(gc, 'ls', Math.round(S.W * q), Math.round(S.H * q)), g = lo.getContext('2d');
+      ctx = g;
+      try { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, lo.width, lo.height); g.setTransform(q, 0, 0, q, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium'; drawTerr(vb, 'sea'); }
+      finally { ctx = dst; }
+      dst.save(); dst.setTransform(1, 0, 0, 1, 0, 0); dst.drawImage(lo, 0, 0, dst.canvas.width, dst.canvas.height); dst.restore();
+    } else drawTerr(vb, 'sea');
   } else if (prefs.rdepth) {
     // senza rete: piattaforma costiera simulata con aloni sfumati
     ctx.strokeStyle = alpha(pal.sea2, pal.dark ? .3 : .28); ctx.lineWidth = 30; ctx.stroke(landPath);
@@ -956,34 +998,59 @@ function draw(offscreen) {
   // alone costiero
   ctx.strokeStyle = alpha(pal.sea2, pal.dark ? .55 : .5); ctx.lineWidth = 14; ctx.stroke(landPath);
   ctx.strokeStyle = alpha(pal.sea2, pal.dark ? .7 : .6); ctx.lineWidth = 7; ctx.stroke(landPath);
-  ctx.fillStyle = pal.land; ctx.fill(landPath, 'evenodd');
-  const rs = reliefStyle(), rI = clamp(prefs.rint, 0, 1) / .5;
-  // colori per altitudine: solo nello stile "Atlante colorato"; "Ombreggiato" resta in sole sfumature
-  const tintOn = prefs.rtint > 0 && rs === 'atlas' && !terrOff && online();
-  const drawTint = () => {
-    ctx.save(); ctx.clip(landPath, 'evenodd');
-    // chiaro: moltiplica sotto l'ombreggiatura; scuro: sopra, con fusione "color" (tinta/saturazione dei colori, luminosita' del rilievo)
-    ctx.globalCompositeOperation = pal.dark ? 'color' : 'multiply';
-    ctx.globalAlpha = clamp(prefs.rtint, 0, 1) * (pal.dark ? .85 : .9);
-    drawTerr(vb, 'land');
-    ctx.restore();
-  };
-  if (tintOn && !pal.dark) drawTint();
-  // ombreggiatura: piu' morbida da lontano, piu' netta da vicino
-  if (prefs.relief && !prefs.relief_failed && S.z >= 4.2 && prefs.rint > 0) {
-    ctx.save(); ctx.clip(landPath, 'evenodd');
-    if (rs === 'atlas') {
-      ctx.globalCompositeOperation = pal.dark ? 'screen' : 'multiply';
-      ctx.globalAlpha = clamp(pal.dark ? .1 + prefs.rint * .3 : .3 + prefs.rint * .8, 0, .95);
-    } else {
-      ctx.globalCompositeOperation = pal.dark ? 'screen' : 'multiply';
-      ctx.globalAlpha = clamp((pal.dark ? clamp(.17 + (S.z - 5) * .04, .17, .34) : clamp(.34 + (S.z - 5) * .07, .34, .68)) * rI, 0, .95);
-    }
-    drawRelief(vb, rs);
-    ctx.restore();
+  if (!tintOn && !shadeOn) {
+    ctx.fillStyle = pal.land; ctx.fill(landPath, 'evenodd');
+  } else {
+    // livello della terra: colore pieno + colori per altitudine ("Atlante colorato") + ombreggiatura
+    const tw = ctx.canvas.width, th = ctx.canvas.height, dst = ctx, ll = sizedCanvas(gc, 'll', tw, th), gl = ll.getContext('2d');
+    const q = Math.min(S.dpr, 1), low = q < S.dpr;
+    const lo = low ? sizedCanvas(gc, 'lo', Math.round(W * q), Math.round(H * q)) : null, g = low ? lo.getContext('2d') : gl;
+    ctx = g;
+    try {
+      g.setTransform(low ? q : S.dpr, 0, 0, low ? q : S.dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      g.fillStyle = pal.land; g.fillRect(0, 0, W, H);
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium';
+      const tint = () => {
+        // chiaro: moltiplica sotto l'ombreggiatura; scuro: sopra, con fusione "color" (tinta/saturazione dei colori, luminosita' del rilievo)
+        g.globalCompositeOperation = pal.dark ? 'color' : 'multiply';
+        g.globalAlpha = clamp(prefs.rtint, 0, 1) * (pal.dark ? .85 : .9);
+        drawTerr(vb, 'land');
+      };
+      const shade = () => {
+        // ombreggiatura: piu' morbida da lontano, piu' netta da vicino
+        const rI = clamp(prefs.rint, 0, 1) / .5;
+        g.globalCompositeOperation = pal.dark ? 'screen' : 'multiply';
+        g.globalAlpha = rs === 'atlas' ? clamp(pal.dark ? .1 + prefs.rint * .3 : .3 + prefs.rint * .8, 0, .95)
+          : clamp((pal.dark ? clamp(.17 + (S.z - 5) * .04, .17, .34) : clamp(.34 + (S.z - 5) * .07, .34, .68)) * rI, 0, .95);
+        drawRelief(vb, rs);
+      };
+      if (pal.dark) { if (shadeOn) shade(); if (tintOn) tint(); } else { if (tintOn) tint(); if (shadeOn) shade(); }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      if (low) {         // dal livello a bassa risoluzione a quello pieno
+        gl.setTransform(1, 0, 0, 1, 0, 0); gl.globalCompositeOperation = 'copy'; gl.globalAlpha = 1;
+        gl.imageSmoothingEnabled = true; gl.imageSmoothingQuality = 'medium'; gl.drawImage(lo, 0, 0, tw, th);
+        gl.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+      }
+      gl.globalCompositeOperation = 'destination-in';
+      gl.fillStyle = '#000'; gl.fill(landPath, 'evenodd');
+      gl.globalCompositeOperation = 'source-over';
+    } finally { ctx = dst; }
+    dst.save(); dst.setTransform(1, 0, 0, 1, 0, 0); dst.drawImage(ll, 0, 0); dst.restore();
   }
-  if (tintOn && pal.dark) drawTint();
   ctx.strokeStyle = alpha(pal.coast, .95); ctx.lineWidth = .9; ctx.stroke(landPath);
+  return landPath;
+}
+
+function draw(offscreen) {
+  if (!BASE) return;
+  const W = S.W, H = S.H, s = sz(), vb = viewBounds(40);
+  ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+  ctx.fillStyle = pal.sea; ctx.fillRect(0, 0, W, H);
+  hits = [];
+
+  const lod = S.z < 5.6 ? 0 : S.z < 7.8 ? 1 : 2;
+  // ---- mare, rilievo e terra: vengono composti fuori schermo e tenuti in cache (vedi drawGround)
+  const landPath = drawGround(vb, lod);
   lastLand = landPath; drawTerritories(landPath, vb);
 
   // ---- laghi e fiumi
@@ -2185,7 +2252,10 @@ function applyHash() {
 }
 let toastT = 0;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
-function savePrefs() { const o = { ...prefs }; delete o.relief_failed; store.set(MS, o); }
+let spT = 0;
+function flushPrefs() { if (!spT) return; clearTimeout(spT); spT = 0; const o = { ...prefs }; delete o.relief_failed; store.set(MS, o); }
+function savePrefs() { clearTimeout(spT); spT = setTimeout(flushPrefs, 350); }
+addEventListener('pagehide', flushPrefs); document.addEventListener('visibilitychange', () => { if (document.hidden) flushPrefs(); });
 
 /* livelli e legenda */
 function bindLayers() {
