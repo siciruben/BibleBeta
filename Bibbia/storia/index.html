@@ -408,6 +408,16 @@ main .sp .nums{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px}
 main .sp .nums div{display:flex;align-items:baseline;gap:4px;font:700 13px/1.3 var(--ui);letter-spacing:0}
 main .sp .nums span{display:inline;margin:0;font:500 12.5px var(--ui)}
 </style>
+<style>
+/* testata compatta: freccia, ricerca (e traduzione) su una riga; niente pulsante info */
+.inf{display:none!important}
+@media(max-width:899px){
+  header{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}
+  .top{display:contents}.ttl{display:none}
+  .back{order:1}.srch{order:2;flex:1;min-width:0;margin:0}#trb{order:3}
+  #chips{order:4;flex-basis:100%;min-width:0}
+}
+</style>
 </head>
 <body data-view="ev">
 <header>
@@ -464,7 +474,7 @@ const $=s=>document.querySelector(s),main=$('#main'),mqD=matchMedia('(min-width:
 const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 let view='ev',PE=null,peState='',evMode='key',EA=null,BK=null,DI=null,dLet='A';const DC={};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-const VP={ev:'Cerca evento, persona o anno',pe:'Cerca un personaggio',bk:'Cerca un libro, un autore o un secolo',di:'Cerca una voce del dizionario (in inglese)'};
+const VP={ev:'Cerca evento, persona o anno',pe:'Cerca un personaggio',bk:'Cerca libro, autore o secolo',di:'Cerca una voce del dizionario (in inglese)'};
 const msg=t=>{main.innerHTML=`<div class="none">${t}</div>`;};
 const skL=(...w)=>w.map(x=>`<span class="sk sk-l" style="width:${x}%"></span>`).join('');
 const skCard=()=>`<div class="skc"><span class="sk th"></span><div class="skb"><span class="sk sk-l" style="width:34%"></span><span class="sk sk-t" style="width:78%"></span>${skL(58)}</div></div>`;
