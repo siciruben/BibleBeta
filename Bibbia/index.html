@@ -1575,7 +1575,7 @@ body.home-on #navpill{visibility:hidden}
 .pop:not(#_) .rowbtn:hover:not(:disabled){background:var(--gfill)}
 .pop:not(#_) .rowbtn:disabled{opacity:.5}
 .pop:not(#_) .rowbtn::before{content:"";flex:none;width:20px;height:20px;background:var(--ink2);-webkit-mask:var(--mi) center/contain no-repeat;mask:var(--mi) center/contain no-repeat}
-#offbtn{--mi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14'/%3E%3C/svg%3E")}
+#offall,#offbtn,#offtr,#offor{--mi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14'/%3E%3C/svg%3E")}
 #bkexp{--mi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14'/%3E%3C/svg%3E")}
 #bkimp{--mi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19h14'/%3E%3C/svg%3E")}
 #instbtn{--mi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
@@ -1982,7 +1982,7 @@ body.home-on #navpill{visibility:hidden}
   <button type="button" role="menuitem" class="mitem" id="mi-off"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Scarica per uso offline</span></button>
 </div>
 <div class="pop" id="opop" role="dialog" aria-label="Uso offline">
-  <label>Uso offline</label><button type="button" class="btn rowbtn" id="offbtn">Scarica tutto (circa 60 MB)</button><div class="hint" id="offhint">Dopo il download la Bibbia funziona anche senza connessione.</div>
+  <label>Uso offline</label><button type="button" class="btn rowbtn" id="offall">Scarica tutto (circa 60 MB)</button><button type="button" class="btn rowbtn" id="offbtn">Base e mappe (circa 6 MB)</button><button type="button" class="btn rowbtn" id="offtr">Altre versioni (circa 21 MB)</button><button type="button" class="btn rowbtn" id="offor">Originali e dizionari (circa 35 MB)</button><div class="hint" id="offhint">Base: la versione che stai leggendo e i dati delle mappe (senza il rilievo). Il resto è facoltativo.</div>
   <label>Preferenze e dati</label>
   <button type="button" class="btn rowbtn" id="bkexp">Scarica preferenze</button>
   <button type="button" class="btn rowbtn" id="bkimp">Ricarica da file</button>
@@ -3749,15 +3749,23 @@ function bindExtra(){setTimeout(bindMobile,0);setTimeout(bindDiag,0);setTimeout(
   rd.addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;
     if(!document.body.classList.contains('ink-on')&&Date.now()-st<600&&Math.abs(dx)>85&&Math.abs(dy)<45&&!String(getSelection()).length){ /* con la penna attiva lo swipe tra capitoli è bloccato */const p=dx<0?nextCh():prevCh();p&&go(p.bi,p.c,null);}},{passive:true});
   let gy=null;const insp=$('#insp');
-  const ob=$('#offbtn');
-  ob.onclick=async()=>{
-    if(!('caches' in window)){$('#offhint').textContent='Questo browser non supporta l\'uso offline.';return;}
-    ob.disabled=true;const files=['mappa/data/places.json','mappa/data/geo.json','mappa/data/journeys.json','mappa/data/base.json','data/meta.json','data/conc.json','data/lex_g.json','data/lex_h.json',...B.flatMap(b=>['data/it/'+b.id+'.json','data/or/'+b.id+'.json',...['nr','lnd','kjv','nkjv','rvr'].map(k=>VERSIONS[k].path+b.id+'.json')])];
-    const c=await caches.open('godeep-data-v1');let n=0;const q=[...files];
-    async function w(){while(q.length){const f=q.shift();try{if(!(await c.match(f)))await c.add(f);}catch(e){}n++;ob.textContent='Scarico… '+Math.round(n/files.length*100)+'%';}}
-    await Promise.all([w(),w(),w(),w()]);
-    ob.textContent='Disponibile offline ✓';$('#offhint').textContent='Fatto. Puoi usare l\'app anche senza connessione.';
+  const books=p=>B.map(b=>p+b.id+'.json');
+  const packs={
+    offbtn:()=>['data/meta.json',...['places','geo','journeys','base','periods','territories'].map(k=>'mappa/data/'+k+'.json'),...books(VERSIONS[curVi()].path)],
+    offtr:()=>Object.keys(VERSIONS).filter(k=>k!==curVi()).flatMap(k=>books(VERSIONS[k].path)),
+    offor:()=>['data/conc.json','data/lex_g.json','data/lex_h.json',...books('data/or/')]
   };
+  packs.offall=()=>[...packs.offbtn(),...packs.offtr(),...packs.offor()];
+  Object.entries(packs).forEach(([id,list])=>{const ob=$('#'+id);ob.onclick=async()=>{
+    const hint=$('#offhint');
+    if(!('caches' in window)){hint.textContent='Questo browser non supporta l\'uso offline.';return;}
+    ob.disabled=true;const label=ob.dataset.label||(ob.dataset.label=ob.textContent);
+    const files=list(),c=await caches.open('godeep-data-v1');let n=0,ko=0;const q=[...files];
+    async function w(){while(q.length){const f=q.shift();try{if(!(await c.match(f)))await c.add(f);}catch(e){ko++;}n++;ob.textContent='Scarico… '+Math.round(n/files.length*100)+'%';}}
+    await Promise.all([w(),w(),w(),w()]);
+    if(ko){ob.disabled=false;ob.textContent=label;hint.textContent='Download incompleto: '+ko+' file non scaricati. Controlla la connessione e riprova.';return;}
+    ob.textContent=label.replace(/ \(.*\)$/,'')+' ✓';hint.textContent='Fatto. Questi contenuti funzionano anche senza connessione.';
+  };});
 }
 function bindMobile(){
   const pop=$('#pop'),scrim=$('#scrim'),insp=$('#insp'),q=$('#q'),root=document.documentElement.style;
