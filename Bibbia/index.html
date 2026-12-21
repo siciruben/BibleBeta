@@ -57,6 +57,7 @@ input,textarea,select,[contenteditable=""],[contenteditable="true"]{-webkit-user
 #chapter,#chapter .v,#chapter .vn{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #chapter .v{cursor:text}
 #chapter ::selection{background:var(--accent-soft)}
+body.sel-on #reader{scroll-behavior:auto}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 #app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
@@ -3811,7 +3812,7 @@ function bindHeal(){
   document.body.append(veil);
   function stuck(){return stand()&&isPhone()&&!document.body.classList.contains('kb')&&(maxVH-innerHeight>4||screen.height-innerHeight>4);}
   function heal(){
-    if(busy||!stuck())return;busy=true;
+    if(busy||!stuck())return;const sl=getSelection();if(sl&&!sl.isCollapsed)return;busy=true;
     const app=$('#app'),rd=$('#reader'),st=rd?rd.scrollTop:0;
     veil.style.opacity='1';
     setTimeout(()=>{app.style.display='none';void app.offsetHeight;app.style.display='';if(rd)rd.scrollTop=st;
@@ -5021,6 +5022,25 @@ proxy('mi-tr','trbtn');proxy('mi-multi','multiCopyToggle');proxy('mi-ink','inkbt
     })(frag);
     return o.split('\n').map(x=>x.replace(/[ \t\u00a0]+/g,' ').trim()).join('\n').replace(/\n{2,}/g,'\n').trim();
   }
+  /* la selezione sopravvive allo scorrimento: se sparisce da sola mentre il lettore scorre, viene ripristinata */
+  (function(){
+    const rd=document.getElementById('reader'),ch=()=>document.getElementById('chapter');
+    let last=null,lastScroll=0;
+    const inCh=n=>{const c=ch();return !!(c&&n&&c.contains(n));};
+    if(rd)rd.addEventListener('scroll',()=>{lastScroll=Date.now();},{passive:true});
+    document.addEventListener('click',()=>{last=null;},true);
+    document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')last=null;},true);
+    document.addEventListener('keydown',()=>{last=null;},true);
+    document.addEventListener('selectionchange',()=>{
+      const s=getSelection();if(!s)return;
+      const live=s.rangeCount>0&&!s.isCollapsed&&inCh(s.anchorNode)&&inCh(s.focusNode);
+      document.body.classList.toggle('sel-on',live);
+      if(live){last=s.getRangeAt(0).cloneRange();return;}
+      if(last&&Date.now()-lastScroll<600&&inCh(last.startContainer)&&inCh(last.endContainer)){
+        try{s.removeAllRanges();s.addRange(last);}catch(_){}
+      }
+    });
+  })();
   document.addEventListener('copy',e=>{
     const sel=getSelection();if(!sel||sel.isCollapsed||!sel.rangeCount)return;
     const ch=document.getElementById('chapter');
