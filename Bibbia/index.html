@@ -4122,6 +4122,11 @@ body.nav-open #a2hs,body.sheet-open #a2hs,body.search-open #a2hs,body.kb #a2hs{d
   body:not(.home-on) #bar{background:color-mix(in srgb,var(--bg) 93%,transparent)!important}
   body.nav-open #bar,body.pop-open #bar,body.search-open #bar{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
+/* Home sul computer: l'isola Libri con gli stessi margini della lettura */
+@media (min-width:1181px) and (min-height:521px){
+  body.home-on #body{padding:2px 12px 12px;gap:12px}
+  #home{left:312px}
+}
 /* ===== tablet e computer: home con schede compatte, non stirate su tutta la larghezza ===== */
 @media (min-width:761px) and (min-height:521px){
 #home#home .hwrap{max-width:700px!important}
