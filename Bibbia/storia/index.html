@@ -260,11 +260,10 @@ body.i-open #infbd,body.i-open #infp{display:block}
 #pb .cta a{display:flex;align-items:center;justify-content:center;height:46px;padding:0 20px;border-radius:999px;background:var(--bg2);color:var(--ink);font:700 14px var(--ui);text-decoration:none}
 #pb .cta a:first-child{flex:1;background:var(--accent);color:var(--accent-ink)}
 #pb .pbig{height:auto;aspect-ratio:5/3;margin:0;border-radius:20px}
-#pb[data-t=dict] h3{font:700 30px/1.15 Georgia,"Iowan Old Style",serif;letter-spacing:-.01em}
-#pb[data-t=dict] .more{display:block}
-#pb[data-t=dict] .more>p{margin:0 0 12px;font-size:15px;line-height:1.65;color:var(--ink)}
-#pb[data-t=dict] .more>p:first-of-type::first-letter{float:left;font:700 52px/.9 Georgia,serif;color:var(--accent);margin:6px 8px 0 0}
-#pb[data-t=dict] .more a{color:var(--accent)}
+/* voce del dizionario: stessi blocchi delle altre schede; il testo sta in un riquadro come il racconto biblico */
+#pb .verse.dtx p{font:15px/1.6 var(--ui)}
+#pb .verse.dtx p+p{margin-top:10px}
+#pb .verse.dtx a{color:var(--accent)}
 /* ===== skeleton di caricamento ===== */
 .sk{display:block;border-radius:8px;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 9%,var(--card)) 0%,color-mix(in srgb,var(--ink) 4%,var(--card)) 50%,color-mix(in srgb,var(--ink) 9%,var(--card)) 100%);background-size:220% 100%;animation:skm 1.3s linear infinite}
 @keyframes skm{from{background-position:220% 0}to{background-position:-220% 0}}
@@ -353,6 +352,7 @@ body.i-open #infbd,body.i-open #infp{display:block}
   #bd{display:none!important}
   #panel{transform:none!important;visibility:visible!important}
   #px{display:none}
+  #ptr{display:none}
 }
 /* finestre strette: nome solo sulla sezione aperta, Mappa e Traduci solo icona */
 @media(min-width:761px) and (max-width:1279px){.ttl{display:none}}
@@ -997,13 +997,13 @@ async function showDict(c){
   catch(e){if(curCard===c)m.innerHTML='<p>Non riesco a caricare la voce. Controlla la connessione.</p>';return;}
   if(curCard!==c)return;
   const role=(on)=>{const ro=$('#pb .role');if(ro&&curCard===c)ro.textContent=on?'Voce del dizionario · traduzione automatica dall’inglese':'Voce del dizionario · testo originale in inglese';};
-  m.innerHTML=dmap(c)+html;role(false);
+  m.innerHTML=dbox(html)+dmap(c);role(false);
   if(!TR.on)return;
   m.insertAdjacentHTML('afterbegin','<div class="trnote tring">Traduzione in corso…</div>');
   try{const r=await trDict(c.dataset.l+':'+c.dataset.k,html);
     if(curCard!==c||!TR.on)return;
     const bad=r.tot&&r.fail>=r.tot,note=bad?'Traduzione non disponibile: mostro il testo originale. <button type="button" class="rel" id="trretry">Riprova</button>':r.fail?'Traduzione automatica dall’inglese: alcune parti sono rimaste in originale. <button type="button" class="rel" id="trretry">Riprova</button>':'Traduzione automatica dall’inglese';
-    m.innerHTML='<div class="trnote">'+note+'</div>'+dmap(c)+r.h;role(!bad&&!r.fail);
+    m.innerHTML='<div class="trnote">'+note+'</div>'+dbox(r.h)+dmap(c);role(!bad&&!r.fail);
     const rb=m.querySelector('#trretry');if(rb)rb.onclick=()=>showDict(c);}
   catch(e){if(curCard===c){const n=m.querySelector('.trnote');if(n){n.classList.remove('tring');n.innerHTML='Traduzione non disponibile: mostro il testo originale. <button type="button" class="rel" id="trretry">Riprova</button>';const rb=n.querySelector('#trretry');if(rb)rb.onclick=()=>showDict(c);}}}
 }
@@ -1067,7 +1067,8 @@ const MAPU='../mappa/index.html?back=storia';
 const plk=x=>(x.l&&x.l.length)?`<p>Luoghi: ${x.l.map(n=>x.lm&&x.lm[n]?`<a class="plc" href="${MAPU}#p=${x.lm[n]}">${esc(n)}</a>`:esc(n)).join(', ')}</p>`:'';
 const mapLink=x=>{const i=x.lm&&x.l&&x.l.map(n=>x.lm[n]).find(Boolean);return `<a href="${MAPU}${i?'#p='+i:''}">Sulla mappa</a>`;};
 let DPL=null;async function loadDP(){if(DPL)return;try{const r=await fetch('data/dictplaces.json');DPL=r.ok?await r.json():{};}catch(e){DPL={};}}
-const dmap=c=>{const h=c.querySelector('h3'),i=DPL&&h&&DPL[h.textContent.trim()];return i?`<div class="acts" style="margin:0 0 10px"><a href="${MAPU}#p=${i}">Vedi sulla mappa</a></div>`:'';};
+const dmap=c=>{const h=c.querySelector('h3'),i=DPL&&h&&DPL[h.textContent.trim()];return i?`<div class="cta"><a href="${MAPU}#p=${i}">Sulla mappa</a></div>`:'';};
+const dbox=h=>`<div class="verse dtx"><small>La voce</small>${h}</div>`;
 /* approfondimenti: contesto, passo del testo e collegamenti incrociati */
 const ctxEra=id=>{const e=ERAS.find(x=>x[0]===id);return e?`<div class="ext"><b>Il periodo: ${e[1]}</b><p>${e[2]}. ${e[3]}</p></div>`:'';};
 async function passage(a,n){const m=/^(\w+)-(\d+)-(\d+)$/.exec(a||'');if(!m)return'';const k=m[1].toUpperCase(),c=+m[2],v=+m[3];
@@ -1113,7 +1114,7 @@ function panelHtml(c){
     return {t:'pe',h:ebH(eraName(p.e),'')+`<div class="hd"><div class="av std std-pe" aria-hidden="true"></div><div><h3>${p.n}</h3><div class="role">${p.r}</div></div></div><div class="more">${statsH([[p.c,'versetti']].concat(nf?[[nf,'parenti']]:[]))}<p class="pbody">${p.s}</p>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam||p.d?`<div class="grp">${p.d?`<div class="fr"><span>Date</span><b>${esc(p.d)}</b></div>`:''}${fam}</div>`:''}<div id="s-top"></div><div id="s-ev">${EA?'':`<div class="ext"><div class="skb">${skL(44,100,86,92)}</div></div>`}</div>${secH('Dove è citato','<div class="occs" data-id="'+p.id+'"></div>')}${ctaH(links)}</div>`};}
   if(d.b&&BK){const b=BK.find(q=>q.id===d.b);if(!b)return null;const ty=TY[b.id];
     return {t:'bk',h:ebH(b.t==1?'Antico Testamento':'Nuovo Testamento',pillH(b.c))+`<h3>${b.n}</h3><div class="role">${b.a}</div><div class="more">${statsH([[b.cap,'capitoli'],[b.ver.toLocaleString('it-IT'),'versetti'],[(BK.indexOf(b)+1)+'°','libro']])}<div class="grp"><div class="fr"><span>Tradizione</span><b>circa ${Math.abs(ty)} ${ty<0?'a.C.':'d.C.'}</b></div><div class="fr"><span>Studiosi</span><b>${b.d}</b></div></div>${b.alt?`<div class="alt"><b>Ipotesi a confronto</b>${b.alt}</div>`:''}${ctaH([['../index.html#'+b.id.toLowerCase()+'-1-1','Leggi '+b.n]])}</div>`};}
-  if(d.k!==undefined){return {t:'dict',h:ebH('Lettera '+esc(d.l),'<span class="src">Easton, 1897</span>')+`<h3>${c.querySelector('h3').innerHTML}</h3><p class="role">Voce del dizionario · testo originale in inglese</p><div class="more"></div>`};}
+  if(d.k!==undefined){return {t:'dict',h:ebH('Lettera '+esc(d.l),'<span class="pill n">Easton, 1897</span>')+`<h3>${c.querySelector('h3').innerHTML}</h3><p class="role">Voce del dizionario · testo originale in inglese</p><div class="more"></div>`};}
   return null;}
 /* pannello dettaglio */
 let curCard=null;
