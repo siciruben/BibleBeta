@@ -423,6 +423,20 @@ main .sp .nums span{display:inline;margin:0;font:500 12.5px var(--ui)}
 #chips#chips .chip.on{border-bottom-color:var(--accent)}#chips#chips .chip.on *{color:var(--accent)}
 body[data-view=di] #chips .chip small{display:none}body[data-view=di] #chips#chips .chip{min-width:40px;height:38px;min-height:38px}
 }
+/* ===== tablet e computer: schede compatte, su due colonne quando c’è spazio ===== */
+@media (min-width:761px) and (min-height:521px){
+main{max-width:780px!important}
+.tb h1{font-size:28px}
+.stats{gap:6px;max-width:none}.st{flex:none;display:flex;align-items:baseline;gap:6px;padding:6px 14px;border-radius:999px}.st b{font-size:15px}
+.mseg{max-width:320px}.mseg button{height:32px}
+.era{margin-top:22px}.era h2{font-size:21px}
+body[data-view] main .tl{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px}
+main .ev.sp,main .skc{padding:10px;gap:12px;border-radius:18px}
+main .sp .th.std,main .skc .th{width:56px;height:56px;min-height:56px;border-radius:14px}
+main .th.std::before{width:24px;height:24px}
+main .sp h3{font-size:15.5px}
+main .sp .sum,main .sp .role{font-size:12.5px;-webkit-line-clamp:2}
+}
 </style>
 </head>
 <body data-view="ev">

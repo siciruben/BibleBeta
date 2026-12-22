@@ -4122,6 +4122,25 @@ body.nav-open #a2hs,body.sheet-open #a2hs,body.search-open #a2hs,body.kb #a2hs{d
   body:not(.home-on) #bar{background:color-mix(in srgb,var(--bg) 93%,transparent)!important}
   body.nav-open #bar,body.pop-open #bar,body.search-open #bar{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
+/* ===== tablet e computer: home con schede compatte, non stirate su tutta la larghezza ===== */
+@media (min-width:761px) and (min-height:521px){
+#home#home .hwrap{max-width:700px!important}
+#home#home .hgreet{font-size:30px!important}
+#home#home .hsearch{height:44px!important;min-height:44px!important}
+#home#home .hm-card{border-radius:20px!important}
+#home#home#home#home#home .hbib,#home#home#home#home#home .hwtile,#home#home#home#home#home .plo-tile{width:52px!important;height:52px!important;min-height:52px!important;max-height:52px!important;align-self:flex-start!important}
+#home#home .hcont{padding:12px!important}
+#home#home .hcrow{gap:12px!important}
+#home#home .hcrow>:first-child:not(.hcb),#home#home .hword>:not(.hcb),#home#home .plo-row>:not(.plo-b){width:52px!important;height:52px!important;min-width:52px!important;border-radius:14px!important;flex:none!important;font-size:19px!important;max-height:52px!important;max-width:52px!important;aspect-ratio:1!important;align-self:flex-start!important;padding:0!important}
+#home#home .plo-row svg,#home#home .hcrow svg{width:24px!important;height:24px!important}
+#home#home .hword{padding:12px 14px!important;height:auto!important;align-self:start}
+#home#home .hresume{width:auto!important;height:34px!important;min-height:34px!important;padding:0 16px!important;margin:8px 0 0 64px!important;font-size:13px!important;align-self:flex-start!important;flex:none!important}
+#home#home .pl-card{padding:12px!important}
+#home#home .plo-row{gap:12px!important;align-items:flex-start!important}
+#home#home .plo-row>:not(.plo-b){order:-1}
+#home#home .plo-row b,#home#home .plo-row h3{font-size:16px!important}
+#home#home .hsec{min-height:0!important;padding:10px 14px!important;border-radius:16px!important}
+}
 </style>
 <script>
 (function(){
