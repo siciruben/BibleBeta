@@ -1868,6 +1868,11 @@ body.home-on #navpill{visibility:hidden}
   #pop.pop::before{margin:0 -16px}
 }
 </style>
+<style>
+/* barre di scorrimento nascoste in tutta l'app: si scorre come prima */
+*{scrollbar-width:none!important;-ms-overflow-style:none!important}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+</style>
 </head>
 <body>
 <div id="sbscrim" aria-hidden="true"></div>

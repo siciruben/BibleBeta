@@ -310,6 +310,11 @@ body{touch-action:manipulation}
 .cg .cb{height:40px}
 #fback,#ctl .cb:not([aria-pressed="true"]),#mbar button svg{color:var(--accent)}
 </style>
+<style>
+/* barre di scorrimento nascoste in tutta l'app: si scorre come prima */
+*{scrollbar-width:none!important;-ms-overflow-style:none!important}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+</style>
 </head>
 <body>
 <div id="app">
