@@ -1871,6 +1871,7 @@ body.home-on #navpill{visibility:hidden}
 <div id="sbscrim" aria-hidden="true"></div>
 <div id="app">
   <header id="bar">
+    <button class="ibtn" id="homebtn" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.500v-5.500h-5V20H5a1 1 0 0 1-1-1z"/></svg></button>
     <button class="ibtn" id="navtoggle" aria-label="Libri e capitoli"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg></button>
     <div class="navpill" id="navpill">
       <button class="ibtn" id="prev" aria-label="Capitolo precedente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -3686,7 +3687,7 @@ function bindExtra(){setTimeout(bindMobile,0);setTimeout(bindDiag,0);setTimeout(
   $('#tb-saved').onclick=()=>{setNavView('saved');openNav();};
   $('#tb-search').onclick=openSearch;
   $('#tb-map').onclick=openMap;$('#mapbtn').onclick=openMap;$('#stobtn').onclick=openStoria;$('#home-sto').onclick=openStoria;
-  $('#tb-home').onclick=showHome;$('.hbrand').onclick=showHome;
+  $('#tb-home').onclick=showHome;$('#homebtn').onclick=showHome;$('.hbrand').onclick=showHome;
   $('#hsearch').onclick=openSearch;
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!store.set.th)applySettings();});
   const rd=$('#reader'),pg=$('#prog');
@@ -4121,6 +4122,13 @@ body.nav-open #a2hs,body.sheet-open #a2hs,body.search-open #a2hs,body.kb #a2hs{d
   /* sul telefono il testo scorre sotto la barra: fondo del colore della pagina, quasi trasparente */
   body:not(.home-on) #bar{background:color-mix(in srgb,var(--bg) 93%,transparent)!important}
   body.nav-open #bar,body.pop-open #bar,body.search-open #bar{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+/* pulsante Home in alto a sinistra: solo tablet e computer (sul telefono c'è già nella barra in basso) */
+#bar #homebtn{display:none}
+@media (min-width:761px){
+  #bar #homebtn{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border-radius:999px;background:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.07);color:var(--ink2)}
+  #bar #homebtn svg{width:20px;height:20px}
+  body.home-on #bar #homebtn{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card))}
 }
 /* Home sul computer: l'isola Libri con gli stessi margini della lettura */
 @media (min-width:1181px) and (min-height:521px){
