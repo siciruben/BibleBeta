@@ -4093,13 +4093,32 @@ body.nav-open #a2hs,body.sheet-open #a2hs,body.search-open #a2hs,body.kb #a2hs{d
   #nav,#insp{border:0;border-radius:28px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05),0 12px 36px rgba(0,0,0,.10)}
   #nav{background:var(--card);overflow-y:auto}
   #nav .navhead{background:var(--card)}
-  #insp{background:var(--bg2)}
+  #insp,#insp .ihead,#insp #pane{background:var(--card)}
   #reader{border-radius:0}
+  /* le ombre delle isole stanno sopra il testo: niente bordo netto dove il lettore le copriva */
+  #nav,#insp{z-index:2}
+  #body{position:relative}
+  #reader{position:relative;z-index:1}
+  #nav,#insp{box-shadow:0 0 0 1px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.07)}
+  /* tendina impostazioni e altre: ombra leggera, come le isole */
+  .pop{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 8px 26px rgba(0,0,0,.12)}
 }
 @media (min-width:761px) and (max-width:1180px) and (min-height:521px){
   /* Libri: isola che compare dal bordo, con margini su tutti i lati */
   #nav{left:12px;top:calc(var(--barb,60px) + 2px);bottom:12px;width:min(340px,calc(100vw - 24px));padding-top:0;transform:translateX(calc(-100% - 24px))}
   #nav.open{transform:none}
+  #nav{z-index:65}
+}
+
+/* ===== Barra in alto: niente fondo grigio, e' trasparente come lo sfondo ===== */
+#bar{border-bottom:0!important;box-shadow:none!important}
+@media (min-width:761px){
+  #bar{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+@media (max-width:760px){
+  /* sul telefono il testo scorre sotto la barra: fondo del colore della pagina, quasi trasparente */
+  body:not(.home-on) #bar{background:color-mix(in srgb,var(--bg) 93%,transparent)!important}
+  body.nav-open #bar,body.pop-open #bar,body.search-open #bar{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
 </style>
 <script>
