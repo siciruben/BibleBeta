@@ -2235,7 +2235,7 @@ function applySettings(){
 /* Pannelli in alto: Aspetto (pop), Versione (vpop), Download (opop). Uno solo aperto per volta. */
 const POPS=['pop','vpop','opop','mpop'];
 function closePops(){POPS.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('on');});document.body.classList.remove('pop-open');if(S.scrimFor==='pop')$('#scrim').classList.remove('on');}
-function togglePop(id,e){if(e)e.stopPropagation();const el=document.getElementById(id);const on=!el.classList.contains('on');closePops();
+function togglePop(id,e){if(e)e.stopPropagation();setBarB();const el=document.getElementById(id);const on=!el.classList.contains('on');closePops();
   if(on){el.classList.add('on');document.body.classList.add('pop-open');if(isPhone()){$('#scrim').classList.add('on');S.scrimFor='pop';}}}
 function setVersion(code){
   closePops();
@@ -3732,6 +3732,30 @@ function renderHome(){
   hmStart();
 }
 /* la home si aggiorna da sola al cambio di giorno */
+/* telefono, lettura: altezza della barra fissa + blocco della pagina mentre Cerca, Libri o le tendine sono aperti */
+(function(){
+  const b=document.body,bar=document.getElementById('bar');if(!bar)return;
+  const root=document.documentElement;
+  const barH=()=>{root.style.setProperty('--barh',(bar.offsetHeight||0)+'px');};
+  barH();addEventListener('resize',barH);addEventListener('orientationchange',barH);
+  if('ResizeObserver' in window)new ResizeObserver(()=>{barH();if(typeof setBarB==='function')setBarB();}).observe(bar);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(barH);
+  const LOCK=['search-open','nav-open','pop-open','saved-open'];
+  let y=null;
+  function sync(){
+    const want=docMode()&&LOCK.some(c=>b.classList.contains(c));
+    if(want&&y===null){
+      y=window.scrollY;
+      b.style.cssText+=';position:fixed;left:0;right:0;width:100%;top:-'+y+'px';
+    }else if(!want&&y!==null){
+      const t=y;y=null;
+      b.style.position='';b.style.left='';b.style.right='';b.style.width='';b.style.top='';
+      window.scrollTo(0,t);
+    }
+  }
+  new MutationObserver(sync).observe(b,{attributes:true,attributeFilter:['class']});
+})();
+
 /* il saluto resta su una riga: se non ci sta, si rimpicciolisce un po' */
 function fitGreet(){const g=document.getElementById('hgreet');if(!g||!g.clientWidth)return;
   g.style.fontSize='';g.style.whiteSpace='';
@@ -4125,11 +4149,14 @@ body.nav-open #a2hs,body.sheet-open #a2hs,body.search-open #a2hs,body.kb #a2hs{d
 @media (max-width:760px){
   html{height:auto}
   body:not(.home-on){height:auto;min-height:100%;overflow-x:hidden;overflow-y:visible}
-  body:not(.home-on) #app{position:static;display:block;height:auto;min-height:100vh;min-height:100dvh}
-  body:not(.home-on) #bar{position:sticky;top:0}
+  /* #app e' un contesto di sovrapposizione (come quando era fixed): barra sotto Cerca, tendine e Libri */
+  body:not(.home-on) #app{position:relative;z-index:0;display:block;height:auto;min-height:100vh;min-height:100dvh;padding-top:var(--barh,0px)}
+  body:not(.home-on) #bar{position:fixed;top:0;left:0;right:0}
   body:not(.home-on) #body{display:block;position:static}
   body:not(.home-on) #reader{overflow:visible;height:auto;min-height:0;scroll-behavior:auto}
   .scrim{touch-action:none}
+  /* le tendine in alto (Aa, versione, offline) finiscono sotto la barra, come Libri */
+  .pop,#pop{max-height:calc(100vh - var(--barb,12dvh) - 6px);max-height:calc(100dvh - var(--barb,12dvh) - 6px)}
 }
 </style>
 <script>
