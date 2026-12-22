@@ -1960,7 +1960,6 @@ body.home-on #navpill{visibility:hidden}
   <label class="aa-top" for="topx"><span>Abbassa la barra</span><input type="range" id="topx" min="0" max="80" step="2"><span id="topxv"></span></label>
 </div>
 <div class="pop" id="vpop" role="dialog" aria-label="Versione della Bibbia">
-  <label>Versione</label>
   <div class="vgroup">Italiano</div><div class="seg vstack" id="viseg"><button data-vi="r20">Riveduta 2020</button><button data-vi="nr">Nuova Riveduta</button><button data-vi="lnd">Nuova Diodati</button></div>
   <div class="vgroup">English</div><div class="seg vstack" id="viseg-en"><button data-vi="kjv">King James Version</button><button data-vi="nkjv">New King James Version</button></div>
   <div class="vgroup">Español</div><div class="seg vstack" id="viseg-es"><button data-vi="rvr">Reina-Valera 1960</button></div>
@@ -2148,8 +2147,21 @@ const FONTS=[
 ['vollkorn','Vollkorn','Vollkorn,Georgia,serif','Vollkorn:ital,wght@0,400..700;1,400..700'],
 ['playfair','Playfair Display','"Playfair Display",Georgia,serif','Playfair+Display:ital,wght@0,400..700;1,400..700'],
 ['inter','Inter','Inter,var(--ui)','Inter:wght@400..700']];
-const fontLoaded={};
-function loadFont(f){if(!f[3]||fontLoaded[f[0]])return;fontLoaded[f[0]]=1;document.head.append(h('link',{rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family='+f[3]+'&display=swap'}));}
+/* un carattere web si usa solo quando è già scaricato: così il testo non viene disegnato due volte */
+const fontLoaded={},fontReady={};
+function loadFont(f){
+  if(!f[3])return Promise.resolve();
+  if(!fontLoaded[f[0]])fontLoaded[f[0]]=new Promise((ok,ko)=>{document.head.append(h('link',{rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family='+f[3]+'&display=swap',on:{load:ok,error:e=>{e.target.remove();ko();}}}));})
+    .then(()=>{const fam=f[2].split(',')[0];return Promise.all(['400','700','italic 400'].map(st=>document.fonts.load(st+' 20px '+fam,'Aaàèéìòù '+f[1])));})
+    .then(()=>{fontReady[f[0]]=1;},()=>{delete fontLoaded[f[0]];});
+  return fontLoaded[f[0]];
+}
+function useFont(f){
+  const set=()=>{if((FONTS.find(x=>x[0]===store.set.ff)||FONTS[0])===f)document.documentElement.style.setProperty('--read',f[2]);};
+  if(!f[3]||fontReady[f[0]])set();else loadFont(f).then(set);
+}
+/* le anteprime nel pannello della rotella: scaricate in anticipo, a pagina già pronta */
+addEventListener('load',()=>setTimeout(()=>FONTS.forEach(loadFont),1500));
 (function(){const g=$('#ffseg');FONTS.forEach(f=>{const b=h('button',{type:'button','data-f':f[0],text:f[1],style:'font-family:'+f[2]});g.append(b);});
 })();
 /* temi prestabiliti: [id, nome, base, sfondo, barre, schede, testo, testo secondario, colore dominante] */
@@ -2208,7 +2220,7 @@ function applyTheme(){
 function applySettings(){
   localizeBooks();
   const r=document.documentElement;r.style.setProperty('--fs',store.set.fs+'px');
-  const ff=FONTS.find(x=>x[0]===store.set.ff)||FONTS[0];loadFont(ff);r.style.setProperty('--read',ff[2]);
+  const ff=FONTS.find(x=>x[0]===store.set.ff)||FONTS[0];useFont(ff);
   applyTheme();
   const tc=$('#tc');if(tc)tc.content=getComputedStyle(r).getPropertyValue('--bg').trim();
   $('#fs').value=store.set.fs;
