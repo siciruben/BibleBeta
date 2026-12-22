@@ -5100,6 +5100,18 @@ placeNav();if(mq.addEventListener)mq.addEventListener('change',placeNav);else mq
 sync();
 })();
 </script>
+<style>
+/* ===== v23: barra in alto piena (colore dello sfondo), un po' piu' di aria sopra, nessun velo con le tendine ===== */
+body:not(.home-on) #bar,body.nav-open:not(.home-on) #bar,body.pop-open:not(.home-on) #bar,body.search-open:not(.home-on) #bar{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media (min-width:761px){
+  #bar{padding-top:calc(env(safe-area-inset-top) + 16px + var(--topx,0px))!important}
+  .pop{top:calc(env(safe-area-inset-top) + 64px + var(--topx,0px))}
+}
+@media (max-width:760px){
+  #bar{padding-top:calc(env(safe-area-inset-top) + 12px + var(--topx,0px))!important}
+}
+</style>
 <script src="segpill.js"></script>
 </body>
 </html>
