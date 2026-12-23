@@ -525,8 +525,10 @@ body[data-view=di] #main .ev.di h3{font:600 16px/1.35 var(--ui)}
   #panel,#side{top:calc(var(--hh) + 12px)}
   .mapp,#seg.tabs{box-sizing:border-box;height:40px}
   .mapp{width:101px;padding:0;justify-content:center}
-  #seg.tabs{padding:3px!important;bottom:auto;top:0}
-  #seg.tabs button{height:34px}
+  #seg.tabs{bottom:auto;top:0}
+  /* contenitore alto 40 px come gli altri pulsanti; pillola colorata con 4 px di margine, come nel resto dell'app */
+  #seg.tabs.tabs[role="tablist"]{padding:4px!important;box-shadow:var(--isle)!important}
+  #seg.tabs button{height:32px}
 }
 @media(min-width:761px) and (max-width:999px){.mapp{width:40px}}
 @media(min-width:1181px){:root:root{--iw:430px}}
