@@ -6,11 +6,15 @@ const $=s=>document.querySelector(s);
 const css=document.createElement('style');document.head.append(css);
 const sw=document.createElement('nav');sw.id='psw';
 const up=storia?'../':'';
-sw.innerHTML=[['Bibbia',up+'index.html',!storia],['Storia',up+'storia/index.html',storia],['Mappa',up+'mappa/index.html',false]]
- .map(([t,h,on])=>`<a href="${h}" class="${on?'on':''}">${t}</a>`).join('');
-let c=`#psw{display:flex;box-sizing:border-box;height:40px;padding:4px;border-radius:999px;background:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.07);pointer-events:auto}
-#psw a{display:flex;align-items:center;justify-content:center;width:82px;border-radius:999px;font:600 13.5px var(--ui);color:var(--ink2);text-decoration:none}
-#psw a.on{background:var(--accent-soft);color:var(--accent)}`;
+sw.className='mseg';
+const cur=storia?1:0;
+[['Bibbia',up+'index.html'],['Storia',up+'storia/index.html'],['Mappa',up+'mappa/index.html']].forEach(([t,h],i)=>{
+ const x=document.createElement('button');x.type='button';x.textContent=t;if(i===cur){x.className='on';x.setAttribute('aria-current','page')}
+ x.onclick=()=>{if(i===cur)return;[...sw.children].forEach(y=>y.classList.toggle('on',y===x));setTimeout(()=>location.href=h,matchMedia('(prefers-reduced-motion:reduce)').matches?0:390)};
+ sw.append(x)});
+addEventListener('pageshow',()=>[...sw.children].forEach((y,i)=>y.classList.toggle('on',i===cur)));
+let c=`#psw{box-sizing:border-box;height:40px;pointer-events:auto}
+#psw#psw>button{width:82px;flex:none;height:32px;min-height:0;padding:0;font:600 13.5px var(--ui);cursor:pointer}`;
 const isle='0 0 0 1px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.07)';
 if(!storia){
  const bar=$('#bar'),L=document.createElement('div'),R=document.createElement('div'),cap=document.createElement('div');
@@ -32,7 +36,12 @@ if(!storia){
  body.home-on #prog{display:none!important}
  #bar#bar #navpill{visibility:inherit;flex:none!important;width:max-content!important;max-width:none!important;padding-right:0!important}
  @media(max-width:999px){#bar#bar #navpill #title{display:none!important}#bar#bar #navpill #titleab{display:inline!important}}
- #bar#bar #navpill #verbtn{display:inline-flex!important;box-shadow:none!important;background:transparent!important;border-left:1px solid var(--line);border-radius:0!important;height:22px!important;min-height:22px!important;width:auto!important;flex:none!important;min-width:0!important;padding:0 14px 0 12px!important;margin-left:4px}
+ #bar#bar #navpill #verbtn{display:inline-flex!important;box-shadow:none!important;background:transparent!important;border-left:1px solid var(--line);border-radius:0!important;height:22px!important;min-height:22px!important;width:auto!important;flex:none!important;min-width:0!important;padding:0 16px!important;margin-left:4px}
+ #bar#bar #navpill #prev,#bar#bar #navpill #next{display:none!important}
+ #bar#bar #navpill{height:40px!important;padding:0!important;gap:0!important}
+ #bar#bar #navpill #titlebtn{height:40px!important;padding:0 16px!important;margin:0!important}
+ #bar#bar #navpill #title,#bar#bar #navpill #titleab,#bar#bar #navpill #verbtn,#bar#bar #navpill #verbtn .vabbr{font:600 13.5px var(--ui)!important}
+ #bar#bar #navpill #verbtn{color:var(--ink2)!important;margin:0!important}
  #pcap{display:flex;height:40px;padding:0 4px;gap:2px;border-radius:999px;background:var(--card);box-shadow:${isle}}
  #bar#bar #pcap>button{display:grid!important;place-items:center;width:40px!important;min-width:40px!important;height:40px!important;padding:0!important;gap:0!important;box-shadow:none!important;background:transparent!important;font-size:0!important}
  #bar#bar #pcap>button span{display:none!important}
