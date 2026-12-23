@@ -472,6 +472,88 @@ main .sp .sum,main .sp .role{font-size:12.5px;-webkit-line-clamp:2}
   body[data-view=ev] main .tl>.ev.sel::after{background:var(--accent)}
 }
 </style>
+<style id="stile-g">
+/* Storia senza card né pillole: righe separate da un filo, testo e link */
+:root[data-theme="light"]{--bg:#f6f6f7;--bg2:#eeeef1;--ink2:#5f5f64;--accent:#2f5fae;--accent-ink:#fff;--accent-soft:#dfe7f5}
+:root[data-theme="dark"]{--accent:#8fb0e8;--accent-ink:#10203c;--accent-soft:rgba(143,176,232,.17)}
+/* testate di sezione */
+#main .tb,#main .stats,#main .skc .th{display:none}
+#main .era{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:5px;margin:30px 4px 18px}
+#main .era h2{order:1;width:100%;margin:0;font:700 34px/1.3 var(--ui);letter-spacing:-.015em}
+#main .era b{order:2;font:400 14px/1.35 var(--ui);color:var(--ink2);letter-spacing:0}
+#main .era p{order:3;margin:0;font-size:14px;line-height:1.35}
+@media(min-width:761px){#main .era b+h2+p::before{content:"· "}}
+/* sottoscelte (Eventi chiave, ordine dei libri): linguette di testo */
+#main .mseg.mseg{display:flex;gap:20px!important;padding:0 4px!important;margin-top:12px;max-width:none;border-radius:0!important;background:none!important;box-shadow:none!important}
+#main .mseg.mseg::before{display:none}
+#main .mseg.mseg>button{flex:none;height:36px;padding:0;border-radius:0!important;border-bottom:2px solid transparent!important}
+#main .mseg.mseg>button.on{border-bottom-color:var(--accent)!important}
+/* righe */
+body[data-view] #main .tl{display:block;margin:0 4px;padding:0;gap:0}
+body[data-view] #main .tl::before,body[data-view] #main .tl>.ev::after{display:none}
+body[data-view] #main .tl>.ev{display:block;position:static;margin:0;min-height:0;padding:15px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+#main .ev .th{display:none}
+#main .ev .bd{width:100%;padding:0}
+#main .ev h3{margin:0;font:700 18px/1.35 var(--ui)}
+#main .ev .sum,#main .ev .role{margin:0;font-size:14px;line-height:1.35;color:var(--ink2)}
+body[data-view] #main .ev .date{position:static;display:block;width:auto;padding:0;margin:0 0 2px;background:none;text-align:left;text-transform:none;letter-spacing:0;font:600 13px/1.35 var(--ui);color:var(--ink2)}
+#main .ev .badge{display:none}
+body[data-view=ev] #main .tl>.ev .bd{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:16px;align-content:start}
+body[data-view=ev] #main .ev .bd>*{grid-column:2}
+body[data-view=ev] #main .ev .bd>.meta{grid-column:1;grid-row:1/span 3;display:block;padding-top:2px}
+body[data-view=ev] #main .ev .date{font-size:14px}
+body[data-view] #main .ev.sel h3,body[data-view] #main .ev.sel .date{color:var(--accent)}
+#main .ev.flash{animation:none;background:var(--accent-soft)}
+body[data-view=di] #main .tl>.ev.di{padding:12px 0}
+body[data-view=di] #main .ev.di h3{font:600 16px/1.35 var(--ui)}
+/* scheda di dettaglio */
+#pb .eb{justify-content:flex-start;gap:5px;text-transform:none;letter-spacing:0;font:600 13px/1.35 var(--ui);color:var(--ink2)}
+#pb .eb .pill{padding:0;background:none;font:inherit;text-transform:lowercase}
+#pb .eb .pill::before{content:"·";width:auto;height:auto;border-radius:0;background:none;margin-right:-1px}
+#pb .eb .pill.n::before{display:inline}
+#pb h3{margin:0;font:700 34px/1.3 var(--ui);overflow-wrap:anywhere}
+#pb .more{gap:24px;margin-top:16px}
+#pb .pbody{font:18px/1.45 Georgia,"Iowan Old Style",serif}
+#pb .sec,#pb .ext>b,#pb .alt>b,#pb .verse small{font:700 12px/1.35 var(--ui);text-transform:none;letter-spacing:0;color:var(--ink2);margin-bottom:4px}
+#pb .ext,#pb .alt,#pb .verse{padding:0;border:0;border-radius:0;background:none}
+#pb .chs{display:block;font-size:15px}
+#pb .rel{display:inline;height:auto;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font:400 15px/1.7 var(--ui)}
+#pb button.rel{color:var(--accent);cursor:pointer}
+#pb .fr .rel{height:auto;padding:0;background:none}
+#pb .fr .chs{display:block;text-align:right}
+#pb .chs .rel:not(:last-child)::after{content:", ";color:var(--ink);white-space:pre}
+#pb .tlb,#pb .tlt,#pb div:has(>.tlb),#pb .av{display:none}
+#pb .hd{margin:0}
+#pb .stats2{gap:24px}
+#pb .st2{flex:none;padding:0;border:0;background:none}
+#pb .grp{padding:0;border:0;border-radius:0;background:none}
+#pb .cta{flex-direction:column;align-items:flex-start;gap:8px}
+#pb .cta a,#pb .cta a:first-child{flex:none;justify-content:flex-start;height:auto;padding:2px 0;border-radius:0;background:none;color:var(--accent);font:600 15px/1.35 var(--ui)}
+#pb .cta a::after{content:" →";white-space:pre}
+/* telefono: barra in basso senza pillola attiva */
+@media(max-width:760px){.tabbar button.on{background:none}#q{background:var(--card)}}
+@media(min-width:761px){
+  .back,.ttl,#q{font-weight:600}
+  .ttl{box-sizing:border-box}
+  #main .era:first-of-type{margin-top:8px}
+  body[data-view=ev] #chips::before,body[data-view=pe] #chips::before,body[data-view=bk] #chips::before{display:none}
+  #side{border-radius:24px;padding:12px}
+  #panel{border-radius:24px}
+  #pb{padding:8px 28px 28px}
+  #side .chip,body[data-view] #side .chip:not([data-l]){border-radius:12px;padding:12px}
+  #side .chip.on{background:var(--accent-soft)}
+  #side .chip.on small{color:var(--ink)}#side .chip.on b{color:var(--ink2)}
+  #side .chip b{color:var(--ink2);font-weight:400}
+  /* sezioni e Mappa in un unico gruppo */
+  #seg{gap:0;border-radius:99px;background:var(--card);box-shadow:var(--isle);justify-content:space-between}
+  #seg button,#seg button.on,#seg .mapp{box-shadow:none;height:40px;padding:0 12px;border-radius:99px;background:transparent}
+  #seg button svg,#seg button .aa,#seg .mapp svg{display:none}
+  #seg button .tl,#seg button.on .tl,#seg .mapp .trl{display:block;margin:0;max-width:none;opacity:1}
+  #seg button.on{background:var(--accent-soft);color:var(--accent)}
+  #seg .mapp{display:inline-flex;align-items:center;width:auto;color:var(--ink2)}
+}
+@media(min-width:1180px){.ttl{display:flex!important}.ph{display:none}#pb{padding-top:28px}}
+</style>
 </head>
 <body data-view="ev">
 <header>
@@ -553,13 +635,13 @@ function bkCard(b){const k=CL[b.c];
 
 /* ===== nuove card e barra epoche ===== */
 const GR={ori:['#4c8a5a','#a6cf8a'],pat:['#f2b66b','#d9763b'],esodo:['#d9763b','#f2b66b'],reg:['#d6a93d','#f3dc8a'],div:['#8c7b66','#cdbfa5'],esi:['#27304a','#5a6aa0'],int:['#2f4bd1','#6a8bff'],ges:['#e0527f','#f49ab0'],chi:['#b8532f','#e9a07f'],at:['#27304a','#5a6aa0'],nt:['#b8532f','#e9a07f']};
-const SH={ori:['Origini','Gen 1'],pat:['Patriarchi','2100'],esodo:['Esodo','1446'],reg:['Regno','1050'],div:['Divisi','931'],esi:['Esilio','586'],int:['Tra i due','332'],ges:['Gesù','4'],chi:['Chiesa','33']};
+const SH={ori:['Origini','Gen 1'],pat:['Patriarchi','2100 a.C.'],esodo:['Esodo','1446 a.C.'],reg:['Regno','1050 a.C.'],div:['Divisi','931 a.C.'],esi:['Esilio','586 a.C.'],int:['Tra i due','332 a.C.'],ges:['Gesù','4 a.C.'],chi:['Chiesa','33 d.C.']};
 const thumb=(k,w,txt,chip)=>`<div class="th" style="background-image:linear-gradient(135deg,${(GR[k]||GR.div)[0]},${(GR[k]||GR.div)[1]})">${txt||''}${chip?`<span class="dchip">${chip}</span>`:''}</div>`;
 const cards=(l,fn)=>l.map(x=>fn(x,false)).join('');
 const nums=a=>`<div class="nums">${a.map(([n,l])=>`<div>${n}<span>${l}</span></div>`).join('')}</div>`;
 const wrap=(hero,th,bd,more)=>`${th}<div class="bd">${bd}${more}</div>`;
 function evCard(x,hero){const i=EV.indexOf(x),b=CL[x.c];
-  const meta=`<div class="meta"><span class="date">${x.d}</span><span class="badge ${x.c=='p'?'p':b[1]}">${b[0]}</span></div>`;
+  const meta=`<div class="meta"><span class="date">${shortY(x)}</span><span class="badge ${x.c=='p'?'p':b[1]}">${b[0]}</span></div>`;
   const more=`<div class="more">${sbig(x.t,x.e)}<p>${x.s}</p>${x.alt?`<div class="alt"><b>Ipotesi a confronto</b>${x.alt}</div>`:''}${plk(x)}<div class="acts">${(x.r||[]).map(r=>`<a href="../index.html#${r[1]}">Leggi ${r[0]}</a>`).join('')}${mapLink(x)}</div></div>`;
   const body=meta+`<h3>${x.t}</h3><p class="sum">${x.s}</p>`+(hero?`<div class="hr"><span>${x.r?x.r[0][0]:eraName(x.e)}</span><span class="btn">Apri</span></div>`:'');
   return `<article class="ev ${hero?'hero':'sp'}" data-i="${i}">${thumbS(x.t,x.e,hero?x.d:'')}<div class="bd">${body}${more}</div></article>`;}
@@ -569,7 +651,7 @@ function peCard(p,hero){
   const links=(p.k||[]).concat(p.p?[p.p]:[]).map((r,i,a)=>`<a href="../index.html#${r[1]}">${p.p&&i===a.length-1?'Prima menzione ':'Leggi '}${r[0]}</a>`).join('');
   const more=`<div class="more"><p>${p.s}</p>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam?`<div class="fam"><b>Parenti presenti in questa sezione</b>${fam}</div>`:''}<div class="acts">${links}</div><div class="cnt">Citato in ${p.c} versetti</div><div class="occs" data-id="${p.id}"></div></div>`;
   const nf=Object.values(p.f||{}).reduce((a,v)=>a+v.length,0);
-  const body=`<div class="meta">${p.d?`<span class="date">${p.d}</span>`:`<span class="date">${eraName(p.e)}</span>`}</div><h3>${p.n}</h3><div class="role">${p.r}</div>`+nums([[p.c,'versetti']].concat(nf?[[nf,'parenti']]:[]));
+  const body=`<div class="meta">${p.d?`<span class="date">${p.d}</span>`:''}</div><h3>${p.n}</h3><div class="role">${p.r}</div>`+nums([[p.c,'versetti']].concat(nf?[[nf,'parenti']]:[]));
   return `<article class="ev pe ${hero?'hero':'sp'}" id="p-${p.id}" data-id="${p.id}">${thumbP(p.e,p.id,hero?eraName(p.e):'')}<div class="bd">${body}${more}</div></article>`;}
 function bkCard(b,hero){const k=CL[b.c],ty=TY[b.id];
   const dt=bkMode==='tra'?'circa '+Math.abs(ty)+(ty<0?' a.C.':' d.C.'):b.d;
@@ -580,7 +662,7 @@ function bkCard(b,hero){const k=CL[b.c],ty=TY[b.id];
 function eaCard(x,j){
   const pe=(x.p||[]).map(([n,i])=>i?`<button class="rel" data-id="${i}">${esc(n)}</button>`:`<span class="rel plain">${esc(n)}</span>`).join('');
   const more=`<div class="more">${sbig(x.n,x.e)}${pe?`<div class="fam"><b>Persone</b><div class="row">${pe}</div></div>`:''}${plk(x)}<div class="acts">${x.r?`<a href="../index.html#${x.r[1]}">Leggi ${x.r[0]}</a>`:''}${mapLink(x)}</div></div>`;
-  return `<article class="ev ea sp" data-j="${j}">${thumbS(x.n,x.e,'')}<div class="bd"><div class="meta"><span class="date">${x.d}</span>${x.u?`<span class="badge x">${x.u}</span>`:''}</div><h3>${esc(x.n)}</h3>${x.l?`<p class="sum">${esc(x.l.join(', '))}</p>`:''}${more}</div></article>`;}
+  return `<article class="ev ea sp" data-j="${j}">${thumbS(x.n,x.e,'')}<div class="bd"><div class="meta"><span class="date">${shortY(x)}</span>${x.u?`<span class="badge x">${x.u}</span>`:''}</div><h3>${esc(x.n)}</h3>${x.l?`<p class="sum">${esc(x.l.join(', '))}</p>`:''}${more}</div></article>`;}
 function topBlock(){
   const st=a=>`<div class="stats">${a.map(([n,l])=>`<div class="st"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`;
   const nE=l=>new Set(l.map(x=>x.e)).size,yr=y=>Math.abs(y)+(y<0?' a.C.':' d.C.');
@@ -899,6 +981,7 @@ function sceneDraw(name,sk,land,mo,nf,key){
 
 const thumbS=()=>'<div class="th std std-ev" aria-hidden="true"></div>';
 const sbig=()=>'';
+const shortY=x=>Number.isFinite(x.y)?Math.abs(x.y)+(x.y>0?' d.C.':x.e==='ges'?' a.C.':''):x.d;
 const BW=Object.fromEntries(`GEN=Book of Genesis
 EXO=Book of Exodus
 LEV=Book of Leviticus
@@ -1348,8 +1431,8 @@ function markEra(cur){document.querySelectorAll('.chip[data-e]').forEach(c=>{con
 /* ===== computer e iPad: filtri nell’isola sinistra ===== */
 function placeNav(){
   const side=$('#side'),chips=$('#chips'),seg=$('#seg');
-  if(mqD.matches){side.append(chips);$('.top').append(seg);}
-  else if(side.contains(chips)){$('header').append(chips);document.body.insertBefore(seg,$('#bd'));}
+  if(mqD.matches){side.append(chips);$('.top').append(seg);seg.append($('.mapp'));}
+  else if(side.contains(chips)){$('header').append(chips);$('.top').insertBefore($('.mapp'),$('#inf'));document.body.insertBefore(seg,$('#bd'));}
 }
 mqD.addEventListener('change',placeNav);
 function goEra(id){const t=document.getElementById('e-'+id);if(!t)return;spyLock=Date.now()+900;markEra(id);
