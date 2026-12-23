@@ -456,6 +456,43 @@ main .sp .sum,main .sp .role{font-size:12.5px;-webkit-line-clamp:2}
   header{box-sizing:border-box;align-items:flex-start;padding-top:calc(env(safe-area-inset-top) + 16px + var(--topx,0px))}
 }
 </style>
+<style id="b2">
+/* Storia: barra simmetrica + Eventi come linea del tempo centrale */
+@media (min-width:761px) and (min-height:521px){
+  #seg{position:absolute!important;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 16px + var(--topx,0px))}
+  header .srch{margin:0 0 0 auto!important;flex:0 1 clamp(150px,20vw,300px)!important}
+  body[data-view=ev]{padding:calc(var(--hh) + 56px) 0 40px!important}
+  body[data-view=ev] #side{left:var(--gap);right:var(--gap);width:auto;top:var(--hh);bottom:auto;height:auto;padding:4px 0;background:none;box-shadow:none;border-radius:0}
+  body[data-view=ev] #chips::before{display:none}
+  body[data-view=ev] #side #chips{flex-direction:row;justify-content:safe center;gap:6px;overflow-x:auto;padding:2px}
+  body[data-view=ev] #side .chip{width:auto;flex:none;min-height:36px;padding:8px 14px;background:var(--card);box-shadow:var(--isle)}
+  body[data-view=ev] #side .chip.on{background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+  body[data-view=ev] #side .chip small{white-space:nowrap}
+  body[data-view=ev] #side .chip b{display:none}
+  body[data-view=ev] main,body[data-view=ev] footer{max-width:980px!important;margin:0 auto!important}
+  body[data-view=ev] .tb,body[data-view=ev] .era{text-align:center;justify-content:center}
+  body[data-view=ev] .tb small,body[data-view=ev] .stats{display:none}
+  body[data-view=ev] .mseg{margin-left:auto;margin-right:auto}
+  body[data-view=ev] main .tl{display:flex!important;flex-direction:column;gap:14px;position:relative;padding:6px 0}
+  body[data-view=ev] main .tl::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:color-mix(in srgb,var(--accent) 30%,transparent)}
+  body[data-view=ev] main .tl>.ev{position:relative;width:calc(50% - 30px);margin:0;overflow:visible;text-align:right;min-height:72px}
+  body[data-view=ev] main .tl>.ev:nth-child(even){margin-left:auto;text-align:left}
+  body[data-view=ev] main .tl>.ev .th{display:none}
+  body[data-view=ev] main .tl>.ev .bd{width:100%}
+  body[data-view=ev] main .tl>.ev .meta{justify-content:flex-end}
+  body[data-view=ev] main .tl>.ev:nth-child(even) .meta{justify-content:flex-start}
+  body[data-view=ev] main .tl>.ev .date{position:absolute;top:18px;left:calc(100% + 60px);white-space:nowrap;text-align:left}
+  body[data-view=ev] main .tl>.ev:nth-child(even) .date{left:auto;right:calc(100% + 60px);text-align:right}
+  body[data-view=ev] main .tl>.ev::after{content:"";position:absolute;top:20px;right:-37px;width:8px;height:8px;border:3px solid var(--accent);border-radius:50%;background:var(--bg)}
+  body[data-view=ev] main .tl>.ev:nth-child(even)::after{right:auto;left:-37px}
+  body[data-view=ev] main .tl>.ev.sel::after{background:var(--accent)}
+  /* dettaglio: finestra al centro, solo quando si tocca un evento */
+  body[data-view=ev] #panel{left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;width:min(560px,92vw)!important;height:auto!important;max-height:80dvh!important;z-index:40;transform:translate(-50%,-50%)!important;opacity:0;visibility:hidden!important;pointer-events:none}
+  body[data-view=ev].p-open #panel{opacity:1;visibility:visible!important;pointer-events:auto}
+  body[data-view=ev].p-open #bd{display:block!important;opacity:1;pointer-events:auto}
+  body[data-view=ev] #px{display:grid!important}
+}
+</style>
 </head>
 <body data-view="ev">
 <header>
@@ -1374,6 +1411,12 @@ document.querySelector('a.back').addEventListener('click',e=>{
   addEventListener('pageshow',sync);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',sync);
 })();
+</script>
+<script>
+/* su schermo largo "Mappa" fa parte del gruppo delle sezioni, al centro */
+(()=>{const wide=matchMedia('(min-width:761px) and (min-height:521px)'),m=document.querySelector('header .mapp'),seg=document.getElementById('seg');if(!m||!seg)return;
+  const home=m.parentNode,next=m.nextSibling,place=()=>{if(wide.matches)seg.append(m);else if(m.parentNode===seg)home.insertBefore(m,next);};
+  wide.addEventListener('change',place);place();})();
 </script>
 </body>
 </html>
