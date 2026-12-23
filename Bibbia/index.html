@@ -5187,17 +5187,21 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 /* Studio: pressione prolungata o tasto destro su una parola = copia solo il testo originale */
 (()=>{
   const SEL='.words .w,.lemma-row';
-  let card=null,x=0,y=0,t0=0,timer=0,tm=0;
+  let card=null,x=0,y=0,t0=0,timer=0,tm=0,press=null;
   const say=text=>{let m=document.getElementById('copymsg');if(!m){m=document.createElement('div');m.id='copymsg';m.setAttribute('role','status');document.body.append(m);}m.textContent=text;m.hidden=false;clearTimeout(tm);tm=setTimeout(()=>m.hidden=true,1600);};
-  const oldCopy=text=>{const a=document.createElement('textarea');a.value=text;a.readOnly=true;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();a.setSelectionRange(0,text.length);let ok=false;try{ok=document.execCommand('copy');}catch(e){}a.remove();return ok;};
+  const oldCopy=text=>{const a=document.createElement('textarea');a.value=text;a.readOnly=true;a.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text';document.body.append(a);a.focus({preventScroll:true});a.select();a.setSelectionRange(0,text.length);let ok=false;try{ok=document.execCommand('copy');}catch(e){}a.remove();return ok;};
   const copy=el=>{const o=el.querySelector('.o,.lemma');if(!o)return;const text=o.textContent.trim();
     const done=ok=>say(ok?'Copiato: '+text:'Copia non riuscita');
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>done(true),()=>done(oldCopy(text)));else done(oldCopy(text));};
   const reset=()=>{clearTimeout(timer);if(card)card.classList.remove('hold');card=null;};
-  document.addEventListener('touchstart',e=>{reset();if(e.touches.length!==1)return;const el=e.target.closest(SEL);if(!el)return;card=el;x=e.touches[0].clientX;y=e.touches[0].clientY;t0=Date.now();timer=setTimeout(()=>el.classList.add('hold'),500);},{passive:true});
+  const textOf=el=>{const o=el.querySelector('.o,.lemma');return o?o.textContent.trim():'';};
+  /* dopo mezzo secondo si copia subito; se il browser lo nega (iOS) si copia al rilascio */
+  const early=(el,p)=>{el.classList.add('hold');const text=textOf(el);if(!text||!navigator.clipboard||!navigator.clipboard.writeText){say('Rilascia per copiare');return;}
+    navigator.clipboard.writeText(text).then(()=>{p.ok=true;say('Copiato: '+text);},()=>{if(!p.up)say('Rilascia per copiare');});};
+  document.addEventListener('touchstart',e=>{reset();if(e.touches.length!==1)return;const el=e.target.closest(SEL);if(!el)return;card=el;x=e.touches[0].clientX;y=e.touches[0].clientY;t0=Date.now();const p=press={ok:false,up:false};timer=setTimeout(()=>early(el,p),500);},{passive:true});
   document.addEventListener('touchmove',e=>{if(card&&Math.hypot(e.touches[0].clientX-x,e.touches[0].clientY-y)>10)reset();},{passive:true});
-  /* la copia avviene al rilascio: iOS la consente solo dentro un gesto */
-  document.addEventListener('touchend',e=>{const el=card,held=Date.now()-t0>=500;reset();if(el&&held){e.preventDefault();copy(el);}},{passive:false});
+  document.addEventListener('touchend',e=>{const el=card,p=press,held=Date.now()-t0>=500;reset();if(!el||!held)return;e.preventDefault();p.up=true;if(p.ok)return;
+    const text=textOf(el);if(oldCopy(text))say('Copiato: '+text);else copy(el);},{passive:false});
   document.addEventListener('touchcancel',reset,{passive:true});
   document.addEventListener('contextmenu',e=>{const el=e.target.closest(SEL);if(!el)return;e.preventDefault();if(!card)copy(el);});
 })();
