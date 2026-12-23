@@ -10,7 +10,7 @@ sw.className='mseg';
 const cur=storia?1:0;
 [['Bibbia',up+'index.html'],['Storia',up+'storia/index.html'],['Mappa',up+'mappa/index.html']].forEach(([t,h],i)=>{
  const x=document.createElement('button');x.type='button';x.textContent=t;if(i===cur){x.className='on';x.setAttribute('aria-current','page')}
- x.onclick=()=>{if(i===cur)return;[...sw.children].forEach(y=>y.classList.toggle('on',y===x));setTimeout(()=>location.href=h,matchMedia('(prefers-reduced-motion:reduce)').matches?0:390)};
+ x.onclick=()=>{if(i===cur)return;if(storia&&i===0)try{sessionStorage.setItem('bibbia:lettura','1')}catch(e){}[...sw.children].forEach(y=>y.classList.toggle('on',y===x));setTimeout(()=>location.href=h,matchMedia('(prefers-reduced-motion:reduce)').matches?0:390)};
  sw.append(x)});
 addEventListener('pageshow',()=>[...sw.children].forEach((y,i)=>y.classList.toggle('on',i===cur)));
 let c=`#psw{box-sizing:border-box;height:40px;pointer-events:auto}

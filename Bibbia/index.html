@@ -2148,11 +2148,15 @@ const sheetMode=()=>isPhone()||isLand()||isTabP();
     const meta=await jget('data/meta.json');B.push(...meta.books);buildOrd();buildAlias();
     applySettings();buildNav();bindUI();
     const hadHash=!!fromHash();const r=fromHash()||lastPos()||{bi:idIdx('JHN'),c:3,v:16};
-    await go(r.bi,r.c,r.v,{noHash:!location.hash,quiet:true});if(!hadHash)showHome();
+    await go(r.bi,r.c,r.v,{noHash:!location.hash,quiet:true});if(!daStoria()&&!hadHash)showHome();
     if(!sheetMode()&&S.v)renderInspector();
+    /* ritorno da Storia con la pagina ripresa dalla memoria: si passa dalla home alla lettura */
+    window.addEventListener('pageshow',()=>{if(daStoria()&&S.home)go(S.bi,S.c,S.v,{noHash:true,quiet:true});});
     window.addEventListener('hashchange',()=>{if(S.ignoreHash){S.ignoreHash=false;return;}const r=fromHash();if(r)go(r.bi,r.c,r.v,{noHash:true,open:!!r.v});});
   }catch(e){$('#chapter').replaceChildren(h('div',{class:'loading',text:'Errore di caricamento: '+e.message}));}
 })();
+/* Storia lascia questo segno quando si tocca "Bibbia": vale una volta sola */
+function daStoria(){try{const v=sessionStorage.getItem('bibbia:lettura');sessionStorage.removeItem('bibbia:lettura');return !!v;}catch(e){return false;}}
 function fromHash(){const m=location.hash.slice(1).match(/^([0-9a-z]{3})-(\d+)(?:-(\d+))?$/);if(!m)return null;const bi=idIdx(m[1].toUpperCase());if(bi<0)return null;const c=Math.min(Math.max(1,+m[2]),B[bi].v.length);return{bi,c,v:m[3]?Math.min(+m[3],B[bi].v[c-1]):null};}
 function setHash(){const t='#'+B[S.bi].id.toLowerCase()+'-'+S.c+(S.v?'-'+S.v:'');if(location.hash!==t){S.ignoreHash=true;try{location.hash=t;}catch(e){S.ignoreHash=false;}}}
 
