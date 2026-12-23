@@ -5180,36 +5180,22 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 <script src="segpill.js"></script>
 <style>
 .words .w,.lemma-row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#copybtn{position:fixed;z-index:400;max-width:calc(100vw - 16px);padding:12px 18px;border-radius:999px;background:var(--accent);color:#fff;font:600 16px var(--ui);box-shadow:0 6px 22px rgba(0,0,0,.25);white-space:nowrap}
+@media (pointer:coarse){.words .w .o{padding:4px 8px;margin:-4px -8px}}
 #copymsg{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:400;padding:9px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font:600 14px var(--ui);pointer-events:none}
 </style>
 <script>
-/* Studio: pressione prolungata o tasto destro su una parola = copia solo il testo originale.
-   Su touch la pressione prolungata non sempre autorizza la copia: mostra un tasto "Copia", il cui tocco la autorizza sempre. */
+/* Studio: su touch un tocco sulla parola originale la copia (il resto della card apre il lessico).
+   Con il mouse: tasto destro sulla card. */
 (()=>{
   const SEL='.words .w,.lemma-row';
-  let card=null,x=0,y=0,timer=0,tm=0,held=false,type='mouse',btn=null,bt=0;
+  let type='mouse',tm=0;
   const say=text=>{let m=document.getElementById('copymsg');if(!m){m=document.createElement('div');m.id='copymsg';m.setAttribute('role','status');document.body.append(m);}m.textContent=text;m.hidden=false;clearTimeout(tm);tm=setTimeout(()=>m.hidden=true,1600);};
   const oldCopy=text=>{const a=document.createElement('textarea');a.value=text;a.readOnly=true;a.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text';document.body.append(a);a.focus({preventScroll:true});a.select();a.setSelectionRange(0,text.length);let ok=false;try{ok=document.execCommand('copy');}catch(e){}a.remove();return ok;};
-  const textOf=el=>{const o=el.querySelector('.o,.lemma');return o?o.textContent.trim():'';};
-  const copy=(text,fail)=>{const done=ok=>{if(ok)say('Copiato: '+text);else if(fail)fail();else say('Copia non riuscita');};
-    if(oldCopy(text))done(true);else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>done(true),()=>done(false));else done(false);};
-  const hide=()=>{clearTimeout(bt);if(btn)btn.remove();btn=null;};
-  const offer=el=>{const text=textOf(el);if(!text)return;hide();const r=el.getBoundingClientRect(),b=btn=document.createElement('button');
-    b.type='button';b.id='copybtn';b.textContent='Copia '+text;b.onclick=e=>{e.stopPropagation();hide();copy(text);};document.body.append(b);
-    b.style.left=Math.max(8,Math.min(innerWidth-b.offsetWidth-8,r.left+(r.width-b.offsetWidth)/2))+'px';
-    b.style.top=(r.top>b.offsetHeight+16?r.top-b.offsetHeight-8:r.bottom+8)+'px';bt=setTimeout(hide,6000);};
-  const reset=()=>{clearTimeout(timer);card=null;};
-  const hold=el=>{if(held)return;held=true;say('Rilascia per copiare');};
-  document.addEventListener('pointerdown',e=>{type=e.pointerType||'mouse';if(btn&&e.target!==btn)hide();},true);
-  document.addEventListener('scroll',hide,true);
-  document.addEventListener('touchstart',e=>{reset();held=false;if(e.touches.length!==1)return;const el=e.target.closest(SEL);if(!el)return;card=el;x=e.touches[0].clientX;y=e.touches[0].clientY;timer=setTimeout(()=>hold(el),500);},{passive:true});
-  document.addEventListener('touchmove',e=>{if(card&&Math.hypot(e.touches[0].clientX-x,e.touches[0].clientY-y)>10){reset();held=false;}},{passive:true});
-  /* dopo la pressione prolungata il rilascio non deve aprire il lessico */
-  document.addEventListener('touchend',e=>{const el=card,h=held;reset();held=false;if(!h||!el)return;e.preventDefault();copy(textOf(el),()=>offer(el));},{passive:false});
-  /* se il sistema annulla il tocco, resta il tasto "Copia" */
-  document.addEventListener('touchcancel',()=>{const el=card,h=held;reset();held=false;if(h&&el)offer(el);},{passive:true});
-  document.addEventListener('contextmenu',e=>{const el=e.target.closest(SEL);if(!el)return;e.preventDefault();if(type==='mouse')copy(textOf(el));else{clearTimeout(timer);hold(el);}});
+  const copy=el=>{const o=el.querySelector('.o,.lemma');if(!o)return;const text=o.textContent.trim(),done=ok=>say(ok?'Copiato: '+text:'Copia non riuscita');
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>done(true),()=>done(oldCopy(text)));else done(oldCopy(text));};
+  document.addEventListener('pointerdown',e=>{type=e.pointerType||'mouse';},true);
+  document.addEventListener('click',e=>{if(type==='mouse')return;const o=e.target.closest('.words .w .o,.lemma-row .lemma');if(!o)return;e.preventDefault();e.stopPropagation();copy(o.closest(SEL));},true);
+  document.addEventListener('contextmenu',e=>{const el=e.target.closest(SEL);if(!el)return;e.preventDefault();if(type==='mouse')copy(el);});
 })();
 </script>
 </body>
