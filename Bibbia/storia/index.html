@@ -518,7 +518,7 @@ body[data-view=di] #main .ev.di h3{font:600 16px/1.35 var(--ui)}
   body[data-view] #main,html.al body[data-view] #main{padding-left:28px;padding-right:28px}
   html.al body[data-view] footer{padding-left:32px;padding-right:32px}
 }
-@media(min-width:1180px){.ttl{display:flex!important}}
+header .ttl{display:none!important}
 /* isola destra e pulsanti in alto con le stesse misure della sezione Bibbia */
 @media(min-width:761px){
   :root:root{--iw:380px;--pw:var(--iw)}
@@ -532,11 +532,31 @@ body[data-view=di] #main .ev.di h3{font:600 16px/1.35 var(--ui)}
 }
 @media(min-width:761px) and (max-width:999px){.mapp{width:40px}}
 @media(min-width:1181px){:root:root{--iw:430px}}
+/* barra in alto a tre colonne: nessuna posizione calcolata, quindi i pulsanti non si possono sovrapporre */
+@media(min-width:761px){
+  header{display:grid;grid-template-columns:var(--sw) minmax(0,1fr) auto;column-gap:var(--gap);align-content:start;align-items:center}
+  header .back,header .ttl{grid-area:1/1;justify-self:start}
+  header .ttl{margin-left:48px}
+  header .srch{grid-area:1/2;width:100%;max-width:none;margin:0}
+  #tools{grid-area:1/3;display:flex;justify-content:flex-end;gap:8px;min-width:0}
+  #tools>*{flex:none}
+  #tools #seg.tabs{flex:1 0 auto;margin:0}
+  #tools .trl{white-space:nowrap}
+  /* quando compare Traduci, lui e Mappa restano solo icona e le sezioni mantengono il loro spazio */
+  #tools #trb{width:40px;padding:0;justify-content:center}
+  #tools #trb .trl,#tools #trb:not([hidden])~.mapp .trl{display:none}
+  #tools #trb:not([hidden])~.mapp{width:40px}
+  /* colonna centrale: tutto lo spazio tra le due isole */
+  body,body.p-open{padding-left:calc(var(--sw) + var(--gap)*2);padding-right:var(--gap)}
+  body[data-view] #main,body[data-view] footer{box-sizing:border-box;max-width:none!important;margin-left:0;margin-right:0}
+}
+@media(min-width:761px) and (max-width:999px){header{grid-template-columns:auto minmax(0,1fr) auto}}
 @media(min-width:1180px){
-  /* sezioni + Mappa occupano esattamente la larghezza dell'isola */
-  #seg.tabs{width:calc(var(--iw) - 109px)}
-  #seg.tabs button{flex:1 1 auto}
+  /* la colonna dei pulsanti e' larga quanto l'isola sotto */
+  header{grid-template-columns:var(--sw) minmax(0,1fr) var(--iw)}
+  body,body.p-open{padding-right:calc(var(--iw) + var(--gap)*2)}
   #seg.tabs button:not(.on) .tl{display:none}
+  #seg.tabs button{flex:1 1 auto}
 }
 </style>
 </head>
@@ -1416,8 +1436,11 @@ function markEra(cur){document.querySelectorAll('.chip[data-e]').forEach(c=>{con
 /* ===== computer e iPad: filtri nell’isola sinistra ===== */
 function placeNav(){
   const side=$('#side'),chips=$('#chips'),seg=$('#seg');
-  if(mqD.matches){side.append(chips);$('.top').append(seg);seg.classList.add('tabs');seg.setAttribute('role','tablist');}
-  else if(side.contains(chips)){$('header').append(chips);seg.classList.remove('tabs');seg.setAttribute('role','group');document.body.insertBefore(seg,$('#bd'));}
+  let tools=$('#tools');
+  if(mqD.matches){side.append(chips);
+    if(!tools){tools=document.createElement('div');tools.id='tools';$('header').append(tools);}
+    tools.append($('#trb'),$('.mapp'),seg);seg.classList.add('tabs');seg.setAttribute('role','tablist');}
+  else if(side.contains(chips)){$('header').append(chips);$('.top').insertBefore($('#trb'),$('#inf'));$('.top').insertBefore($('.mapp'),$('#inf'));if(tools)tools.remove();seg.classList.remove('tabs');seg.setAttribute('role','group');document.body.insertBefore(seg,$('#bd'));}
 }
 mqD.addEventListener('change',placeNav);
 function goEra(id){const t=document.getElementById('e-'+id);if(!t)return;spyLock=Date.now()+900;markEra(id);
@@ -1458,19 +1481,6 @@ document.querySelector('a.back').addEventListener('click',e=>{
   addEventListener('pageshow',sync);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',sync);
 })();
-</script>
-<script>
-/* ricerca e contenuto nella stessa colonna: dalle epoche fino al gruppo dei pulsanti; l'isola a destra parte sotto i pulsanti */
-(()=>{const wide=matchMedia('(min-width:761px) and (min-height:521px)'),root=document.documentElement,head=document.querySelector('header'),seg=document.getElementById('seg'),side=document.getElementById('side');
-  const align=()=>{if(!wide.matches){root.classList.remove('al');root.style.removeProperty('--pw');return;}
-    const s=side.getBoundingClientRect(),t=seg.getBoundingClientRect(),gap=s.left||12,left=s.right+gap,width=t.left-gap-left;
-    if(width<220){root.classList.remove('al');root.style.removeProperty('--pw');return;}
-    root.style.setProperty('--cl',left+'px');root.style.setProperty('--cw',width+'px');
-    root.classList.add('al');};
-  const later=()=>requestAnimationFrame(align);
-  addEventListener('resize',later);wide.addEventListener('change',later);addEventListener('load',later);
-  if('ResizeObserver' in window){const o=new ResizeObserver(later);[head,seg,side].forEach(x=>o.observe(x));}
-  later();})();
 </script>
 </body>
 </html>
