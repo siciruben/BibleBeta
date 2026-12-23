@@ -2148,7 +2148,8 @@ const sheetMode=()=>isPhone()||isLand()||isTabP();
     const meta=await jget('data/meta.json');B.push(...meta.books);buildOrd();buildAlias();
     applySettings();buildNav();bindUI();
     const hadHash=!!fromHash();const r=fromHash()||lastPos()||{bi:idIdx('JHN'),c:3,v:16};
-    await go(r.bi,r.c,r.v,{noHash:!location.hash,quiet:true});if(!daStoria()&&!hadHash)showHome();
+    await go(r.bi,r.c,r.v,{noHash:!location.hash,quiet:true});const torna=daStoria();if(!torna&&!hadHash)showHome();
+    if(torna)try{const p=JSON.parse(sessionStorage.getItem('bibbia:punto'));if(p&&p[0]===S.bi&&p[1]===S.c)requestAnimationFrame(()=>{scrEl().scrollTop=p[2];});}catch(e){}
     if(!sheetMode()&&S.v)renderInspector();
     /* ritorno da Storia con la pagina ripresa dalla memoria: si passa dalla home alla lettura */
     window.addEventListener('pageshow',()=>{if(daStoria()&&S.home)go(S.bi,S.c,S.v,{noHash:true,quiet:true});});
@@ -3730,7 +3731,7 @@ setInterval(homeTick,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)homeTick();});
 addEventListener('focus',homeTick);
 function lastPos(){const l=store.last;if(!l)return null;const bi=idIdx(l.id);return bi<0?null:{bi,c:Math.min(l.c,B[bi].v.length),v:null};}
-function openStoria(){location.href='storia/index.html';}
+function openStoria(){try{if(!S.home)sessionStorage.setItem('bibbia:punto',JSON.stringify([S.bi,S.c,scrEl().scrollTop]));else sessionStorage.removeItem('bibbia:punto');}catch(e){}location.href='storia/index.html';}
 function openMap(){const id=B[S.bi].id.toLowerCase(),c=S.c;location.href='mappa/index.html?from='+encodeURIComponent(id+'-'+c+(S.v?'-'+S.v:''))+'#ch='+id+'-'+c;}
 function setNavView(v){S.navView=v;$$('#navseg button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));buildNav();syncNavFlags();}
 function bindExtra(){setTimeout(bindMobile,0);setTimeout(bindDiag,0);setTimeout(bindHeal,0);
