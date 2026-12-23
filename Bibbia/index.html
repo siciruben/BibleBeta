@@ -5192,7 +5192,7 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
   const say=text=>{let m=document.getElementById('copymsg');if(!m){m=document.createElement('div');m.id='copymsg';m.setAttribute('role','status');document.body.append(m);}m.textContent=text;m.hidden=false;clearTimeout(tm);tm=setTimeout(()=>m.hidden=true,1600);};
   const oldCopy=text=>{const a=document.createElement('textarea');a.value=text;a.readOnly=true;a.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text';document.body.append(a);a.focus({preventScroll:true});a.select();a.setSelectionRange(0,text.length);let ok=false;try{ok=document.execCommand('copy');}catch(e){}a.remove();return ok;};
   const textOf=el=>{const o=el.querySelector('.o,.lemma');return o?o.textContent.trim():'';};
-  const copy=text=>{const done=ok=>say(ok?'Copiato: '+text:'Copia non riuscita');
+  const copy=(text,fail)=>{const done=ok=>{if(ok)say('Copiato: '+text);else if(fail)fail();else say('Copia non riuscita');};
     if(oldCopy(text))done(true);else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>done(true),()=>done(false));else done(false);};
   const hide=()=>{clearTimeout(bt);if(btn)btn.remove();btn=null;};
   const offer=el=>{const text=textOf(el);if(!text)return;hide();const r=el.getBoundingClientRect(),b=btn=document.createElement('button');
@@ -5200,14 +5200,15 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
     b.style.left=Math.max(8,Math.min(innerWidth-b.offsetWidth-8,r.left+(r.width-b.offsetWidth)/2))+'px';
     b.style.top=(r.top>b.offsetHeight+16?r.top-b.offsetHeight-8:r.bottom+8)+'px';bt=setTimeout(hide,6000);};
   const reset=()=>{clearTimeout(timer);card=null;};
-  const hold=el=>{if(held)return;held=true;offer(el);};
+  const hold=el=>{if(held)return;held=true;say('Rilascia per copiare');};
   document.addEventListener('pointerdown',e=>{type=e.pointerType||'mouse';if(btn&&e.target!==btn)hide();},true);
   document.addEventListener('scroll',hide,true);
   document.addEventListener('touchstart',e=>{reset();held=false;if(e.touches.length!==1)return;const el=e.target.closest(SEL);if(!el)return;card=el;x=e.touches[0].clientX;y=e.touches[0].clientY;timer=setTimeout(()=>hold(el),500);},{passive:true});
-  document.addEventListener('touchmove',e=>{if(card&&Math.hypot(e.touches[0].clientX-x,e.touches[0].clientY-y)>10)reset();},{passive:true});
+  document.addEventListener('touchmove',e=>{if(card&&Math.hypot(e.touches[0].clientX-x,e.touches[0].clientY-y)>10){reset();held=false;}},{passive:true});
   /* dopo la pressione prolungata il rilascio non deve aprire il lessico */
-  document.addEventListener('touchend',e=>{reset();if(held){held=false;e.preventDefault();}},{passive:false});
-  document.addEventListener('touchcancel',()=>{reset();held=false;},{passive:true});
+  document.addEventListener('touchend',e=>{const el=card,h=held;reset();held=false;if(!h||!el)return;e.preventDefault();copy(textOf(el),()=>offer(el));},{passive:false});
+  /* se il sistema annulla il tocco, resta il tasto "Copia" */
+  document.addEventListener('touchcancel',()=>{const el=card,h=held;reset();held=false;if(h&&el)offer(el);},{passive:true});
   document.addEventListener('contextmenu',e=>{const el=e.target.closest(SEL);if(!el)return;e.preventDefault();if(type==='mouse')copy(textOf(el));else{clearTimeout(timer);hold(el);}});
 })();
 </script>
