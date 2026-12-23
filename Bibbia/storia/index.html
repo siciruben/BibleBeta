@@ -164,7 +164,6 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .tabbar .tl{display:block;line-height:1.35;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .28s cubic-bezier(.2,.8,.2,1),opacity .2s,margin .28s}
 .tabbar button.on{background:color-mix(in srgb,var(--accent) 12%,var(--bg));color:var(--accent);padding:0 15px 0 12px}
 .tabbar button.on .tl{max-width:90px;opacity:1;margin-left:7px}
-.tabbar button:active{transform:scale(.94)}
 @media(prefers-reduced-motion:reduce){.tabbar button,.tabbar .tl{transition:none}}
 @media(max-width:760px){body.p-open .tabbar{opacity:0;transform:translateY(120%);pointer-events:none;visibility:hidden}}
 .th.im{background-position:center 22%}.bkn{margin:9px 4px 0;font-size:13px;color:var(--ink2)}
@@ -557,6 +556,11 @@ header .ttl{display:none!important}
   body,body.p-open{padding-right:calc(var(--iw) + var(--gap)*2)}
   #seg.tabs button:not(.on) .tl{display:none}
   #seg.tabs button{flex:1 1 auto}
+}
+/* menu laterale: nessun movimento al clic, anche se barre.js e' una copia vecchia */
+@media(min-width:761px){
+  html #tools #seg#seg button,html #tools #seg#seg button:active{transform:none!important;padding:0 12px!important;justify-content:flex-start!important;font-weight:600!important;transition:color .25s!important}
+  html #tools #seg#seg button .tl{transition:none!important}
 }
 </style>
 </head>
