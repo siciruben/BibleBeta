@@ -4141,7 +4141,9 @@ body.nav-open #a2hs,body.sheet-open #a2hs,body.search-open #a2hs,body.kb #a2hs{d
 
 /* ===== Tablet e computer: Libri e Studio come due isole fluttuanti ===== */
 @media (min-width:761px) and (min-height:521px){
-  body:not(.home-on) #body{padding:14px 12px 12px;gap:12px}
+  body:not(.home-on) #body{padding:12px 12px 12px;gap:12px}
+  /* il testo scorre anche nello spazio tra barra e isole */
+  body:not(.home-on) #reader{margin-top:-12px}
   #nav,#insp{border:0;border-radius:28px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05),0 12px 36px rgba(0,0,0,.10)}
   #nav{background:var(--card);overflow-y:auto}
   #nav .navhead{background:var(--card)}
@@ -4157,7 +4159,7 @@ body.nav-open #a2hs,body.sheet-open #a2hs,body.search-open #a2hs,body.kb #a2hs{d
 }
 @media (min-width:761px) and (max-width:1180px) and (min-height:521px){
   /* Libri: isola che compare dal bordo, con margini su tutti i lati */
-  #nav{left:12px;top:calc(var(--barb,60px) + 14px);bottom:12px;width:min(340px,calc(100vw - 24px));padding-top:0;transform:translateX(calc(-100% - 24px))}
+  #nav{left:12px;top:calc(var(--barb,60px) + 12px);bottom:12px;width:min(340px,calc(100vw - 24px));padding-top:0;transform:translateX(calc(-100% - 24px))}
   #nav.open{transform:none}
   #nav{z-index:65}
 }
@@ -4181,7 +4183,7 @@ body.home-on #bar #homebtn{display:none!important}
 }
 /* Home sul computer: l'isola Libri con gli stessi margini della lettura */
 @media (min-width:1181px) and (min-height:521px){
-  body.home-on #body{padding:14px 12px 12px;gap:12px}
+  body.home-on #body{padding:12px 12px 12px;gap:12px}
   #home{left:312px}
 }
 /* ===== tablet e computer: home con schede compatte, non stirate su tutta la larghezza ===== */
