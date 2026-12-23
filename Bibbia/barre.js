@@ -27,6 +27,19 @@ if(!storia){
  [['Scarica per uso offline','offtop'],['Aspetto e impostazioni','setbtn']].forEach(([t,id])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=e=>{e.stopPropagation();menu.hidden=true;document.getElementById(id).click()};menu.append(b)});
  more.onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden};addEventListener('click',()=>menu.hidden=true);
  R.append(cap,more);bar.append(L,sw,R);document.body.append(menu);
+ /* il menu Versione si apre sotto il suo pulsante, non al bordo destro */
+ const vp=$('#vpop'),vb=$('#verbtn');
+ const vpos=()=>{if(!vp.classList.contains('on'))return;
+  vp.style.left=vp.style.right=vp.style.top=vp.style.width='';
+  if(innerWidth<761)return;
+  vp.style.right='auto';
+  /* se l'isola Libri e' visibile, il menu la copre con gli stessi bordi */
+  const n=$('#nav'),q=n&&n.getBoundingClientRect();
+  if(q&&q.width&&q.height&&q.left>=0&&q.left<40&&q.top<120&&getComputedStyle(n).visibility!=='hidden'){
+   vp.style.left=q.left+'px';vp.style.top=q.top+'px';vp.style.width=q.width+'px';return}
+  const r=vb.getBoundingClientRect(),w=vp.offsetWidth;
+  vp.style.left=Math.max(12,Math.min(r.left+r.width/2-w/2,innerWidth-w-12))+'px'};
+ new MutationObserver(vpos).observe(vp,{attributes:true,attributeFilter:['class']});addEventListener('resize',vpos);
  c+=`
  #bar#bar{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:8px}
  #bar#bar>:not(#pl):not(#psw):not(#pr):not(#prog){display:none!important}
