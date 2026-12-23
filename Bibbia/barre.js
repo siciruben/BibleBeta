@@ -75,12 +75,15 @@ if(!storia){
  #phome{grid-area:1/1;justify-self:start;display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:var(--card);box-shadow:${isle};color:var(--ink2)}
  #phome svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
  html.al header,header{grid-template-columns:1fr auto 1fr!important}
- #psw{grid-area:1/2}
+ #psw{grid-area:1/2;margin:0}
  html.al header .srch,header .srch{position:relative!important;left:auto!important;top:auto!important;grid-area:1/3!important;justify-self:end;width:100%!important;max-width:280px!important}
  #tools{position:fixed;left:22px;top:calc(var(--hh) + 20px);width:calc(var(--sw) - 20px);z-index:30;display:block!important}
  html #tools #seg#seg.tabs.tabs{position:static!important;display:flex!important;flex-direction:column;width:100%!important;height:auto!important;margin:0!important;padding:0!important;gap:2px!important;border-radius:0!important;background:none!important;box-shadow:none!important;transform:none!important}
  html #tools #seg#seg button{display:flex!important;flex-direction:row;justify-content:flex-start!important;gap:10px;width:100%!important;flex:none!important;height:38px!important;padding:0 12px!important;border-radius:12px!important}
  html #tools #seg#seg button .tl{display:block!important;max-width:none!important;opacity:1!important;margin:0!important}
+ /* menu laterale: al clic si colora solo il rettangolo, icone e scritte restano ferme */
+ html #tools #seg#seg button{font-weight:600!important;transform:none!important;transition:color .25s!important}
+ html #tools #seg#seg button .tl{transition:none!important}
  html #tools #seg#seg::before{border-radius:12px!important}
  #tools #trb:not([hidden]){position:fixed;right:12px;bottom:16px}
  #side#side{padding-top:185px!important;background-image:linear-gradient(var(--line),var(--line));background-size:calc(100% - 32px) 1px;background-position:16px 176px;background-repeat:no-repeat}`;
