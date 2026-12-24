@@ -1916,6 +1916,9 @@ body.home-on #navpill{visibility:hidden}
 </style>
 </head>
 <body>
+<script>try{if(sessionStorage.getItem('bibbia:home')){document.documentElement.classList.add('arrivo');setTimeout(mostraArrivo,2500)}}catch(e){}
+function mostraArrivo(){document.documentElement.classList.remove('arrivo')}</script>
+<style>html.arrivo body{opacity:0}</style>
 <div id="sbscrim" aria-hidden="true"></div>
 <div id="app">
   <header id="bar">
@@ -2174,7 +2177,7 @@ function vaiHome(){try{const v=sessionStorage.getItem('bibbia:home');sessionStor
   /* tablet e computer: se si apre sulla Home, la si mostra subito, senza passare dallo scheletro del capitolo */
   let subito=false;
   try{subito=innerWidth>=761&&(!!sessionStorage.getItem('bibbia:home')||(!location.hash&&!sessionStorage.getItem('bibbia:lettura')));}catch(e){}
-  if(subito)document.body.classList.add('home-on');
+  if(subito){document.body.classList.add('home-on');mostraArrivo();}
   /* se il caricamento si ferma, la Home non deve restare vuota: un nuovo tentativo, poi il pulsante */
   let avviso=null;
   const fermo=()=>{
@@ -2190,15 +2193,17 @@ function vaiHome(){try{const v=sessionStorage.getItem('bibbia:home');sessionStor
     applySettings();buildNav();bindUI();
     const hadHash=!!fromHash();const r=fromHash()||lastPos()||{bi:idIdx('JHN'),c:3,v:16};
     await go(r.bi,r.c,r.v,{noHash:!location.hash,quiet:true,keepHome:subito});const chiesta=vaiHome(),torna=daStoria(),vista=vistaLasciata();
-    if(vista?vista.home:(chiesta||(!torna&&!hadHash)))showHome();else if(S.home)hideHome();
-    if(vista)riprendiPosizione(vista);
+    if(chiesta||(vista?vista.home:(!torna&&!hadHash)))showHome();else if(S.home)hideHome();
+    mostraArrivo();
+    if(vista&&!chiesta)riprendiPosizione(vista);
     clearTimeout(guardia);if(avviso)avviso.remove();try{sessionStorage.removeItem('bibbia:riprova');}catch(e){}
     if(!S.home&&(torna||!hadHash))riprendiPunto();
     if(!sheetMode()&&S.v)renderInspector();
     /* ritorno da Storia con la pagina ripresa dalla memoria: si passa dalla home alla lettura */
-    window.addEventListener('pageshow',()=>{if(vaiHome()){daStoria();if(!S.home)showHome();return;}if(daStoria()&&S.home)go(S.bi,S.c,S.v,{noHash:true,quiet:true}).then(riprendiPunto);});
+    const rientro=()=>{if(vaiHome()){daStoria();if(!S.home)showHome();return;}if(daStoria()&&S.home){hideHome();go(S.bi,S.c,S.v,{noHash:true,quiet:true}).then(riprendiPunto);}};
+    window.addEventListener('pagereveal',rientro);window.addEventListener('pageshow',rientro);
     window.addEventListener('hashchange',()=>{if(S.ignoreHash){S.ignoreHash=false;return;}const r=fromHash();if(r)go(r.bi,r.c,r.v,{noHash:true,open:!!r.v});});
-  }catch(e){$('#chapter').replaceChildren(h('div',{class:'loading',text:'Errore di caricamento: '+e.message}));clearTimeout(guardia);fermo();}
+  }catch(e){mostraArrivo();$('#chapter').replaceChildren(h('div',{class:'loading',text:'Errore di caricamento: '+e.message}));clearTimeout(guardia);fermo();}
 })();
 /* freccia o gesto indietro: se la pagina va ricaricata, si riprende dov'era (Home o lettura, stessa altezza) */
 addEventListener('pagehide',()=>{try{sessionStorage.setItem('bibbia:vista',JSON.stringify({home:!!S.home,bi:S.bi,c:S.c,top:S.home?document.getElementById('home').scrollTop:scrEl().scrollTop}));}catch(e){}});
@@ -5305,7 +5310,7 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
   #home#home #hrecent .ex{font:400 17px/1.55 var(--serif);white-space:normal;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 }
 </style>
-<script src="barre.js?v=155"></script>
+<script src="barre.js?v=156"></script>
 <script src="sfuma.js"></script>
 <script src="home-g.js?v=147"></script>
 <style>

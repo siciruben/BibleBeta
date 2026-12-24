@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v155';
+const CACHE_NAME = 'bibbia-shell-v156';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
@@ -19,7 +19,7 @@ const FILES_TO_CACHE = [
   './apple-touch-icon.png',
   './mappa/index.html',
   './segpill.js?v=155',
-  './barre.js?v=155',
+  './barre.js?v=156',
   './sfuma.js',
   './home-g.js?v=147',
   './data/meta.json',

@@ -25,7 +25,8 @@ const cur=()=>storia?2:(document.body.classList.contains('home-on')?0:1);
   /* la pillola scorre sulla pagina nuova: le si lascia scritto da dove partire */
   if(i<3)try{sessionStorage.setItem('bibbia:pill',cur())}catch(e){}
   /* arrivati dalla Bibbia: la pagina e' ancora in memoria, si torna li' invece di ricaricarla */
-  if(storia&&i<2&&daBibbia()){if(i===0)try{sessionStorage.setItem('bibbia:home','1')}catch(e){}history.back();return}
+  if(storia&&i===0)try{sessionStorage.setItem('bibbia:home','1')}catch(e){}
+  if(storia&&i<2&&daBibbia()){history.back();return}
   setTimeout(()=>vaiA(h),0)};
  sw.append(x)});
 let da=null;
