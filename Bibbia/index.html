@@ -2282,7 +2282,7 @@ function applySettings(){
 const POPS=['pop','vpop','opop','mpop','plpop','pepop'];
 function closePops(){POPS.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('on');});document.body.classList.remove('pop-open');if(S.scrimFor==='pop')$('#scrim').classList.remove('on');}
 function togglePop(id,e){if(e)e.stopPropagation();setBarB();const el=document.getElementById(id);const on=!el.classList.contains('on');closePops();
-  if(on){el.classList.add('on');document.body.classList.add('pop-open');if(isPhone()){$('#scrim').classList.add('on');S.scrimFor='pop';}}}
+  if(on){el.scrollTop=0;el.classList.add('on');document.body.classList.add('pop-open');if(isPhone()){$('#scrim').classList.add('on');S.scrimFor='pop';}}}
 function setVersion(code){
   closePops();
   if(!VERSIONS[code]||store.set.vi===code)return;
@@ -3605,7 +3605,13 @@ function planDialog(){
   f.value=String(Math.max(0,idIdx('MAT')));t.value=String(Math.max(0,idIdx('JHN')));
   const calc=()=>{const a=+f.value,z=+t.value,n=planList({from:a,to:z}).length,dd=Math.max(1,Math.min(Math.round(+d.value)||1,n));s.textContent=n+' capitoli in '+dd+(dd===1?' giorno':' giorni')+' · circa '+(n/dd).toFixed(1).replace('.',',')+' al giorno';return{a,z,dd};};
   [f,t,d].forEach(x=>x.addEventListener('input',calc));calc();
-  const close=()=>ov.remove();
+  const close=()=>{ov.classList.add('out');setTimeout(()=>ov.remove(),matchMedia('(max-width:760px)').matches?260:0);};
+  /* telefono: si chiude trascinando giu', come le altre tendine */
+  const box=ov.firstElementChild;let y0=null,dy=0,t0=0;
+  box.addEventListener('touchstart',e=>{y0=null;dy=0;if(innerWidth>760||box.scrollTop>0||e.target.closest('input,select,button'))return;y0=e.touches[0].clientY;t0=Date.now();},{passive:true});
+  box.addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<=0)return;if(e.cancelable)e.preventDefault();box.style.transition='none';box.style.transform='translateY('+dy+'px)';},{passive:false});
+  const su=()=>{if(y0==null)return;y0=null;box.style.transition='';box.style.transform='';if(dy>90||(Date.now()-t0<280&&dy>35))close();};
+  box.addEventListener('touchend',su);box.addEventListener('touchcancel',su);
   ov.addEventListener('click',e=>{if(e.target===ov)close();});
   $('#plno',ov).onclick=close;
   $('#plok',ov).onclick=()=>{const{a,z,dd}=calc();close();planSet({t:'custom',from:Math.min(a,z),to:Math.max(a,z),days:dd});setTimeout(openPlans);};
@@ -4014,14 +4020,8 @@ function bindDiag(){
       const was=drag,close=was&&(dy>90||(Date.now()-t0<280&&dy>35));
       y0=null;drag=false;
       if(!was)return;
-      pop.style.transition='transform .2s ease';
-      if(close){
-        pop.style.transform='translateY(110%)';
-        setTimeout(()=>{closePops();pop.style.transition='';pop.style.transform='';},200);
-      }else{
-        pop.style.transform='';
-        setTimeout(()=>{pop.style.transition='';},200);
-      }
+      pop.style.transition='';pop.style.transform='';
+      if(close)closePops();
     };
     pop.addEventListener('touchend',end);
     pop.addEventListener('touchcancel',end);
@@ -4038,7 +4038,7 @@ if(SW_OK){
    toglie la copia dell'app salvata sul dispositivo e la riscarica, cosi' alla riapertura parte la versione nuova.
    I dati scaricati per l'uso offline (cache "data") restano. */
 (function(){
-  const APP_BUILD='2026-12-24T12:15:00+01:00';
+  const APP_BUILD='2026-12-24T15:00:00+01:00';
   const btn=document.getElementById('appupdatebtn'),hint=document.getElementById('appupdatehint');if(!btn)return;
   const say=(t,n)=>{hint.textContent=t;hint.classList.toggle('new',!!n);};
   /* bollino rosso sui pulsanti (download, menu \u22ef) e avviso nel pannello */
@@ -5322,9 +5322,26 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 <style>
 /* telefono: piani e personaggio sono fogli dal basso a tutta larghezza, con la pagina dietro in ombra */
 @media(max-width:760px){
-  #plpop#plpop#plpop,#pepop#pepop#pepop{box-sizing:border-box;left:0;right:0;width:auto;max-width:none;border-radius:26px 26px 0 0;border-width:1px 0 0;padding:30px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+  #plpop#plpop#plpop,#pepop#pepop#pepop{box-sizing:border-box;left:0;right:0;width:auto;max-width:none;border-radius:26px 26px 0 0;border-width:1px 0 0;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}
   body:has(#plpop.on) #scrim#scrim#scrim.on,body:has(#pepop.on) #scrim#scrim#scrim.on{background:rgba(0,0,0,.32)!important}
 }
+</style>
+<style>
+/* v140: su telefono tutte le tendine dal basso si comportano come Libri/Salvati (stessa maniglia, stessa animazione) */
+@media(max-width:760px){
+  body .pop.pop:not(#_){display:block;padding-top:0;visibility:hidden;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
+  body .pop.pop.on:not(#_){visibility:visible;transform:none;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  body .pop.pop:not(#_)::before{content:"";display:block;position:sticky;top:0;z-index:3;height:28px;margin:0;border:0;border-radius:0;opacity:1;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='5'%3E%3Crect width='38' height='5' rx='2.5' fill='%238e8e93' fill-opacity='.55'/%3E%3C/svg%3E") center 9px/38px 5px no-repeat var(--card)}
+  .scrim.on{animation:nbaskin .25s ease-out}
+  .pl-ov{-webkit-backdrop-filter:none;backdrop-filter:none;animation:nbaskin .25s ease-out;transition:opacity .25s}
+  .pl-box{animation:plsu .3s cubic-bezier(.2,.8,.2,1);transition:transform .25s cubic-bezier(.2,.8,.2,1);overscroll-behavior:contain}
+  .pl-grab{display:block;background:rgba(142,142,147,.55);width:38px;margin-top:-3px}
+  .pl-ov.out{opacity:0;pointer-events:none}
+  .pl-ov.out .pl-box{transform:translateY(105%)!important}
+}
+@keyframes plsu{from{transform:translateY(105%)}}
+@media(prefers-reduced-motion:reduce){.pop.pop.pop,.pl-ov,.pl-box,.scrim.on{transition:none!important;animation:none!important}}
 </style>
 </body>
 </html>
