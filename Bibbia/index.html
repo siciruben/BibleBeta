@@ -2156,7 +2156,9 @@ function vaiHome(){try{const v=sessionStorage.getItem('bibbia:home');sessionStor
     const meta=await jget('data/meta.json');B.push(...meta.books);buildOrd();buildAlias();
     applySettings();buildNav();bindUI();
     const hadHash=!!fromHash();const r=fromHash()||lastPos()||{bi:idIdx('JHN'),c:3,v:16};
-    await go(r.bi,r.c,r.v,{noHash:!location.hash,quiet:true,keepHome:subito});const chiesta=vaiHome(),torna=daStoria();if(chiesta||(!torna&&!hadHash))showHome();
+    await go(r.bi,r.c,r.v,{noHash:!location.hash,quiet:true,keepHome:subito});const chiesta=vaiHome(),torna=daStoria(),vista=vistaLasciata();
+    if(vista?vista.home:(chiesta||(!torna&&!hadHash)))showHome();else if(S.home)hideHome();
+    if(vista)riprendiPosizione(vista);
     if(torna)try{const p=JSON.parse(sessionStorage.getItem('bibbia:punto'));if(p&&p[0]===S.bi&&p[1]===S.c)requestAnimationFrame(()=>{scrEl().scrollTop=p[2];});}catch(e){}
     if(!sheetMode()&&S.v)renderInspector();
     /* ritorno da Storia con la pagina ripresa dalla memoria: si passa dalla home alla lettura */
@@ -2164,6 +2166,11 @@ function vaiHome(){try{const v=sessionStorage.getItem('bibbia:home');sessionStor
     window.addEventListener('hashchange',()=>{if(S.ignoreHash){S.ignoreHash=false;return;}const r=fromHash();if(r)go(r.bi,r.c,r.v,{noHash:true,open:!!r.v});});
   }catch(e){$('#chapter').replaceChildren(h('div',{class:'loading',text:'Errore di caricamento: '+e.message}));}
 })();
+/* freccia o gesto indietro: se la pagina va ricaricata, si riprende dov'era (Home o lettura, stessa altezza) */
+addEventListener('pagehide',()=>{try{sessionStorage.setItem('bibbia:vista',JSON.stringify({home:!!S.home,bi:S.bi,c:S.c,top:S.home?document.getElementById('home').scrollTop:scrEl().scrollTop}));}catch(e){}});
+function vistaLasciata(){try{const n=performance.getEntriesByType('navigation')[0];if(!n||n.type!=='back_forward')return null;const v=JSON.parse(sessionStorage.getItem('bibbia:vista'));return v&&(v.home||(v.bi===S.bi&&v.c===S.c))?v:null;}catch(e){return null;}}
+/* il contenuto arriva a pezzi: si riprova finche' la pagina e' abbastanza lunga */
+function riprendiPosizione(v){let n=0;const prova=()=>{const el=v.home?document.getElementById('home'):scrEl();el.scrollTop=v.top;if(Math.abs(el.scrollTop-v.top)>2&&++n<20)setTimeout(prova,100);};setTimeout(prova,50);}
 /* Storia lascia questo segno quando si tocca "Bibbia": vale una volta sola */
 function daStoria(){try{const v=sessionStorage.getItem('bibbia:lettura');sessionStorage.removeItem('bibbia:lettura');return !!v;}catch(e){return false;}}
 function fromHash(){const m=location.hash.slice(1).match(/^([0-9a-z]{3})-(\d+)(?:-(\d+))?$/);if(!m)return null;const bi=idIdx(m[1].toUpperCase());if(bi<0)return null;const c=Math.min(Math.max(1,+m[2]),B[bi].v.length);return{bi,c,v:m[3]?Math.min(+m[3],B[bi].v[c-1]):null};}
@@ -2551,6 +2558,8 @@ function prevCh(){if(S.pl){const i=S.pl.items.findIndex(x=>x.bi===S.bi&&x.c===S.
 function nextCh(){if(S.pl){const i=S.pl.items.findIndex(x=>x.bi===S.bi&&x.c===S.c);return i>=0&&i<S.pl.items.length-1?S.pl.items[i+1]:null;}
   if(S.c<B[S.bi].v.length)return{bi:S.bi,c:S.c+1};if(S.bi<B.length-1)return{bi:S.bi+1,c:1};return null;}
 function clearVerseSel(){S.v=null;S.word=null;$$('#chapter .v.sel').forEach(e=>e.classList.remove('sel'));setHash();renderInspector();}
+/* telefono: dal testo della Home si apre la lettura con la scheda Interlineare del versetto */
+async function apriInterlineare(bi,c,v){await go(bi,c,null,{noHash:true});S.tab='int';$$('#tabs button').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.t==='int')));selectVerse(v);}
 function selectVerse(v){
   if(S.v===v){if(sheetMode()&&!$('#insp').classList.contains('open')){openSheet();return;}closeSheet();if(S.v)clearVerseSel();return;}
   S.v=v;S.word=null;if(S.tab==='lex')S.tab='int';
@@ -5209,7 +5218,7 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
   body.sheet-open #reader .pager{padding-bottom:62vh}
 }
 </style>
-<script src="segpill.js?v=132"></script>
+<script src="segpill.js?v=134"></script>
 <style>
 .words .w,.lemma-row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media (pointer:coarse){.words .w .o{padding:4px 8px;margin:-4px -8px}}
@@ -5281,9 +5290,9 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
   #home#home #hrecent .ex{font:400 17px/1.55 var(--serif);white-space:normal;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 }
 </style>
-<script src="barre.js?v=132"></script>
+<script src="barre.js?v=134"></script>
 <script src="sfuma.js"></script>
-<script src="home-g.js?v=133"></script>
+<script src="home-g.js?v=137"></script>
 <style>
 /* Piani di lettura: si aprono dal pulsante nella barra, non stanno piu' nella Home */
 #plpop#plpop{width:min(380px,calc(100vw - 24px));padding:18px}
@@ -5297,6 +5306,17 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 #plpop .plo-tile{width:52px;height:52px;min-height:52px;align-self:flex-start;border-radius:16px}
 #plpop .plo-tile svg{width:26px;height:26px}
 #plpop .hresume{height:42px;font-size:14px;background:var(--card);border:1px solid var(--line)}
+</style>
+<style>
+/* saluto (Buongiorno, Buon pomeriggio, Buonasera): sempre nel carattere di sistema di Apple */
+#home#home#home #hgreet{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important}
+</style>
+<style>
+/* telefono: piani e personaggio sono fogli dal basso a tutta larghezza, con la pagina dietro in ombra */
+@media(max-width:760px){
+  #plpop#plpop#plpop,#pepop#pepop#pepop{box-sizing:border-box;left:0;right:0;width:auto;max-width:none;border-radius:26px 26px 0 0;border-width:1px 0 0;padding:30px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+  body:has(#plpop.on) #scrim#scrim#scrim.on,body:has(#pepop.on) #scrim#scrim#scrim.on{background:rgba(0,0,0,.32)!important}
+}
 </style>
 </body>
 </html>

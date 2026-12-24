@@ -1461,8 +1461,6 @@ addEventListener('scroll',()=>{
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('../sw.js').catch(()=>{});
 </script>
 <script>
-/* qualunque sia il modo di uscire (freccia, gesto o tasto indietro), la Bibbia si apre sulla lettura */
-addEventListener('pageshow',()=>{try{sessionStorage.setItem('bibbia:lettura','1');}catch(_){}});
 /* se si arriva dalla Bibbia, la freccia torna indietro nella cronologia: la pagina non va ricaricata */
 document.querySelector('a.back').addEventListener('click',e=>{
   const home=new URL('../',location.href).pathname;let from='';
@@ -1470,7 +1468,7 @@ document.querySelector('a.back').addEventListener('click',e=>{
   if(history.length>1&&(from===home||from===home+'index.html')){e.preventDefault();history.back();}
 });
 </script>
-<script src="../segpill.js?v=132"></script>
+<script src="../segpill.js?v=134"></script>
 <script>
 /* La barra in alto (app installata e browser) segue il tema, come in Bibbia e Mappa */
 (function(){
@@ -1491,7 +1489,7 @@ document.querySelector('a.back').addEventListener('click',e=>{
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',sync);
 })();
 </script>
-<script src="../barre.js?v=132"></script>
+<script src="../barre.js?v=134"></script>
 <script src="../sfuma.js"></script>
 <style>
 /* scheda di dettaglio: il tipo (Evento, Personaggio...) fa da intestazione, con aria sopra; la riga sotto e' secondaria */

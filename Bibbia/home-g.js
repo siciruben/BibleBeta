@@ -278,7 +278,7 @@ function dipingi(){
       const v=i+1,hd=titoli[v],k=bid+'.'+c+'.'+v;
       if(hd){if(hd.t)testo.append(h('h2',{class:'sec',text:hd.t}));para=null;}
       if(!para){para=h('div',{class:'para'});testo.append(para);}
-      const apri=()=>go(bi,c,v);
+      const apri=()=>telefono()?apriInterlineare(bi,c,v):go(bi,c,v);
       const sp=h('span',{class:'v','data-v':v,tabindex:0,role:'button','aria-label':'Apri il versetto '+v,
         on:{click:()=>{if(getSelection().isCollapsed)apri();},keydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();apri();}}}},h('sup',{class:'vn',text:String(v)}));
       if(store.hl[k])sp.dataset.hl=store.hl[k];
@@ -488,8 +488,13 @@ css.textContent=`
   #hj .g-side .g-wl{display:block;min-height:48px;margin:6px 0 0;padding:0;border:0;background:none;font:400 36px/1.3 var(--greek);color:var(--accent);cursor:pointer}
   #hj .g-side .g-wl[lang="he"]{font-family:var(--hebrew)}
   #hj .g-word .g-link{margin-top:8px}
+/* computer e tablet: le nove epoche stanno sempre tutte, distribuite su tutta la larghezza (scorre solo sul telefono) */
+@media (min-width:761px){
+  #hj .g-thread{grid-template-columns:repeat(9,minmax(0,1fr))}
+  #hj .g-era{align-items:center;text-align:center;padding:0 3px 6px}
 }
 @media (min-width:761px) and (max-width:999px){
+  #hj .g-era{font-size:12px}
   #hj .g-side{display:block;columns:2;column-gap:16px}
   #hj .g-side>*{display:block;width:100%;margin:0 0 16px;break-inside:avoid;box-sizing:border-box}
   #hj .g-side>[hidden]{display:none}

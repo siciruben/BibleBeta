@@ -15,7 +15,7 @@ const cur=()=>storia?2:(document.body.classList.contains('home-on')?0:1);
  x.onclick=()=>{if(i===cur())return;
   /* nella pagina della Bibbia, Home e lettura si scambiano senza ricaricare */
   if(!storia&&i<2){if(i===0)showHome();else go(S.bi,S.c,S.v,{noHash:true,quiet:true});return}
-  if(storia&&i===0)try{sessionStorage.removeItem('bibbia:lettura')}catch(e){}
+  if(storia&&i<2)try{i?sessionStorage.setItem('bibbia:lettura','1'):sessionStorage.removeItem('bibbia:lettura')}catch(e){}
   /* la pillola scorre sulla pagina nuova: le si lascia scritto da dove partire */
   if(i<3)try{sessionStorage.setItem('bibbia:pill',cur())}catch(e){}
   /* arrivati dalla Bibbia: la pagina e' ancora in memoria, si torna li' invece di ricaricarla */
