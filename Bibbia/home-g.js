@@ -33,8 +33,23 @@ function carica(){
     ev.events.forEach(e=>{const m=e.r&&e.r[1]&&e.r[1].match(/^(\w{3})-(\d+)-(\d+)/);if(!m)return;
       (byBook[m[1].toUpperCase()]||=[]).push({...e,c:+m[2],v:+m[3],titolo:it.t[e.n]||e.n});});
     Object.values(byBook).forEach(a=>a.sort((x,y)=>x.c-y.c||x.v-y.v));
-    return{byBook,books:new Map(bk.books.map(b=>[b.id,b])),places:new Map(pl.places.map(p=>[p.id,p])),base:geometria(base)};
+    const tutti=Object.entries(byBook).flatMap(([b,a])=>a.map(e=>({...e,b}))).sort((x,y)=>x.y-y.y);
+    return{byBook,tutti,books:new Map(bk.books.map(b=>[b.id,b])),places:new Map(pl.places.map(p=>[p.id,p])),base:geometria(base)};
   }).catch(e=>{dati=null;throw e;}));
+}
+/* la mappa c'e' sempre: luogo dell'episodio, poi uno citato nel capitolo, poi il piu' vicino nel libro */
+function luogoMappa(e,bi,c,v1){
+  const lg=luogo(e);if(lg)return{...lg,et:lg.n};
+  const tutti=[...dati.v.places.values()].filter(p=>p.ll),base=(bi+1)*1e6,qui=base+c*1000+v1;
+  let best=null;
+  for(const p of tutti)for(const r of p.v){
+    if(r<base||r>=base+1e6)continue;
+    const cap=Math.floor((r-base)/1000),dist=Math.abs(cap-c)*1e6+(p.t==='settlement'?0:5e5)+(r>=qui?r-qui:1e4+qui-r);
+    if(!best||dist<best.dist)best={p,cap,dist};
+  }
+  if(best)return{p:best.p,n:best.p.n,et:best.p.n+' · citato in '+B[bi].n+' '+best.cap};
+  const g=tutti.find(p=>p.n==='Gerusalemme');
+  return g?{p:g,n:g.n,et:g.n+' · riferimento generale'}:null;
 }
 /* coordinate di base.json: primo punto intero, poi differenze */
 function geometria(b){
@@ -113,7 +128,7 @@ function dipingi(){
   const dopo=ev&&list[list.indexOf(ev)+1];
   const fine=dopo&&dopo.c===c&&dopo.v>v1?dopo.v-1:nCap;
   const v2=Math.min(v1+3,fine);
-  const lg=luogo(ev);ctx.luogo=lg;
+  const lg=luogo(ev),mappa=luogoMappa(ev,bi,c,v1);ctx.luogo=mappa;
   const attuale=ev?ev.e:libro&&libro.y!=null?yearEra(libro.y):null;
 
   /* filo del tempo */
@@ -123,14 +138,33 @@ function dipingi(){
   else if(ev)didascalia.textContent='Episodio datato al '+ev.d+' (cronologia di Ussher e F. N. Jones, dati Theographic).';
   else didascalia.textContent='Nessun episodio datato in questo capitolo. Il cerchio vuoto indica quando il libro ha preso forma'+(libro&&libro.d?': '+libro.d.replace(/\.$/,''):'')+'.';
 
-  /* testo */
-  const testo=h('div',{class:'g-text'},h('div',{class:'skeleton skel-line long'}),h('div',{class:'skeleton skel-line mid'}));
-  getIt(bid).then(d=>{if(tok!==token)return;testo.replaceChildren();
-    for(let v=v1;v<=(ev?v2:Math.min(nCap,6));v++)testo.append(h('p',{},h('sup',{text:String(v)}),plain((d.c[c-1]||[])[v-1]||'')));
+  /* testo: il capitolo intero, impaginato come in Bibbia; toccando un versetto si apre li' */
+  const testo=h('div',{class:'g-text',tabindex:0,'aria-label':'Testo di '+B[bi].n+' '+c},h('div',{class:'skeleton skel-line long'}),h('div',{class:'skeleton skel-line mid'}));
+  const altrove=bi!==ctx.casa.bi||ctx.last.c!==ctx.casa.c;
+  const inizio=pick!=null?v1:altrove?1:ctx.verso;
+  getIt(bid).then(d=>{if(tok!==token)return;testo.replaceChildren();testo.lang=VERSIONS[curVi()].lang;
+    const titoli=(d.hb&&d.hb[c])||{};let para=null;
+    (d.c[c-1]||[]).forEach((t,i)=>{
+      const v=i+1,hd=titoli[v],k=bid+'.'+c+'.'+v;
+      if(hd){if(hd.t)testo.append(h('h2',{class:'sec',text:hd.t}));para=null;}
+      if(!para){para=h('div',{class:'para'});testo.append(para);}
+      const apri=()=>go(bi,c,v);
+      const sp=h('span',{class:'v','data-v':v,tabindex:0,role:'button','aria-label':'Apri il versetto '+v,
+        on:{click:()=>{if(getSelection().isCollapsed)apri();},keydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();apri();}}}},h('sup',{class:'vn',text:String(v)}));
+      if(store.hl[k])sp.dataset.hl=store.hl[k];
+      richInto(sp,t);sp.append(' ');para.append(sp);
+      if(t.includes('\n'))para=null;
+    });
+    const el=inizio>1&&testo.querySelector('[data-v="'+inizio+'"]');
+    if(el)testo.scrollTop+=el.getClientRects()[0].top-testo.getBoundingClientRect().top-8;
   }).catch(()=>testo.replaceChildren(h('p',{text:'Testo non disponibile: scarica la versione per leggerla senza connessione.'})));
-  const vai=()=>go(bi,c,ev&&(pick!=null||c!==ctx.last.c)?ev.v:(ctx.verso>1?ctx.verso:null));
-  const azioni=h('div',{class:'g-actions'},h('button',{type:'button',class:'g-go',text:pick!=null?'Leggi questo episodio':ctx.hadLast?'Continua a leggere':'Inizia a leggere',on:{click:vai}}));
-  if(pick!=null)azioni.append(h('button',{type:'button',class:'g-back',text:'Torna a dove eri',on:{click:()=>{pick=null;dipingi();}}}));
+  const vai=()=>go(bi,c,pick!=null?ev.v:altrove?null:(ctx.verso>1?ctx.verso:null));
+  const azioni=h('div',{class:'g-actions'},h('button',{type:'button',class:'g-go',text:pick!=null?'Leggi questo episodio':altrove?'Leggi questo capitolo':ctx.hadLast?'Continua a leggere':'Inizia a leggere',on:{click:vai}}));
+  if(pick!=null||altrove)azioni.append(h('button',{type:'button',class:'g-back',text:'Torna a dove eri',on:{click:()=>mostra(ctx.casa.bi,ctx.casa.c)}}));
+  const freccia=(nome,segno,dest)=>h('button',{type:'button',class:'g-nav','aria-label':nome+(dest?': '+B[dest.bi].n+' '+dest.c:''),title:nome,text:segno,on:{click:()=>dest&&mostra(dest.bi,dest.c)}});
+  const prima=c>1?{bi,c:c-1}:bi>0?{bi:bi-1,c:B[bi-1].v.length}:null;
+  const poi=c<B[bi].v.length?{bi,c:c+1}:bi<B.length-1?{bi:bi+1,c:1}:null;
+  azioni.append(h('div',{class:'g-navs'},freccia('Capitolo precedente','\u2039',prima),freccia('Capitolo successivo','\u203a',poi)));
   const main=blocco('g-main',
     h('div',{class:'g-kicker',text:ev?(lg?lg.n+' · ':'')+ev.d:(ctx.hadLast?'Dove eri rimasto':'Per cominciare')}),
     h('h1',{text:ev?ev.titolo:B[bi].n+' '+c}),
@@ -139,25 +173,24 @@ function dipingi(){
 
   /* colonna destra */
   const lato=h('div',{class:'g-side'});
-  if(lg){
-    lato.append(h('button',{type:'button',class:'g-card g-mapbox','aria-label':'Apri '+lg.n+' sulla mappa',
-      on:{click:()=>{location.href='mappa/index.html?from='+bid.toLowerCase()+'-'+c+'#p='+lg.p.id;}}},
-      h('canvas',{id:'gmap','aria-hidden':'true'}),h('span',{class:'g-pill',text:lg.n})));
-  }else if(libro){
-    lato.append(blocco('g-book',h('h2',{text:'Il libro'}),h('p',{class:'g-big',text:libro.n}),
-      h('p',{text:[libro.a,libro.d].filter(Boolean).join(' · ')}),h('p',{class:'g-dim',text:libro.alt||''})));
+  if(mappa){
+    lato.append(h('button',{type:'button',class:'g-card g-mapbox','aria-label':'Apri '+mappa.n+' sulla mappa',
+      on:{click:()=>{location.href='mappa/index.html?from='+bid.toLowerCase()+'-'+c+'#p='+mappa.p.id;}}},
+      h('canvas',{id:'gmap','aria-hidden':'true'}),h('span',{class:'g-pill',text:mappa.et})));
   }
-  if(list.length&&ev){
-    const i=list.indexOf(ev),da=Math.max(0,Math.min(i-2,list.length-5));
-    const elenco=blocco('g-list',h('h2',{text:'Prima e dopo'}));
-    list.slice(da,da+5).forEach((x,k)=>{const j=da+k;elenco.append(h('button',{type:'button',class:x===ev?'on':'','aria-current':x===ev?'true':'false',
-      on:{click:()=>{pick=list[j]===ctx.ev?null:j;era=null;dipingi();}}},h('span',{text:x.titolo}),h('span',{text:abbrOf(bi)+' '+x.c+':'+x.v})));});
-    lato.append(elenco);
-  }else{
-    const griglia=h('div',{class:'g-grid'});
-    for(let i=1;i<=B[bi].v.length;i++)griglia.append(h('button',{type:'button',class:i===c?'on':'',text:String(i),'aria-label':B[bi].n+' '+i,'aria-current':i===c?'true':'false',on:{click:()=>go(bi,i,null)}}));
-    lato.append(blocco('g-chapters',h('h2',{text:'Capitoli di '+B[bi].n}),griglia));
-  }
+  /* prima e dopo: gli episodi del libro; se il libro non ne ha, quelli dello stesso periodo */
+  const delLibro=list.length>0,fonte=delLibro?list:dati.v.tutti;
+  let i=ev?fonte.indexOf(ev):fonte.findIndex(x=>delLibro?x.c>=c:x.y>=(libro&&libro.y!=null?libro.y:0));
+  if(i<0)i=fonte.length-1;
+  const da=Math.max(0,Math.min(i-2,fonte.length-5));
+  const elenco=blocco('g-list',h('h2',{text:delLibro?'Prima e dopo':'Nello stesso periodo'}));
+  fonte.slice(da,da+5).forEach((x,k)=>{
+    const j=da+k,xi=delLibro?bi:B.findIndex(b=>b.id===x.b);
+    elenco.append(h('button',{type:'button',class:x===ev?'on':'','aria-current':x===ev?'true':'false',
+      on:{click:()=>{if(!delLibro){go(xi,x.c,x.v);return;}pick=list[j]===ctx.ev?null:j;era=null;dipingi();}}},
+      h('span',{text:x.titolo}),h('span',{text:abbrOf(xi)+' '+x.c+':'+x.v})));
+  });
+  lato.append(elenco);
   const word=h('button',{type:'button',class:'g-card g-word',hidden:''});
   lato.append(word);
   parola(bid,c,v1,ev?v2:Math.min(nCap,6),ev?fine:nCap).then(p=>{if(tok!==token||!p)return;
@@ -172,6 +205,11 @@ function dipingi(){
   disegna();
 }
 
+/* cambia il capitolo mostrato nella home, senza spostare il segno di lettura */
+function mostra(bi,c){
+  const casa=bi===ctx.casa.bi&&c===ctx.casa.c,nel=(dati.v.byBook[B[bi].id]||[]).filter(e=>e.c===c);
+  ctx.last={bi,c};ctx.ev=casa?ctx.evCasa:nel[0]||null;pick=null;era=null;dipingi();
+}
 window.homeG=function(last,hadLast){
   const root=document.getElementById('hj');
   if(!WIDE.matches){root.replaceChildren();return true;}
@@ -182,7 +220,7 @@ window.homeG=function(last,hadLast){
     dati.v=v;if(tok!==token)return;
     const nel=(v.byBook[bid]||[]).filter(e=>e.c===last.c);
     const ev=[...nel].reverse().find(e=>e.v<=verso)||nel[0]||null;
-    ctx={last,hadLast,verso,ev};pick=null;era=null;
+    ctx={last,casa:{bi:last.bi,c:last.c},hadLast,verso,ev,evCasa:ev};pick=null;era=null;
     document.body.classList.add('home-g');dipingi();
   }).catch(e=>{
     console.warn('Home: dati di Storia/Mappa non disponibili',e);
@@ -218,17 +256,19 @@ css.textContent=`
   #hj .g-link{border:0;background:none;padding:0;color:var(--accent);font:600 13px var(--ui);cursor:pointer;text-decoration:underline}
   #hj .g-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
   #hj .g-card{margin:0;border:0;border-radius:24px;background:var(--card);color:var(--ink);text-align:left}
-  #hj .g-main{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;padding:34px clamp(28px,4.4vw,64px) 30px;min-width:0}
+  #hj .g-main{height:clamp(520px,68vh,820px);height:clamp(520px,68dvh,820px);grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;padding:34px clamp(28px,4.4vw,64px) 30px;min-width:0}
   #hj .g-kicker{font:600 14px var(--ui);color:var(--accent)}
   #hj .g-main h1{margin:8px 0 0;font:600 clamp(32px,3.4vw,46px)/1.12 var(--serif);letter-spacing:-.025em}
   #hj .g-ref{margin-top:8px;font:500 14px var(--ui);color:var(--ink2)}
-  #hj .g-text{flex:1 1 0;align-self:stretch;min-height:240px;overflow:hidden;margin:22px 0 18px;font:400 clamp(20px,1.75vw,25px)/1.65 var(--serif);-webkit-mask-image:linear-gradient(#000 84%,transparent);mask-image:linear-gradient(#000 84%,transparent)}
-  #hj .g-text p{margin:0 0 12px}
-  #hj .g-text sup{margin-right:5px;font:700 11px var(--ui);color:var(--accent)}
-  #hj .g-actions{display:flex;flex-wrap:wrap;gap:12px}
+  #hj .g-text{position:relative;flex:1 1 0;align-self:stretch;min-height:240px;overflow:auto;overflow-x:hidden;overscroll-behavior:contain;margin:22px 0 18px;padding-bottom:32px;font-family:var(--read);font-size:var(--fs);line-height:var(--lh,1.72);-webkit-mask-image:linear-gradient(#000 calc(100% - 32px),transparent);mask-image:linear-gradient(#000 calc(100% - 32px),transparent)}
+  #hj .g-text .para{margin:0 0 .8em}
+  #hj .g-text h2.sec{margin:.6em 0 .4em;font:600 1.05em/1.3 var(--read)}
+  #hj .g-actions{display:flex;flex-wrap:wrap;align-self:stretch;gap:12px}
   #hj .g-go,#hj .g-back{height:52px;padding:0 28px;border:0;border-radius:999px;font:600 15px var(--ui);cursor:pointer}
   #hj .g-go{background:var(--accent);color:var(--accent-ink)}
   #hj .g-back{background:var(--gfill);color:var(--ink)}
+  #hj .g-navs{display:flex;gap:8px;margin-left:auto}
+  #hj .g-nav{width:52px;height:52px;border:0;border-radius:50%;background:var(--gfill);color:var(--ink);font:500 26px/1 var(--ui);cursor:pointer}
   #hj .g-side{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-content:start}
   #hj h2{margin:0;font:600 14px var(--ui)}
   #hj .g-mapbox{position:relative;height:270px;padding:0;overflow:hidden;cursor:pointer}
