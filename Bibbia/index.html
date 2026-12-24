@@ -2175,6 +2175,16 @@ function vaiHome(){try{const v=sessionStorage.getItem('bibbia:home');sessionStor
   let subito=false;
   try{subito=innerWidth>=761&&(!!sessionStorage.getItem('bibbia:home')||(!location.hash&&!sessionStorage.getItem('bibbia:lettura')));}catch(e){}
   if(subito)document.body.classList.add('home-on');
+  /* se il caricamento si ferma, la Home non deve restare vuota: un nuovo tentativo, poi il pulsante */
+  let avviso=null;
+  const fermo=()=>{
+    if(!document.body.classList.contains('home-on')||avviso)return;
+    try{if(!sessionStorage.getItem('bibbia:riprova')){sessionStorage.setItem('bibbia:riprova','1');sessionStorage.setItem('bibbia:home','1');location.reload();return;}}catch(e){}
+    avviso=h('div',{role:'alert',style:'margin:24px 0;text-align:center;color:var(--ink2)'},h('p',{text:'La Home non si è caricata.'}),
+      h('button',{type:'button',class:'btn',text:'Riprova',on:{click:()=>location.reload()}}));
+    document.querySelector('#home .hwrap').prepend(avviso);
+  };
+  const guardia=setTimeout(fermo,6000);
   try{
     const meta=await jget('data/meta.json');B.push(...meta.books);buildOrd();buildAlias();
     applySettings();buildNav();bindUI();
@@ -2182,12 +2192,13 @@ function vaiHome(){try{const v=sessionStorage.getItem('bibbia:home');sessionStor
     await go(r.bi,r.c,r.v,{noHash:!location.hash,quiet:true,keepHome:subito});const chiesta=vaiHome(),torna=daStoria(),vista=vistaLasciata();
     if(vista?vista.home:(chiesta||(!torna&&!hadHash)))showHome();else if(S.home)hideHome();
     if(vista)riprendiPosizione(vista);
+    clearTimeout(guardia);if(avviso)avviso.remove();try{sessionStorage.removeItem('bibbia:riprova');}catch(e){}
     if(torna)try{const p=JSON.parse(sessionStorage.getItem('bibbia:punto'));if(p&&p[0]===S.bi&&p[1]===S.c)requestAnimationFrame(()=>{scrEl().scrollTop=p[2];});}catch(e){}
     if(!sheetMode()&&S.v)renderInspector();
     /* ritorno da Storia con la pagina ripresa dalla memoria: si passa dalla home alla lettura */
     window.addEventListener('pageshow',()=>{if(vaiHome()){daStoria();if(!S.home)showHome();return;}if(daStoria()&&S.home)go(S.bi,S.c,S.v,{noHash:true,quiet:true});});
     window.addEventListener('hashchange',()=>{if(S.ignoreHash){S.ignoreHash=false;return;}const r=fromHash();if(r)go(r.bi,r.c,r.v,{noHash:true,open:!!r.v});});
-  }catch(e){$('#chapter').replaceChildren(h('div',{class:'loading',text:'Errore di caricamento: '+e.message}));}
+  }catch(e){$('#chapter').replaceChildren(h('div',{class:'loading',text:'Errore di caricamento: '+e.message}));clearTimeout(guardia);fermo();}
 })();
 /* freccia o gesto indietro: se la pagina va ricaricata, si riprende dov'era (Home o lettura, stessa altezza) */
 addEventListener('pagehide',()=>{try{sessionStorage.setItem('bibbia:vista',JSON.stringify({home:!!S.home,bi:S.bi,c:S.c,top:S.home?document.getElementById('home').scrollTop:scrEl().scrollTop}));}catch(e){}});
