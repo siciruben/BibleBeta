@@ -16,13 +16,22 @@ const cur=()=>storia?2:(document.body.classList.contains('home-on')?0:1);
   /* nella pagina della Bibbia, Home e lettura si scambiano senza ricaricare */
   if(!storia&&i<2){if(i===0)showHome();else go(S.bi,S.c,S.v,{noHash:true,quiet:true});return}
   if(storia&&i===0)try{sessionStorage.removeItem('bibbia:lettura')}catch(e){}
-  [...sw.children].forEach(y=>y.classList.toggle('on',y===x));
+  /* la pillola scorre sulla pagina nuova: le si lascia scritto da dove partire */
+  if(i<3)try{sessionStorage.setItem('bibbia:pill',cur())}catch(e){}
   /* arrivati dalla Bibbia: la pagina e' ancora in memoria, si torna li' invece di ricaricarla */
   if(storia&&i<2&&daBibbia()){if(i===0)try{sessionStorage.setItem('bibbia:home','1')}catch(e){}history.back();return}
-  setTimeout(()=>location.href=h,matchMedia('(prefers-reduced-motion:reduce)').matches?0:90)};
+  setTimeout(()=>location.href=h,0)};
  sw.append(x)});
-const mark=()=>[...sw.children].forEach((y,i)=>{const on=i===cur();y.classList.toggle('on',on);on?y.setAttribute('aria-current','page'):y.removeAttribute('aria-current')});
-mark();addEventListener('pageshow',mark);addEventListener('pagehide',mark);
+let da=null;
+const mark=()=>[...sw.children].forEach((y,i)=>{const on=i===(da??cur());y.classList.toggle('on',on);on?y.setAttribute('aria-current','page'):y.removeAttribute('aria-current')});
+/* arrivo da un'altra pagina: la pillola parte dalla voce di prima e scorre su quella attuale */
+const arriva=()=>{let v=null;try{v=sessionStorage.getItem('bibbia:pill');sessionStorage.removeItem('bibbia:pill')}catch(e){}
+ if(v===null){mark();return}
+ da=+v;mark();
+ const b=sw.children[da];sw.classList.remove('sp-move');
+ if(b&&b.offsetWidth){[['--px',b.offsetLeft],['--py',b.offsetTop],['--pw',b.offsetWidth],['--ph',b.offsetHeight]].forEach(([n,p])=>sw.style.setProperty(n,p+'px'));void sw.offsetWidth}
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{sw.classList.add('sp-move');da=null;mark()}))};
+addEventListener('pageshow',arriva);
 if(!storia)new MutationObserver(mark).observe(document.body,{attributes:true,attributeFilter:['class']});
 let c=`#psw{box-sizing:border-box;height:40px;pointer-events:auto;width:max-content;max-width:none!important}
 #psw#psw>button{width:clamp(68px,9vw,82px);flex:none;height:32px;min-height:0;padding:0;font:600 13.5px var(--ui);cursor:pointer}`;
@@ -96,4 +105,5 @@ if(!storia){
  #side#side{padding-top:185px!important;background-image:linear-gradient(var(--line),var(--line));background-size:calc(100% - 32px) 1px;background-position:16px 176px;background-repeat:no-repeat}`;
 }
 css.textContent=c;
+arriva();
 })();
