@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v121';
+const CACHE_NAME = 'bibbia-shell-v122';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [

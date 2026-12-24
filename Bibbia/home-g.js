@@ -113,9 +113,12 @@ async function parola(bid,c,v1,v2,fine){
 }
 
 /* schede in piu' della colonna: compaiono solo se per il capitolo c'e' qualcosa da mostrare */
+function epoca(ev,libro,bid){
+  if(bid==='EXO')return'esodo';
+  return ev?ev.e:libro&&libro.y!=null?yearEra(libro.y):null;
+}
 function periodo(ev,libro,bid){
-  if(bid==='EXO')return dati.v.periods.get('esodo');
-  const y=ev?ev.y:libro&&libro.y,e=ev?ev.e:y!=null?yearEra(y):null;
+  const y=ev?ev.y:libro&&libro.y,e=epoca(ev,libro,bid);
   const id={ori:'origini',pat:'patriarchi',esodo:['JOS','JDG','RUT','1SA'].includes(bid)?'giudici':'esodo',reg:'regno-unito',
     div:y<-722?'regni-divisi':'assiria-babilonia',esi:y<-539?'assiria-babilonia':'persiano',ges:'gesu',chi:'chiesa'}[e];
   return dati.v.periods.get(id);
@@ -134,9 +137,14 @@ function schede(bi,c,ev,libro){
   if(luoghi.length)scheda('g-places','Luoghi nel capitolo',h('div',{class:'g-chips'},...luoghi.map(p=>h('button',{type:'button',text:p.n,on:{click:vai('mappa/index.html?from='+bid.toLowerCase()+'-'+c+'#p='+p.id)}}))));
 
   const per=periodo(ev,libro,bid);
-  if(per)scheda('g-context','Contesto storico',h('p',{class:'g-sub',text:per.n}),h('p',{class:'g-dim',text:per.d}),h('p',{text:per.s}),h('button',{type:'button',class:'g-link',text:'Apri Storia',on:{click:openStoria}}));
+  if(per)scheda('g-context','Contesto storico',h('p',{class:'g-date',text:per.d}),h('p',{class:'g-sub',text:per.n}),h('p',{text:per.s}),
+    h('button',{type:'button',class:'g-open',text:'Apri questa epoca in Storia',on:{click:()=>apriEra(epoca(ev,libro,bid))}}));
 
-  if(libro)scheda('g-book','Il libro',h('p',{class:'g-sub',text:libro.n}),h('p',{class:'g-dim',text:[libro.a,libro.d].filter(Boolean).join(' · ')}),libro.alt?h('p',{text:libro.alt}):null);
+  if(libro){
+    const fatti=h('dl',{class:'g-facts'});
+    [['Autore',libro.a],['Datazione',libro.d],['Capitoli',libro.cap],['Versetti',libro.ver]].forEach(([k,v])=>{if(v)fatti.append(h('div',{},h('dt',{text:k}),h('dd',{text:String(v)})));});
+    scheda('g-book','Il libro di '+libro.n,fatti,libro.alt?h('p',{class:'g-note',text:libro.alt}):null);
+  }
 
   const tappe=dati.v.viaggi.map(j=>({j,s:j.stops.filter(s=>s.r&&s.r.startsWith(bid+' '+c+':'))})).filter(x=>x.s.length);
   if(tappe.length)scheda('g-trips','Viaggi che passano di qui',...tappe.map(({j,s})=>riga(j.t,s[0].note,vai('mappa/index.html?from='+bid.toLowerCase()+'-'+c+'#j='+j.id))));
@@ -158,6 +166,8 @@ function schede(bi,c,ev,libro){
   if(mie.length)scheda('g-mine','Le tue note',...mie);
   return out;
 }
+/* apre Storia gia' posizionata sull'epoca */
+function apriEra(id){try{sessionStorage.removeItem('bibbia:punto');}catch(e){}location.href='storia/index.html'+(id?'#era-'+id:'');}
 const nomeRif=(c,v)=>B[ctx.last.bi].n+' '+c+(v?':'+v:'');
 function blocco(cls,...kids){return h('section',{class:'g-card '+cls},...kids);}
 function filo(attuale,incerto){
@@ -184,7 +194,7 @@ function dipingi(){
   /* filo del tempo */
   const sel=ERAS.find(x=>x[0]===era);
   const didascalia=h('p',{class:'g-cap'});
-  if(sel){didascalia.append(sel[1]+': '+sel[2]+'. ',h('button',{type:'button',class:'g-link',text:'Apri Storia',on:{click:openStoria}}));}
+  if(sel){didascalia.append(sel[1]+': '+sel[2]+'. ',h('button',{type:'button',class:'g-link',text:'Apri in Storia',on:{click:()=>apriEra(sel[0])}}));}
   else if(ev)didascalia.textContent='Episodio datato al '+ev.d+' (cronologia di Ussher e F. N. Jones, dati Theographic).';
   else if(vicino)didascalia.textContent='Nessun episodio datato in questo capitolo. Il cerchio vuoto indica l’epoca del racconto, dedotta dagli episodi vicini.';
   else didascalia.textContent='Nessun episodio datato in questo capitolo. Il cerchio vuoto indica quando il libro ha preso forma'+(libro&&libro.d?': '+libro.d.replace(/\.$/,''):'')+'.';
@@ -308,6 +318,8 @@ css.textContent=`
   #hj .g-era.open .g-dot{box-sizing:border-box;background:var(--bg);border:4px solid var(--accent)}
   #hj .g-cap{margin:2px 0 14px;font:400 13px/1.5 var(--ui);color:var(--ink2)}
   #hj .g-link{border:0;background:none;padding:0;color:var(--accent);font:600 13px var(--ui);cursor:pointer;text-decoration:underline}
+  #hj .g-side{--apple:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif}
+  #hj .g-side,#hj .g-side h2,#hj .g-side p,#hj .g-side button,#hj .g-side span:not(.g-wl),#hj .g-side b,#hj .g-side dt,#hj .g-side dd{font-family:var(--apple)}
   #hj .g-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
   #hj .g-card{margin:0;border:0;border-radius:24px;background:var(--card);color:var(--ink);text-align:left}
   #hj .g-main{height:clamp(520px,68vh,820px);height:clamp(520px,68dvh,820px);grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;padding:34px clamp(28px,4.4vw,64px) 30px;min-width:0}
@@ -331,8 +343,16 @@ css.textContent=`
   #hj .g-extra{padding:18px 20px;font:400 14px/1.55 var(--ui);min-width:0}
   #hj .g-extra h2{margin-bottom:8px}
   #hj .g-extra p{margin:6px 0 0}
-  #hj .g-extra .g-sub{font:600 22px/1.25 var(--serif);margin:0}
-  #hj .g-extra .g-link{margin-top:10px}
+  #hj .g-extra .g-sub{font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.25;margin:2px 0 0}
+  #hj .g-context{background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--card)}
+  #hj .g-context h2{color:var(--ink2)}
+  #hj .g-extra .g-date{margin:0;font-weight:600;font-size:13px;color:var(--accent)}
+  #hj .g-open{width:100%;min-height:44px;margin-top:14px;border:0;border-radius:999px;background:var(--card);color:var(--accent);font:600 14px var(--apple);cursor:pointer}
+  #hj .g-facts{margin:0}
+  #hj .g-facts>div{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+  #hj .g-facts dt{color:var(--ink2)}
+  #hj .g-facts dd{margin:0;text-align:right;font-weight:600}
+  #hj .g-extra .g-note{margin-top:4px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2)}
   #hj .g-person,#hj .g-row{display:flex;width:100%;min-height:44px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:400 14px/1.4 var(--ui);text-align:left;cursor:pointer}
   #hj .g-person{flex-direction:column;gap:1px}
   #hj .g-row{justify-content:space-between;align-items:center;gap:12px}

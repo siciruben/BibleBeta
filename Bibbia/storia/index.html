@@ -1412,7 +1412,10 @@ draw();placeNav();
 {const h=location.hash;
   if(/^#p-/.test(h))openPerson(h.slice(3));
   else if(h==='#personaggi')setView('pe');else if(h==='#libri')setView('bk');else if(h==='#dizionario')setView('di');
-  else if(h==='#cronologia'){evMode='all';setView('ev');}}
+  else if(h==='#cronologia'){evMode='all';setView('ev');}
+  else if(/^#era-/.test(h)){const id=h.slice(5);(async()=>{
+    if(!document.getElementById('e-'+id))await setMode('all');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>goEra(id)));})();}}
 /* pulsante info: spiegazioni sulla sezione aperta */
 const FONTE_TH='<a href="https://github.com/robertrouse/theographic-bible-metadata" target="_blank" rel="noopener">Theographic Bible Metadata</a>, licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>';
 function infoHtml(){
