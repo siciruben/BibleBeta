@@ -340,10 +340,10 @@ body{touch-action:manipulation}
 /* chiusura del pannello: cerchio come la freccia */
 #phide{width:40px;height:40px;flex:none;border-radius:999px;background:var(--bg2);color:var(--ink2)}
 #phide:hover{color:var(--accent)}
-/* PC: finestra a tutta altezza, a 12px dal bordo come ai lati e in basso; freccia dentro, a 16px dall'alto */
+/* PC: finestra a tutta altezza; pulsanti dentro, a 12px dai bordi della finestra */
 @media (min-width:820px){
   #panel{top:calc(env(safe-area-inset-top) + 12px + var(--topx,0px))}
-  .phead{padding-top:3px}
+  .phead{padding:11px 11px 0}
   body:not(.phidden) #eraflag{display:none}
 }
 </style>
