@@ -2180,10 +2180,10 @@ function apriRichiesta(){let v=null;try{v=sessionStorage.getItem('bibbia:apri');
   if(v!=='books')return;
   if(S.home)hideHome();setNavView('books');openNav();}
 (async function boot(){
-  /* tablet e computer: se si apre sulla Home, la si mostra subito, senza passare dallo scheletro del capitolo */
+  /* se si apre sulla Home (su tablet e computer anche al primo avvio), la si mostra subito, senza passare dalla lettura */
   let subito=false;
-  try{subito=innerWidth>=761&&(!!sessionStorage.getItem('bibbia:home')||(!location.hash&&!sessionStorage.getItem('bibbia:lettura')));}catch(e){}
-  if(subito)document.body.classList.add('home-on');
+  try{subito=!!sessionStorage.getItem('bibbia:home')||(innerWidth>=761&&!location.hash&&!sessionStorage.getItem('bibbia:lettura'));}catch(e){}
+  if(subito){S.home=true;document.body.classList.add('home-on');}
   /* se il caricamento si ferma, la Home non deve restare vuota: un nuovo tentativo, poi il pulsante */
   let avviso=null;
   const fermo=()=>{
