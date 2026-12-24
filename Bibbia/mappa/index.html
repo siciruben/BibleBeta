@@ -340,7 +340,16 @@ body{touch-action:manipulation}
 /* chiusura del pannello: cerchio come la freccia */
 #phide{width:40px;height:40px;flex:none;border-radius:999px;background:var(--bg2);color:var(--ink2)}
 #phide:hover{color:var(--accent)}
-@media (min-width:820px){#fback{display:none}}
+/* PC: stessi margini di Bibbia e Storia (pulsanti a 16px in alto, finestra da 76px, 12px ai lati e in basso) */
+@media (min-width:820px){
+  #fback{display:grid;position:absolute;z-index:6;left:12px}
+  #pback{display:none}
+  #panel{top:calc(env(safe-area-inset-top) + 76px + var(--topx,0px))}
+  .phead{padding:8px 8px 0}
+  #pshow{left:62px}
+  body:not(.phidden) #eraflag{display:none}
+  body.phidden #eraflag{left:112px}
+}
 </style>
 </head>
 <body>
@@ -1846,7 +1855,7 @@ function renderPlaces() {
   if (S.detail) { renderDetail(root, S.detail); return; }
   const sb = h('div', { class: 'sbox' },
     h('svg', { viewBox: '0 0 24 24', class: 'i', html: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>' }),
-    h('input', { type: 'search', id: 'q', placeholder: 'Cerca un luogo o un capitolo (Atti 13)', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': 'Cerca un luogo o un capitolo', value: S.q }),
+    h('input', { type: 'search', id: 'q', placeholder: 'Cerca un luogo o un capitolo', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': 'Cerca un luogo o un capitolo', value: S.q }),
     h('button', { class: 'x', 'aria-label': 'Cancella', hidden: !S.q, onclick: () => { S.q = ''; renderPlaces(); $('#q').focus(); } }, h('svg', { class: 'i', viewBox: '0 0 24 24', style: 'width:16px;height:16px', html: '<path d="M6 6l12 12M18 6L6 18"/>' })));
   root.append(sb);
   const inp = sb.querySelector('input');
