@@ -2174,6 +2174,9 @@ const sheetMode=()=>isPhone()||isLand()||isTabP();
 /* ---------- boot ---------- */
 /* Storia chiede di tornare alla Home: vale una volta sola */
 function vaiHome(){try{const v=sessionStorage.getItem('bibbia:home');sessionStorage.removeItem('bibbia:home');return !!v;}catch(e){return false;}}
+/* Storia chiede di aprire l'elenco dei libri */
+function apriRichiesta(){try{if(sessionStorage.getItem('bibbia:apri')!=='books')return;sessionStorage.removeItem('bibbia:apri');}catch(e){return;}
+  if(S.home)hideHome();setNavView('books');openNav();}
 (async function boot(){
   /* tablet e computer: se si apre sulla Home, la si mostra subito, senza passare dallo scheletro del capitolo */
   let subito=false;
@@ -2199,9 +2202,10 @@ function vaiHome(){try{const v=sessionStorage.getItem('bibbia:home');sessionStor
     if(vista&&!chiesta)riprendiPosizione(vista);
     clearTimeout(guardia);if(avviso)avviso.remove();try{sessionStorage.removeItem('bibbia:riprova');}catch(e){}
     if(!S.home&&(torna||!hadHash))riprendiPunto();
+    setTimeout(apriRichiesta,150);
     if(!sheetMode()&&S.v)renderInspector();
     /* ritorno da Storia con la pagina ripresa dalla memoria: si passa dalla home alla lettura */
-    const rientro=()=>{if(vaiHome()){daStoria();if(!S.home)showHome();return;}if(daStoria()&&S.home){hideHome();go(S.bi,S.c,S.v,{noHash:true,quiet:true}).then(riprendiPunto);}};
+    const rientro=()=>{setTimeout(apriRichiesta,150);if(vaiHome()){daStoria();if(!S.home)showHome();return;}if(daStoria()&&S.home){hideHome();go(S.bi,S.c,S.v,{noHash:true,quiet:true}).then(riprendiPunto);}};
     window.addEventListener('pagereveal',rientro);window.addEventListener('pageshow',rientro);
     window.addEventListener('hashchange',()=>{if(S.ignoreHash){S.ignoreHash=false;return;}const r=fromHash();if(r)go(r.bi,r.c,r.v,{noHash:true,open:!!r.v});});
   }catch(e){mostraArrivo();$('#chapter').replaceChildren(h('div',{class:'loading',text:'Errore di caricamento: '+e.message}));clearTimeout(guardia);fermo();}
