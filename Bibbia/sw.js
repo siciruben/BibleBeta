@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v112';
+const CACHE_NAME = 'bibbia-shell-v113';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
@@ -139,6 +139,14 @@ self.addEventListener('fetch', event => {
 
   if (/\/(storia|mappa)\/data\//.test(url.pathname)) {
     event.respondWith(cachedFirst(event, request, request.url));
+    return;
+  }
+
+  /* SCRIPT DELLE BARRE: fermano il disegno della pagina, quindi subito dalla copia salvata */
+
+  const script = url.pathname.match(/\/(barre|segpill)\.js$/);
+  if (script) {
+    event.respondWith(cachedFirst(event, './' + script[1] + '.js', request.url));
     return;
   }
 

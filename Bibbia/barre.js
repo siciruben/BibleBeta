@@ -4,6 +4,8 @@ if(innerWidth<761)return;
 const storia=location.pathname.includes('/storia/');
 const $=s=>document.querySelector(s);
 const css=document.createElement('style');document.head.append(css);
+function daBibbia(){try{const home=new URL('../',location.href).pathname,from=new URL(document.referrer).pathname;
+ return history.length>1&&(from===home||from===home+'index.html')}catch(e){return false}}
 const sw=document.createElement('nav');sw.id='psw';
 const up=storia?'../':'';
 sw.className='mseg';
@@ -14,10 +16,13 @@ const cur=()=>storia?2:(document.body.classList.contains('home-on')?0:1);
   /* nella pagina della Bibbia, Home e lettura si scambiano senza ricaricare */
   if(!storia&&i<2){if(i===0)showHome();else go(S.bi,S.c,S.v,{noHash:true,quiet:true});return}
   if(storia&&i===0)try{sessionStorage.removeItem('bibbia:lettura')}catch(e){}
-  [...sw.children].forEach(y=>y.classList.toggle('on',y===x));setTimeout(()=>location.href=h,matchMedia('(prefers-reduced-motion:reduce)').matches?0:390)};
+  [...sw.children].forEach(y=>y.classList.toggle('on',y===x));
+  /* arrivati dalla Bibbia: la pagina e' ancora in memoria, si torna li' invece di ricaricarla */
+  if(storia&&i<2&&daBibbia()){if(i===0)try{sessionStorage.setItem('bibbia:home','1')}catch(e){}history.back();return}
+  setTimeout(()=>location.href=h,matchMedia('(prefers-reduced-motion:reduce)').matches?0:90)};
  sw.append(x)});
 const mark=()=>[...sw.children].forEach((y,i)=>{const on=i===cur();y.classList.toggle('on',on);on?y.setAttribute('aria-current','page'):y.removeAttribute('aria-current')});
-mark();addEventListener('pageshow',mark);
+mark();addEventListener('pageshow',mark);addEventListener('pagehide',mark);
 if(!storia)new MutationObserver(mark).observe(document.body,{attributes:true,attributeFilter:['class']});
 let c=`#psw{box-sizing:border-box;height:40px;pointer-events:auto;width:max-content;max-width:none!important}
 #psw#psw>button{width:clamp(68px,9vw,82px);flex:none;height:32px;min-height:0;padding:0;font:600 13.5px var(--ui);cursor:pointer}`;
