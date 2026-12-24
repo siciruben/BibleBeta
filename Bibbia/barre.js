@@ -12,9 +12,15 @@ sw.className='mseg';
 const cur=()=>storia?2:(document.body.classList.contains('home-on')?0:1);
 [['Home',up+'index.html'],['Bibbia',up+'index.html'],['Storia',up+'storia/index.html'],['Mappa',up+'mappa/index.html']].forEach(([t,h],i)=>{
  const x=document.createElement('button');x.type='button';x.textContent=t;
- x.onclick=()=>{if(i===cur())return;
+ x.onclick=()=>{
+  /* stesso pulsante della sezione aperta: si ricomincia da capo */
+  if(i===cur()){
+   if(storia){window.daCapoStoria=true;try{sessionStorage.removeItem('storia:dove')}catch(e){}location.replace(location.pathname)}
+   else if(i===0){showHome()}
+   else go(S.bi,S.c,null,{quiet:true}).then(()=>{scrEl().scrollTop=0});
+   return}
   /* nella pagina della Bibbia, Home e lettura si scambiano senza ricaricare */
-  if(!storia&&i<2){if(i===0)showHome();else go(S.bi,S.c,S.v,{noHash:true,quiet:true});return}
+  if(!storia&&i<2){if(i===0){salvaPunto();showHome()}else go(S.bi,S.c,S.v,{noHash:true,quiet:true}).then(riprendiPunto);return}
   if(storia&&i<2)try{i?sessionStorage.setItem('bibbia:lettura','1'):sessionStorage.removeItem('bibbia:lettura')}catch(e){}
   /* la pillola scorre sulla pagina nuova: le si lascia scritto da dove partire */
   if(i<3)try{sessionStorage.setItem('bibbia:pill',cur())}catch(e){}

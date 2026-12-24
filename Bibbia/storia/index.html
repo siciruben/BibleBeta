@@ -1594,7 +1594,7 @@ poi();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',sync);
 })();
 </script>
-<script src="../barre.js?v=151"></script>
+<script src="../barre.js?v=154"></script>
 <script>
 /* quando cambia il contenuto del menu a sinistra, l'altezza si adatta con un'animazione */
 (()=>{const side=document.getElementById('side'),list=document.getElementById('chips');
@@ -1609,6 +1609,28 @@ new ResizeObserver(()=>{
   const a=anim=side.animate([{height:from+'px'},{height:to+'px'}],{duration:320,easing:'cubic-bezier(.3,.7,.2,1)'});
   a.onfinish=()=>{if(anim===a)anim=null;};
 }).observe(list);})();
+</script>
+<script>
+/* Storia ricorda sezione, punto e scheda aperta: tornando si ritrova tutto com'era */
+(()=>{
+const K='storia:dove';
+addEventListener('pagehide',()=>{if(window.daCapoStoria)return;
+  const c=document.body.classList.contains('p-open')||mqD.matches?curCard:null;
+  const sel=c&&c.isConnected?['i','j','id','b'].filter(k=>c.dataset[k]!==undefined).map(k=>`.ev[data-${k}="${c.dataset[k]}"]`)[0]:null;
+  try{sessionStorage.setItem(K,JSON.stringify({view,evMode,y:scrollY,sel}));}catch(e){}});
+let s=null;try{s=JSON.parse(sessionStorage.getItem(K));}catch(e){}
+/* un collegamento a un'epoca o a una persona precisa ha la precedenza */
+if(!s||/^#(era|p)-/.test(location.hash))return;
+history.scrollRestoration='manual';
+(async()=>{
+  evMode=s.evMode;await setView(s.view);
+  let n=0,fermo=false;['wheel','touchstart','pointerdown'].forEach(t=>addEventListener(t,()=>{fermo=true;},{once:true,passive:true}));
+  const prova=()=>{if(fermo)return;scrollTo({top:s.y,behavior:'instant'});
+    if(Math.abs(scrollY-s.y)>2&&++n<30)return setTimeout(prova,100);
+    const c=s.sel&&document.querySelector(s.sel);if(c)openPanel(c);};
+  setTimeout(prova,80);
+})();
+})();
 </script>
 <script src="../sfuma.js"></script>
 <style>

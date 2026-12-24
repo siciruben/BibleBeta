@@ -2193,10 +2193,10 @@ function vaiHome(){try{const v=sessionStorage.getItem('bibbia:home');sessionStor
     if(vista?vista.home:(chiesta||(!torna&&!hadHash)))showHome();else if(S.home)hideHome();
     if(vista)riprendiPosizione(vista);
     clearTimeout(guardia);if(avviso)avviso.remove();try{sessionStorage.removeItem('bibbia:riprova');}catch(e){}
-    if(torna)try{const p=JSON.parse(sessionStorage.getItem('bibbia:punto'));if(p&&p[0]===S.bi&&p[1]===S.c)requestAnimationFrame(()=>{scrEl().scrollTop=p[2];});}catch(e){}
+    if(!S.home&&(torna||!hadHash))riprendiPunto();
     if(!sheetMode()&&S.v)renderInspector();
     /* ritorno da Storia con la pagina ripresa dalla memoria: si passa dalla home alla lettura */
-    window.addEventListener('pageshow',()=>{if(vaiHome()){daStoria();if(!S.home)showHome();return;}if(daStoria()&&S.home)go(S.bi,S.c,S.v,{noHash:true,quiet:true});});
+    window.addEventListener('pageshow',()=>{if(vaiHome()){daStoria();if(!S.home)showHome();return;}if(daStoria()&&S.home)go(S.bi,S.c,S.v,{noHash:true,quiet:true}).then(riprendiPunto);});
     window.addEventListener('hashchange',()=>{if(S.ignoreHash){S.ignoreHash=false;return;}const r=fromHash();if(r)go(r.bi,r.c,r.v,{noHash:true,open:!!r.v});});
   }catch(e){$('#chapter').replaceChildren(h('div',{class:'loading',text:'Errore di caricamento: '+e.message}));clearTimeout(guardia);fermo();}
 })();
@@ -2205,6 +2205,10 @@ addEventListener('pagehide',()=>{try{sessionStorage.setItem('bibbia:vista',JSON.
 function vistaLasciata(){try{const n=performance.getEntriesByType('navigation')[0];if(!n||n.type!=='back_forward')return null;const v=JSON.parse(sessionStorage.getItem('bibbia:vista'));return v&&(v.home||(v.bi===S.bi&&v.c===S.c))?v:null;}catch(e){return null;}}
 /* il contenuto arriva a pezzi: si riprova finche' la pagina e' abbastanza lunga */
 function riprendiPosizione(v){let n=0;const prova=()=>{const el=v.home?document.getElementById('home'):scrEl();el.scrollTop=v.top;if(Math.abs(el.scrollTop-v.top)>2&&++n<20)setTimeout(prova,100);};setTimeout(prova,50);}
+/* il punto di lettura: si salva uscendo dal capitolo e si riprende tornandoci */
+function salvaPunto(){if(S.home)return;try{sessionStorage.setItem('bibbia:punto',JSON.stringify([S.bi,S.c,scrEl().scrollTop]));}catch(e){}}
+function riprendiPunto(){try{const p=JSON.parse(sessionStorage.getItem('bibbia:punto'));if(p&&p[0]===S.bi&&p[1]===S.c)requestAnimationFrame(()=>{scrEl().scrollTop=p[2];});}catch(e){}}
+addEventListener('pagehide',salvaPunto);
 /* Storia lascia questo segno quando si tocca "Bibbia": vale una volta sola */
 function daStoria(){try{const v=sessionStorage.getItem('bibbia:lettura');sessionStorage.removeItem('bibbia:lettura');return !!v;}catch(e){return false;}}
 function fromHash(){const m=location.hash.slice(1).match(/^([0-9a-z]{3})-(\d+)(?:-(\d+))?$/);if(!m)return null;const bi=idIdx(m[1].toUpperCase());if(bi<0)return null;const c=Math.min(Math.max(1,+m[2]),B[bi].v.length);return{bi,c,v:m[3]?Math.min(+m[3],B[bi].v[c-1]):null};}
@@ -3818,7 +3822,7 @@ function heroJ(last,hadLast){
   ['wheel','touchstart','pointerdown','keydown'].forEach(e=>addEventListener(e,()=>{S.mosso=true;},{passive:true,capture:true}));
   $('#reader').addEventListener('scroll',segna,{passive:true});addEventListener('scroll',segna,{passive:true});})();
 function lastPos(){const l=store.last;if(!l)return null;const bi=idIdx(l.id);return bi<0?null:{bi,c:Math.min(l.c,B[bi].v.length),v:null};}
-function openStoria(){try{if(!S.home)sessionStorage.setItem('bibbia:punto',JSON.stringify([S.bi,S.c,scrEl().scrollTop]));else sessionStorage.removeItem('bibbia:punto');}catch(e){}location.href='storia/index.html';}
+function openStoria(){try{if(!S.home)sessionStorage.setItem('bibbia:punto',JSON.stringify([S.bi,S.c,scrEl().scrollTop]));}catch(e){}location.href='storia/index.html';}
 function openMap(){const id=B[S.bi].id.toLowerCase(),c=S.c;location.href='mappa/index.html?from='+encodeURIComponent(id+'-'+c+(S.v?'-'+S.v:''))+'#ch='+id+'-'+c;}
 function setNavView(v){S.navView=v;$$('#navseg button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));buildNav();syncNavFlags();}
 function bindExtra(){setTimeout(bindMobile,0);setTimeout(bindDiag,0);setTimeout(bindHeal,0);
@@ -5301,7 +5305,7 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
   #home#home #hrecent .ex{font:400 17px/1.55 var(--serif);white-space:normal;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 }
 </style>
-<script src="barre.js?v=151"></script>
+<script src="barre.js?v=154"></script>
 <script src="sfuma.js"></script>
 <script src="home-g.js?v=147"></script>
 <style>
