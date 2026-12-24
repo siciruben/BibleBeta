@@ -26,7 +26,7 @@ const cur=()=>storia?2:(document.body.classList.contains('home-on')?0:1);
   if(i<3)try{sessionStorage.setItem('bibbia:pill',cur())}catch(e){}
   /* arrivati dalla Bibbia: la pagina e' ancora in memoria, si torna li' invece di ricaricarla */
   if(storia&&i<2&&daBibbia()){if(i===0)try{sessionStorage.setItem('bibbia:home','1')}catch(e){}history.back();return}
-  setTimeout(()=>location.href=h,0)};
+  setTimeout(()=>vaiA(h),0)};
  sw.append(x)});
 let da=null;
 const mark=()=>[...sw.children].forEach((y,i)=>{const on=i===(da??cur());y.classList.toggle('on',on);on?y.setAttribute('aria-current','page'):y.removeAttribute('aria-current')});

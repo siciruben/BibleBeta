@@ -37,3 +37,19 @@ const ro=new ResizeObserver(run);
 new MutationObserver(run).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','aria-selected','aria-pressed','hidden']});
 run();
 })();
+
+/* Passare tra le sezioni: se la pagina e' gia' nella cronologia si torna a quella (resta in memoria, senza ricaricare) */
+(()=>{
+const via=u=>new URL(u,location.href).pathname.replace(/index\.html$/,'');
+const chiave=p=>'bibbia:voce:'+p;
+const segna=()=>{try{if(window.navigation)sessionStorage.setItem(chiave(via(location.href)),navigation.currentEntry.key)}catch(e){}};
+addEventListener('pageshow',segna);addEventListener('pagehide',segna);
+window.vaiA=u=>{
+  try{const n=window.navigation,t=new URL(u,location.href);
+    if(n&&!t.hash){const qui=n.currentEntry.index,p=via(t.href),ultima=sessionStorage.getItem(chiave(p));
+      const l=n.entries().filter(e=>e.index!==qui&&e.url&&via(e.url)===p).sort((a,b)=>Math.abs(a.index-qui)-Math.abs(b.index-qui));
+      const e=l.find(x=>x.key===ultima)||l[0];
+      if(e){segna();n.traverseTo(e.key);return}}
+  }catch(e){}
+  location.href=u};
+})();

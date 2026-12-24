@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+<script>try{if(sessionStorage.getItem('storia:dove')&&!/^#(era|p)-/.test(location.hash))document.documentElement.classList.add('riprendo')}catch(e){}</script>
+<style>html.riprendo body{opacity:0}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Storia biblica</title>
@@ -1489,6 +1491,7 @@ document.querySelector('a.back').addEventListener('click',e=>{
   const home=new URL('../',location.href).pathname;let from='';
   try{from=new URL(document.referrer).pathname;}catch(_){}
   if(history.length>1&&(from===home||from===home+'index.html')){e.preventDefault();history.back();}
+  else if(window.vaiA){e.preventDefault();vaiA('../index.html');}
 });
 </script>
 <style id="side-extra">
@@ -1572,7 +1575,7 @@ mqD.addEventListener('change',poi);
 poi();
 })();
 </script>
-<script src="../segpill.js?v=134"></script>
+<script src="../segpill.js?v=155"></script>
 <script>
 /* La barra in alto (app installata e browser) segue il tema, come in Bibbia e Mappa */
 (function(){
@@ -1594,7 +1597,7 @@ poi();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',sync);
 })();
 </script>
-<script src="../barre.js?v=154"></script>
+<script src="../barre.js?v=155"></script>
 <script>
 /* quando cambia il contenuto del menu a sinistra, l'altezza si adatta con un'animazione */
 (()=>{const side=document.getElementById('side'),list=document.getElementById('chips');
@@ -1619,16 +1622,19 @@ addEventListener('pagehide',()=>{if(window.daCapoStoria)return;
   const sel=c&&c.isConnected?['i','j','id','b'].filter(k=>c.dataset[k]!==undefined).map(k=>`.ev[data-${k}="${c.dataset[k]}"]`)[0]:null;
   try{sessionStorage.setItem(K,JSON.stringify({view,evMode,y:scrollY,sel}));}catch(e){}});
 let s=null;try{s=JSON.parse(sessionStorage.getItem(K));}catch(e){}
+/* la pagina non resta mai nascosta, nemmeno se qualcosa va storto */
+setTimeout(()=>document.documentElement.classList.remove('riprendo'),1500);
 /* un collegamento a un'epoca o a una persona precisa ha la precedenza */
 if(!s||/^#(era|p)-/.test(location.hash))return;
 history.scrollRestoration='manual';
 (async()=>{
   evMode=s.evMode;await setView(s.view);
   let n=0,fermo=false;['wheel','touchstart','pointerdown'].forEach(t=>addEventListener(t,()=>{fermo=true;},{once:true,passive:true}));
-  const prova=()=>{if(fermo)return;scrollTo({top:s.y,behavior:'instant'});
+  const mostra=()=>document.documentElement.classList.remove('riprendo');
+  const prova=()=>{if(fermo)return mostra();scrollTo({top:s.y,behavior:'instant'});
     if(Math.abs(scrollY-s.y)>2&&++n<30)return setTimeout(prova,100);
-    const c=s.sel&&document.querySelector(s.sel);if(c)openPanel(c);};
-  setTimeout(prova,80);
+    const c=s.sel&&document.querySelector(s.sel);if(c)openPanel(c);requestAnimationFrame(mostra);};
+  setTimeout(prova,0);
 })();
 })();
 </script>
@@ -1641,7 +1647,8 @@ history.scrollRestoration='manual';
 #panel#panel #ptr:not([hidden]){display:inline-flex}
 #panel#panel #ptr .trl{display:none}
 @media(min-width:1180px){#trb#trb#trb{display:none!important}}
-#panel#panel .phl{padding:0;font:650 16px/1.3 var(--ui);letter-spacing:-.01em;color:var(--ink)}
+#panel#panel .phl{padding:0;font:600 22px/1.4 var(--ui);letter-spacing:-.01em;color:var(--ink)}
+@media (min-width:761px){#panel#panel .ph{align-items:flex-start;padding-top:16px}}
 #panel#panel #pb .eb{margin-top:8px;font:500 13px/1.3 var(--ui);letter-spacing:0;text-transform:none;color:var(--ink2)}
 #panel#panel #pb .eb>span:first-child::first-letter{text-transform:uppercase}
 </style>
