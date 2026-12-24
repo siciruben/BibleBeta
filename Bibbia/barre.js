@@ -19,7 +19,7 @@ const cur=()=>storia?2:(document.body.classList.contains('home-on')?0:1);
 const mark=()=>[...sw.children].forEach((y,i)=>{const on=i===cur();y.classList.toggle('on',on);on?y.setAttribute('aria-current','page'):y.removeAttribute('aria-current')});
 mark();addEventListener('pageshow',mark);
 if(!storia)new MutationObserver(mark).observe(document.body,{attributes:true,attributeFilter:['class']});
-let c=`#psw{box-sizing:border-box;height:40px;pointer-events:auto}
+let c=`#psw{box-sizing:border-box;height:40px;pointer-events:auto;width:max-content;max-width:none!important}
 #psw#psw>button{width:clamp(68px,9vw,82px);flex:none;height:32px;min-height:0;padding:0;font:600 13.5px var(--ui);cursor:pointer}`;
 const isle='0 0 0 1px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.07)';
 if(!storia){
