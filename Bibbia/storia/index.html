@@ -1241,16 +1241,19 @@ async function enrich(c){
   else if(c.classList.contains('pe')&&c.dataset.id&&PE){
     const p=PE.find(q=>q.id===c.dataset.id);if(!p)return;
     const bc={};(p.v||[]).forEach(n=>{const b=Math.floor(n/1e6);bc[b]=(bc[b]||0)+1;});
-    const top=Object.entries(bc).sort((u,w)=>w[1]-u[1]).slice(0,6).map(([b,k])=>`${BKN2[b]||PVB[b]} (${k})`).join(' · ');
-    const st=$('#s-top');if(st&&top)st.innerHTML=`<div class="ext"><b>Dove compare di più</b><p>${top}</p></div>`;
+    const top=Object.entries(bc).sort((u,w)=>w[1]-u[1]).slice(0,4).map(([b,k],i,a)=>`<div class="bar"><span>${BKN2[b]||PVB[b]}</span><i><u style="width:${Math.round(k/a[0][1]*100)}%"></u></i><em>${k}</em></div>`).join('');
+    const st=$('#s-top');if(st&&top)st.innerHTML=secH('Dove compare di più',top);
     if(!EA){try{const r=await fetch('data/events.json');if(r.ok)EA=(await r.json()).events;}catch(e){}}
     const ev=(EA||[]).filter(q=>(q.p||[]).some(z=>z[1]===p.id)).sort((u,w)=>u.y-w.y);
-    const se=$('#s-ev');if(curCard===c&&se&&!ev.length)se.innerHTML='';if(curCard===c&&se&&ev.length)se.innerHTML=`<div class="ext"><b>Nella cronologia (${ev.length})</b><p>${ev.slice(0,10).map(q=>`${q.d}: ${esc(q.n)}`).join('<br>')}${ev.length>10?`<br>e altri ${ev.length-10}…`:''}</p></div>`;
+    const se=$('#s-ev');if(curCard===c&&se&&!ev.length)se.innerHTML='';if(curCard===c&&se&&ev.length){se.innerHTML=secH('Nella sua vita',ev.slice(0,10).map(q=>`<div class="tli"><span>${esc(q.d)}</span><p data-n="${esc(q.n)}">${esc(TR.t[q.n]||q.n)}</p></div>`).join('')+(ev.length>10?`<p class="aka">e altri ${ev.length-10}</p>`:''));trLife(se);}
     return;
   }else return;
   if(a){try{const t=await passage(a,5);const sv=$('#s-verse');if(!t&&curCard===c&&sv)sv.remove();if(t&&curCard===c&&sv)sv.innerHTML=`<div class="verse"><small>Il racconto biblico <i>${esc(VERS[curVer()][0])}</i></small><p class="pass">${t}</p></div>`;}catch(e){const sv=$('#s-verse');if(curCard===c&&sv)sv.remove();}}
 }
 /* ===== contenuto del pannello, per tipo ===== */
+const whenH=(d,r)=>`<div class="when"><span>${d}</span>${r}</div>`;
+const ctaX=a=>`<div class="more-l">${a.map(x=>`<a href="${x[0]}">${x[1]}</a>`).join('')}</div>`;
+async function trLife(box){for(const el of box.querySelectorAll('p[data-n]')){const n=el.dataset.n;if(!TR.t[n]){try{TR.t[n]=await tOne(n);trSave();}catch(e){continue;}}el.textContent=TR.t[n];}}
 const pillH=c=>`<span class="pill ${c}">${CL[c][0]}</span>`;
 const ebH=(l,r)=>`<div class="eb"><span>${l}</span>${r||''}</div>`;
 const secH=(t,h)=>`<div><div class="sec">${t}</div>${h}</div>`;
@@ -1264,16 +1267,16 @@ const slotV=a=>a?`<div id="s-verse"><div class="verse"><div class="skb">${skL(36
 function panelHtml(c){
   const d=c.dataset;let x;
   if(d.i!==undefined){x=EV[+d.i];
-    return {t:'ev',h:ebH(esc(x.d),pillH(x.c))+`<h3>${x.t}</h3><div class="more">${sbig(x.t,x.e)}<p class="pbody">${x.s}</p>${slotV(x.r&&x.r[0][1])}${x.x?`<div class="ext"><b>Il contesto</b><p>${x.x}</p></div>`:''}${x.alt?`<div class="alt"><b>Ipotesi a confronto</b>${x.alt}</div>`:''}${plk(x)}${eraBar(x.e)}${ctaH((x.r||[]).map(r=>['../index.html#'+r[1],'Leggi '+r[0]]).concat([[mapHref(x),'Sulla mappa']]))}</div>`};}
+    return {t:'ev',h:`<h3>${x.t}</h3>${whenH(esc(x.d),pillH(x.c))}<div class="more">${sbig(x.t,x.e)}<p class="pbody">${x.s}</p>${slotV(x.r&&x.r[0][1])}${x.x?`<div class="ext"><b>Il contesto</b><p>${x.x}</p></div>`:''}${x.alt?`<div class="alt"><b>Ipotesi a confronto</b>${x.alt}</div>`:''}${plk(x)}${eraBar(x.e)}${ctaH((x.r||[]).map(r=>['../index.html#'+r[1],'Leggi '+r[0]]).concat([[mapHref(x),'Sulla mappa']]))}</div>`};}
   if(d.j!==undefined&&EA){x=EA[+d.j];
-    return {t:'ev',h:ebH(esc(x.d),x.u?`<span class="pill n">${esc(x.u)}</span>`:'')+`<h3>${esc(x.n)}</h3><div class="more">${sbig(x.n,x.e)}${slotV(x.r&&x.r[1])}${x.p&&x.p.length?secH('Persone',`<div class="chs">${rels(x.p)}</div>`):''}${plk(x)}${eraBar(x.e)}${ctaH((x.r?[['../index.html#'+x.r[1],'Leggi '+x.r[0]]]:[]).concat([[mapHref(x),'Sulla mappa']]))}</div>`};}
+    return {t:'ev',h:`<h3>${esc(x.n)}</h3>${whenH(esc(x.d),x.u?`<span class="pill n">${esc(x.u)}</span>`:'')}<div class="more">${sbig(x.n,x.e)}${slotV(x.r&&x.r[1])}${x.p&&x.p.length?secH('Persone',`<div class="chs">${rels(x.p)}</div>`):''}${plk(x)}${eraBar(x.e)}${ctaH((x.r?[['../index.html#'+x.r[1],'Leggi '+x.r[0]]]:[]).concat([[mapHref(x),'Sulla mappa']]))}</div>`};}
   if(c.classList.contains('pe')&&d.id&&PE){const p=PE.find(q=>q.id===d.id);if(!p)return null;
     const by=Object.fromEntries(PE.map(q=>[q.id,q])),nf=Object.values(p.f||{}).reduce((a,v)=>a+v.length,0);
     const fam=REL.filter(([k])=>p.f&&p.f[k]).map(([k,l])=>`<div class="fr"><span>${l}</span><div class="chs">${p.f[k].map(t=>by[t]?`<button class="rel" data-id="${t}">${by[t].n}</button>`:'').join('')}</div></div>`).join('');
     const links=(p.k||[]).concat(p.p?[p.p]:[]).map((r,i,a)=>['../index.html#'+r[1],(p.p&&i===a.length-1?'Prima menzione ':'Leggi ')+r[0]]);
-    return {t:'pe',h:ebH(eraName(p.e),'')+`<div class="hd"><div class="av std std-pe" aria-hidden="true"></div><div><h3>${p.n}</h3><div class="role">${p.r}</div></div></div><div class="more">${statsH([[p.c,'versetti']].concat(nf?[[nf,'parenti']]:[]))}<p class="pbody">${p.s}</p>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam||p.d?`<div class="grp">${p.d?`<div class="fr"><span>Date</span><b>${esc(p.d)}</b></div>`:''}${fam}</div>`:''}<div id="s-top"></div><div id="s-ev">${EA?'':`<div class="ext"><div class="skb">${skL(44,100,86,92)}</div></div>`}</div>${secH('Dove è citato','<div class="occs" data-id="'+p.id+'"></div>')}${ctaH(links)}</div>`};}
+    return {t:'pe',h:`<h3>${p.n}</h3><div class="role">${p.r}</div>${whenH(p.d?esc(p.d):eraName(p.e),'')}<div class="more"><p class="pbody">${p.s}</p>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam?secH('Famiglia',fam):''}<div id="s-top"></div><div id="s-ev">${EA?'':`<div class="ext"><div class="skb">${skL(44,100,86,92)}</div></div>`}</div>${secH(`Citato in ${p.c.toLocaleString('it-IT')} versetti`,'<div class="occs" data-id="'+p.id+'"></div>')}${links.length>2?secH('Leggi anche',ctaX(links.slice(1,-1))):''}${ctaH(links.length>2?[links[0],links[links.length-1]]:links)}</div>`};}
   if(d.b&&BK){const b=BK.find(q=>q.id===d.b);if(!b)return null;const ty=TY[b.id];
-    return {t:'bk',h:ebH(b.t==1?'Antico Testamento':'Nuovo Testamento',pillH(b.c))+`<h3>${b.n}</h3><div class="role">${b.a}</div><div class="more">${statsH([[b.cap,'capitoli'],[b.ver.toLocaleString('it-IT'),'versetti'],[(BK.indexOf(b)+1)+'°','libro']])}<div class="grp"><div class="fr"><span>Tradizione</span><b>circa ${Math.abs(ty)} ${ty<0?'a.C.':'d.C.'}</b></div><div class="fr"><span>Studiosi</span><b>${b.d}</b></div></div>${b.alt?`<div class="alt"><b>Ipotesi a confronto</b>${b.alt}</div>`:''}${ctaH([['../index.html#'+b.id.toLowerCase()+'-1-1','Leggi '+b.n]])}</div>`};}
+    return {t:'bk',h:ebH(b.t==1?'Antico Testamento':'Nuovo Testamento',pillH(b.c))+`<h3>${b.n}</h3><div class="role">${b.a}</div><div class="more"><p class="facts">${b.cap} capitoli, ${b.ver.toLocaleString('it-IT')} versetti. È il ${BK.indexOf(b)+1}° libro.</p><div class="grp"><div class="fr"><span>Tradizione</span><b>circa ${Math.abs(ty)} ${ty<0?'a.C.':'d.C.'}</b></div><div class="fr"><span>Studiosi</span><b>${b.d}</b></div></div>${b.alt?`<div class="alt"><b>Ipotesi a confronto</b>${b.alt}</div>`:''}${ctaH([['../index.html#'+b.id.toLowerCase()+'-1-1','Leggi '+b.n]])}</div>`};}
   if(d.k!==undefined){return {t:'dict',h:ebH('Lettera '+esc(d.l),'<span class="pill n">Easton, 1897</span>')+`<h3>${c.querySelector('h3').innerHTML}</h3><p class="role">Voce del dizionario · testo originale in inglese</p><div class="more"></div>`};}
   return null;}
 /* pannello dettaglio */
@@ -1539,5 +1542,33 @@ new ResizeObserver(()=>{
 #panel#panel #pb .eb{margin-top:8px;font:500 13px/1.3 var(--ui);letter-spacing:0;text-transform:none;color:var(--ink2)}
 #panel#panel #pb .eb>span:first-child::first-letter{text-transform:uppercase}
 </style>
+<style>
+/* schede: un solo fondo, sezioni separate da linee */
+#panel#panel #pb h3{margin:8px 0 0;font:700 32px/1.12 var(--ui);letter-spacing:-.02em}
+#panel#panel #pb .role{margin-top:6px;font-size:15.5px}
+#panel#panel #pb .when{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font:600 14px/1.3 var(--ui);color:var(--accent)}
+#panel#panel #pb .when>span:first-child::first-letter{text-transform:uppercase}
+#panel#panel #pb .more{gap:18px}
+#panel#panel #pb .more>div:not(.cta):not(#s-top):not(#s-ev):not(:empty),#panel#panel #s-top>div,#panel#panel #s-ev>div{border-top:1px solid var(--line);padding-top:14px}
+#panel#panel #pb #s-verse .verse,#panel#panel #pb .ext,#panel#panel #pb .alt,#panel#panel #pb .grp{margin:0;padding-left:0;padding-right:0;border:0;border-radius:0;background:none}
+#panel#panel #pb #s-verse>div,#panel#panel #pb .ext,#panel#panel #pb .alt{padding-top:0;padding-bottom:0}
+#panel#panel #pb .sec,#panel#panel #pb .verse small,#panel#panel #pb .ext>b,#panel#panel #pb .alt>b{display:block;margin:0 0 10px;font:650 15px/1.3 var(--ui);letter-spacing:0;text-transform:none;color:var(--ink)}
+#panel#panel #pb .verse p{font-size:17.5px;line-height:1.65}
+#panel#panel #pb .fr{justify-content:flex-start;align-items:flex-start;border:0;padding:4px 0}
+#panel#panel #pb .fr>span{flex:none;width:72px;line-height:34px}
+#panel#panel #pb .grp .fr>span{width:auto;flex:1;line-height:1.4}
+#panel#panel #pb .fr .chs{flex:1;justify-content:flex-start}
+#panel#panel #pb .rel{height:36px;background:transparent;border:1px solid var(--line)}
+#pb .bar{display:flex;align-items:center;gap:10px;margin-top:8px;font:500 13px var(--ui)}
+#pb .bar span{width:92px}#pb .bar i{flex:1}#pb .bar u{display:block;height:6px;border-radius:3px;background:var(--accent)}
+#pb .bar em{width:32px;text-align:right;font-style:normal;color:var(--ink2)}
+#pb .tli{display:grid;grid-template-columns:80px 1fr;gap:18px;font:500 14px/22px var(--ui)}
+#pb .tli span{color:var(--ink2)}#panel#panel #pb .tli p{position:relative;padding-bottom:8px;line-height:22px}
+#pb .tli p::before{content:"";position:absolute;left:-13px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+#pb .more-l{display:flex;flex-wrap:wrap;gap:6px 16px}#pb .more-l a{color:var(--accent);font-weight:600;text-decoration:none;line-height:32px}
+#panel#panel #pb .cta{position:sticky;bottom:0;z-index:2;flex-wrap:nowrap;padding:12px 0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 48px 0 var(--card)}
+#panel#panel #pb .cta a{flex:1;height:48px;padding:0 12px;border-radius:14px;text-align:center;line-height:1.2}
+</style>
+
 </body>
 </html>
