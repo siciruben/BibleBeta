@@ -27,14 +27,16 @@ let dati=null,ctx=null,pick=null,era=null,token=0;
 function carica(){
   return dati||(dati=Promise.all([
     jget('storia/data/events.json'),jget('storia/data/events_it.json').catch(()=>({t:{}})),
-    jget('storia/data/books.json'),jget('mappa/data/places.json'),jget('mappa/data/base.json')
-  ]).then(([ev,it,bk,pl,base])=>{
+    jget('storia/data/books.json'),jget('mappa/data/places.json'),jget('mappa/data/base.json'),
+    /* le schede in piu': se un file manca, manca solo la sua scheda */
+    jget('storia/data/people.json').catch(()=>({people:[]})),jget('mappa/data/periods.json').catch(()=>({periods:[]})),jget('mappa/data/journeys.json').catch(()=>[])
+  ]).then(([ev,it,bk,pl,base,pe,per,viaggi])=>{
     const byBook={};
     ev.events.forEach(e=>{const m=e.r&&e.r[1]&&e.r[1].match(/^(\w{3})-(\d+)-(\d+)/);if(!m)return;
       (byBook[m[1].toUpperCase()]||=[]).push({...e,c:+m[2],v:+m[3],titolo:it.t[e.n]||e.n});});
     Object.values(byBook).forEach(a=>a.sort((x,y)=>x.c-y.c||x.v-y.v));
     const tutti=Object.entries(byBook).flatMap(([b,a])=>a.map(e=>({...e,b}))).sort((x,y)=>x.y-y.y);
-    return{byBook,tutti,books:new Map(bk.books.map(b=>[b.id,b])),places:new Map(pl.places.map(p=>[p.id,p])),base:geometria(base)};
+    return{byBook,tutti,books:new Map(bk.books.map(b=>[b.id,b])),places:new Map(pl.places.map(p=>[p.id,p])),base:geometria(base),people:pe.people,periods:new Map(per.periods.map(p=>[p.id,p])),viaggi};
   }).catch(e=>{dati=null;throw e;}));
 }
 /* la mappa c'e' sempre: luogo dell'episodio, poi uno citato nel capitolo, poi il piu' vicino nel libro */
@@ -110,6 +112,52 @@ async function parola(bid,c,v1,v2,fine){
     nota:'Nel libro ricorre '+best.n+' volte. Tocca per definizione e occorrenze.'};
 }
 
+/* schede in piu' della colonna: compaiono solo se per il capitolo c'e' qualcosa da mostrare */
+function periodo(ev,libro,bid){
+  if(bid==='EXO')return dati.v.periods.get('esodo');
+  const y=ev?ev.y:libro&&libro.y,e=ev?ev.e:y!=null?yearEra(y):null;
+  const id={ori:'origini',pat:'patriarchi',esodo:['JOS','JDG','RUT','1SA'].includes(bid)?'giudici':'esodo',reg:'regno-unito',
+    div:y<-722?'regni-divisi':'assiria-babilonia',esi:y<-539?'assiria-babilonia':'persiano',ges:'gesu',chi:'chiesa'}[e];
+  return dati.v.periods.get(id);
+}
+function schede(bi,c,ev,libro){
+  const bid=B[bi].id,base=(bi+1)*1e6+c*1000,nel=r=>r>=base&&r<base+1000,out=[];
+  const scheda=(cls,titolo,...kids)=>out.push(blocco('g-extra '+cls,h('h2',{text:titolo}),...kids));
+  const riga=(sx,dx,click)=>h('button',{type:'button',class:'g-row',on:{click}},h('span',{text:sx}),dx?h('span',{class:'g-dim',text:dx}):null);
+  const vai=url=>()=>{location.href=url;};
+
+  /* attenzione: in people.json i libri si contano da 0, in places.json da 1 */
+  const gente=dati.v.people.map(p=>({p,n:p.v.filter(r=>nel(r+1e6)).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n);
+  if(gente.length)scheda('g-people','Personaggi nel capitolo',...gente.map(({p})=>h('button',{type:'button',class:'g-person',on:{click:vai('storia/index.html#p-'+p.id)}},h('b',{text:p.n}),h('span',{class:'g-dim',text:p.r}))));
+
+  const luoghi=[...dati.v.places.values()].filter(p=>p.ll&&p.v.some(nel));
+  if(luoghi.length)scheda('g-places','Luoghi nel capitolo',h('div',{class:'g-chips'},...luoghi.map(p=>h('button',{type:'button',text:p.n,on:{click:vai('mappa/index.html?from='+bid.toLowerCase()+'-'+c+'#p='+p.id)}}))));
+
+  const per=periodo(ev,libro,bid);
+  if(per)scheda('g-context','Contesto storico',h('p',{class:'g-sub',text:per.n}),h('p',{class:'g-dim',text:per.d}),h('p',{text:per.s}),h('button',{type:'button',class:'g-link',text:'Apri Storia',on:{click:openStoria}}));
+
+  if(libro)scheda('g-book','Il libro',h('p',{class:'g-sub',text:libro.n}),h('p',{class:'g-dim',text:[libro.a,libro.d].filter(Boolean).join(' · ')}),libro.alt?h('p',{text:libro.alt}):null);
+
+  const tappe=dati.v.viaggi.map(j=>({j,s:j.stops.filter(s=>s.r&&s.r.startsWith(bid+' '+c+':'))})).filter(x=>x.s.length);
+  if(tappe.length)scheda('g-trips','Viaggi che passano di qui',...tappe.map(({j,s})=>riga(j.t,s[0].note,vai('mappa/index.html?from='+bid.toLowerCase()+'-'+c+'#j='+j.id))));
+
+  const paralleli=h('div',{class:'g-chips'}),boxP=blocco('g-extra g-parallel',h('h2',{text:'Passi paralleli'}),paralleli);
+  boxP.hidden=true;out.push(boxP);
+  getIt(bid).then(d=>{
+    const visti=new Set();
+    Object.values((d.hb&&d.hb[c])||{}).forEach(x=>(x.p||[]).forEach(t=>{const r=parseRefText(t);if(!r||visti.has(t))return;visti.add(t);
+      paralleli.append(h('button',{type:'button',text:t,on:{click:()=>go(r.bi,r.c,r.v)}}));}));
+    boxP.hidden=!visti.size;
+  }).catch(()=>{});
+
+  const mie=[];
+  for(let v=1;v<=(B[bi].v[c-1]||0);v++){
+    const k=bid+'.'+c+'.'+v,parti=[store.nt[k]||null,store.bm[k]?'segnalibro':null,store.hl[k]?'evidenziato':null].filter(Boolean);
+    if(parti.length)mie.push(riga('Versetto '+v,parti.join(' · '),()=>go(bi,c,v)));
+  }
+  if(mie.length)scheda('g-mine','Le tue note',...mie);
+  return out;
+}
 const nomeRif=(c,v)=>B[ctx.last.bi].n+' '+c+(v?':'+v:'');
 function blocco(cls,...kids){return h('section',{class:'g-card '+cls},...kids);}
 function filo(attuale,incerto){
@@ -129,13 +177,16 @@ function dipingi(){
   const fine=dopo&&dopo.c===c&&dopo.v>v1?dopo.v-1:nCap;
   const v2=Math.min(v1+3,fine);
   const lg=luogo(ev),mappa=luogoMappa(ev,bi,c,v1);ctx.luogo=mappa;
-  const attuale=ev?ev.e:libro&&libro.y!=null?yearEra(libro.y):null;
+  /* capitolo senza episodio: vale l'epoca del racconto (l'ultimo episodio precedente); solo se il libro non ne ha, quella di redazione */
+  const vicino=ev||[...list].reverse().find(x=>x.c<=c)||list[0]||null;
+  const attuale=!ev&&bid==='EXO'?'esodo':vicino?vicino.e:libro&&libro.y!=null?yearEra(libro.y):null;
 
   /* filo del tempo */
   const sel=ERAS.find(x=>x[0]===era);
   const didascalia=h('p',{class:'g-cap'});
   if(sel){didascalia.append(sel[1]+': '+sel[2]+'. ',h('button',{type:'button',class:'g-link',text:'Apri Storia',on:{click:openStoria}}));}
   else if(ev)didascalia.textContent='Episodio datato al '+ev.d+' (cronologia di Ussher e F. N. Jones, dati Theographic).';
+  else if(vicino)didascalia.textContent='Nessun episodio datato in questo capitolo. Il cerchio vuoto indica l’epoca del racconto, dedotta dagli episodi vicini.';
   else didascalia.textContent='Nessun episodio datato in questo capitolo. Il cerchio vuoto indica quando il libro ha preso forma'+(libro&&libro.d?': '+libro.d.replace(/\.$/,''):'')+'.';
 
   /* testo: il capitolo intero, impaginato come in Bibbia; toccando un versetto si apre li' */
@@ -172,7 +223,7 @@ function dipingi(){
     testo,azioni);
 
   /* colonna destra */
-  const lato=h('div',{class:'g-side'});
+  const lato=h('div',{class:'g-side',role:'region','aria-label':'Approfondimenti sul capitolo'});
   if(mappa){
     lato.append(h('button',{type:'button',class:'g-card g-mapbox','aria-label':'Apri '+mappa.n+' sulla mappa',
       on:{click:()=>{location.href='mappa/index.html?from='+bid.toLowerCase()+'-'+c+'#p='+mappa.p.id;}}},
@@ -201,7 +252,10 @@ function dipingi(){
     if(!p.sig)translateLexText(p.en).then(t=>{if(tok===token&&t)sig.textContent=p.tr+' · '+sdisp(p.s)+' · '+t;}).catch(()=>{});
   }).catch(()=>{});
 
+  lato.append(...schede(bi,c,vicino,libro));
+  const chiave=bid+'.'+c,scorr=ctx.chiave===chiave?root.querySelector('.g-side')?.scrollTop||0:0;ctx.chiave=chiave;
   root.replaceChildren(filo(attuale,!ev),didascalia,h('div',{class:'g-cols'},main,lato));
+  lato.scrollTop=scorr;
   disegna();
 }
 
@@ -274,29 +328,41 @@ css.textContent=`
   #hj .g-mapbox{position:relative;height:270px;padding:0;overflow:hidden;cursor:pointer}
   #hj .g-mapbox canvas{display:block;width:100%;height:100%}
   #hj .g-pill{position:absolute;left:14px;bottom:14px;padding:9px 15px;border-radius:999px;background:var(--ink);color:var(--card);font:600 14px var(--ui)}
-  #hj .g-book{padding:22px 24px;font:400 14px/1.55 var(--ui)}
-  #hj .g-book p{margin:8px 0 0}
-  #hj .g-big{font:600 28px var(--serif)}
+  #hj .g-extra{padding:18px 20px;font:400 14px/1.55 var(--ui);min-width:0}
+  #hj .g-extra h2{margin-bottom:8px}
+  #hj .g-extra p{margin:6px 0 0}
+  #hj .g-extra .g-sub{font:600 22px/1.25 var(--serif);margin:0}
+  #hj .g-extra .g-link{margin-top:10px}
+  #hj .g-person,#hj .g-row{display:flex;width:100%;min-height:44px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:400 14px/1.4 var(--ui);text-align:left;cursor:pointer}
+  #hj .g-person{flex-direction:column;gap:1px}
+  #hj .g-row{justify-content:space-between;align-items:center;gap:12px}
+  #hj .g-person b{font-weight:600}
+  #hj .g-chips{display:flex;flex-wrap:wrap;gap:8px}
+  #hj .g-chips button{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--gfill);color:var(--ink);font:500 13.5px var(--ui);cursor:pointer}
+  #hj .g-extra[hidden]{display:none}
   #hj .g-dim{color:var(--ink2)}
-  #hj .g-list,#hj .g-chapters{padding:14px 12px}
-  #hj .g-list h2,#hj .g-chapters h2{padding:4px 12px 8px}
+  #hj .g-list{padding:14px 12px}
+  #hj .g-list h2{padding:4px 12px 8px}
   #hj .g-list button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 12px;border:0;border-radius:12px;background:none;color:var(--ink);font:500 14px/1.3 var(--ui);text-align:left;cursor:pointer}
   #hj .g-list button span+span{flex:none;font-variant-numeric:tabular-nums}
   #hj .g-list button:hover{background:var(--accent-soft)}
   #hj .g-list button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
-  #hj .g-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:8px;max-height:250px;overflow:auto;padding:0 8px}
-  #hj .g-grid button{aspect-ratio:1;border:0;border-radius:50%;background:var(--gfill);color:var(--ink);font:600 13px var(--ui);cursor:pointer}
-  #hj .g-grid button.on{background:var(--accent);color:var(--accent-ink)}
   #hj .g-word{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:6px 14px;padding:20px 24px;font:400 14px/1.5 var(--ui);cursor:pointer}
   #hj .g-word[hidden]{display:none}
   #hj .g-wl{font:400 38px/1.2 var(--greek);color:var(--accent)}
   #hj .g-wl[lang="he"]{font-family:var(--hebrew)}
   #hj .g-wn{flex-basis:100%}
 }
+@media (min-width:761px) and (max-width:999px){
+  #hj .g-side{display:block;columns:2;column-gap:16px}
+  #hj .g-side>*{display:block;width:100%;margin:0 0 16px;break-inside:avoid;box-sizing:border-box}
+  #hj .g-side>.g-word{display:flex}
+  #hj .g-side>[hidden]{display:none}
+}
 @media (min-width:1000px){
   #hj .g-cols{grid-template-columns:minmax(0,1.75fr) minmax(340px,1fr)}
   #hj .g-main{grid-column:1;align-self:start;height:clamp(500px,calc(100vh - 220px),860px);height:clamp(500px,calc(100dvh - 220px),860px)}
-  #hj .g-side{grid-column:2;grid-template-columns:minmax(0,1fr)}
+  #hj .g-side{grid-column:2;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-self:start;height:clamp(500px,calc(100vh - 220px),860px);height:clamp(500px,calc(100dvh - 220px),860px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;border-radius:24px;-webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent);padding-bottom:36px;box-sizing:border-box}
 }`;
 document.head.append(css);
 

@@ -15,7 +15,7 @@ Le date di nascita e morte di Theographic **non** sono usate: seguono la cronolo
 
 ## Home per tablet e computer
 
-`Bibbia/home-g.js` (da 761px di larghezza): linea delle epoche, episodio del capitolo, mappa, «Prima e dopo» e una parola in greco o ebraico. Il telefono usa la home di sempre. Per tornare alla home precedente, togliere lo script `home-g.js` da `index.html` (e dall'elenco in `sw.js`).
+`Bibbia/home-g.js` (da 761px di larghezza): linea delle epoche, testo del capitolo e una colonna scorrevole con mappa, «Prima e dopo», parola originale, personaggi, luoghi, contesto storico, libro, viaggi, passi paralleli e note personali. Per aggiungere una scheda: funzione `schede()`. Il telefono usa la home di sempre. Per tornare alla home precedente, togliere lo script `home-g.js` da `index.html` (e dall'elenco in `sw.js`).
 
 I titoli italiani degli eventi sono in `Bibbia/storia/data/events_it.json`, con la stessa licenza di `events.json`. Se si rigenera `events.json`, vanno aggiornati anche questi. Le note sulle parole sono scritte a mano in `NOTE`, dentro `home-g.js`.
 
