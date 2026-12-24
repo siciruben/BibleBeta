@@ -53,3 +53,21 @@ window.vaiA=u=>{
   }catch(e){}
   location.href=u};
 })();
+
+/* Telefono: cambiando pagina la pillola della barra in basso parte dalla voce di prima e va su quella attuale */
+(()=>{
+const barra=()=>matchMedia('(max-width:760px)').matches&&(document.getElementById('mbar')||document.getElementById('tabbar'));
+const nome=b=>b.dataset.go||b.id.slice(3);
+addEventListener('pagehide',()=>{const n=barra(),b=n&&n.querySelector('button.on');if(b)try{sessionStorage.setItem('bibbia:tab',nome(b))}catch(e){}});
+addEventListener('pageshow',()=>{
+  let v=null;try{v=sessionStorage.getItem('bibbia:tab');sessionStorage.removeItem('bibbia:tab')}catch(e){}
+  const n=barra();if(!n||!v)return;
+  const tutti=[...n.querySelectorAll('button')],da=tutti.find(b=>nome(b)===v),ora=n.querySelector('button.on');
+  if(!da||da===ora)return;
+  tutti.forEach(b=>b.classList.toggle('on',b===da));
+  const R=document.documentElement;
+  const via=()=>{if(R.classList.contains('arrivo')||R.classList.contains('riprendo'))return requestAnimationFrame(via);
+    setTimeout(()=>{da.classList.remove('on');if(n.id==='mbar')ora&&ora.classList.add('on');else updateTabs()},60)};
+  requestAnimationFrame(via);
+});
+})();
