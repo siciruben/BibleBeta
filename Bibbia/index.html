@@ -1893,11 +1893,6 @@ body.home-on #navpill{visibility:hidden}
 /* Studio: titoli e avvisi sulle traduzioni nel carattere principale (quello di sistema Apple) */
 #insp .ihead .rf,#insp .ihead .sb,#insp .placeholder,#insp .hint,#insp .tv-note,#chapter .tv-note{font-family:var(--ui)!important;font-style:normal}
 </style>
-<style>
-/* PC e tablet: la Home sta accanto a Libri nella barra a sinistra, non piu' come pulsante separato in alto */
-@media (min-width:761px){#homebtn,#bar#bar #homebtn{display:none!important}}
-@media (max-width:760px){#navseg button[data-v="home"]{display:none}}
-</style>
 </head>
 <body>
 <div id="sbscrim" aria-hidden="true"></div>
@@ -1938,7 +1933,7 @@ body.home-on #navpill{visibility:hidden}
       <div id="hrecent" class="hm-stg"></div>
     </div></section>
     <nav id="nav" aria-label="Libri della Bibbia">
-      <div class="navhead"><div class="seg" id="navseg" role="tablist"><button role="tab" aria-selected="false" data-v="home">Home</button><button role="tab" aria-selected="true" data-v="books">Libri</button><button role="tab" aria-selected="false" data-v="saved">Salvati</button></div></div>
+      <div class="navhead"><div class="seg" id="navseg" role="tablist"><button role="tab" aria-selected="true" data-v="books">Libri</button><button role="tab" aria-selected="false" data-v="saved">Salvati</button></div></div>
       <div id="navlist"></div>
     </nav>
     <main id="reader" tabindex="-1"><article id="chapter"><div class="sk-chapter" aria-busy="true" aria-label="Caricamento"><div class="skeleton sk-h"></div><div class="skeleton skel-line long"></div><div class="skeleton skel-line long"></div><div class="skeleton skel-line mid"></div><div class="skeleton skel-line long"></div><div class="skeleton skel-line long"></div><div class="skeleton skel-line short"></div><div class="skeleton skel-line long"></div><div class="skeleton skel-line long"></div><div class="skeleton skel-line mid"></div><div class="skeleton skel-line long"></div><div class="skeleton skel-line mid"></div><div class="skeleton skel-line short"></div></div></article><div class="pager" id="pager"></div></main>
@@ -3492,12 +3487,7 @@ function bindUI(){
   $$('#thseg button').forEach(b=>b.onclick=()=>{store.set.th=b.dataset.th;delete store.set.ac;applySettings();save();});
   $$('#vpop [data-vi]').forEach(b=>b.onclick=()=>setVersion(b.dataset.vi));
   $('#trbtn').onclick=()=>{store.set.tr=!store.set.tr;save();applySettings();if(!S.home){renderChapterKeep();if(S.v)renderInspector();}};
-  $$('#navseg button').forEach(b=>b.onclick=()=>{
-    if(b.dataset.v==='home'){if(document.body.classList.contains('nav-open'))$('#scrim').click();showHome();return;}
-    S.navView=b.dataset.v;buildNav();
-    /* da Home, "Libri" e "Salvati" portano davvero alla lettura */
-    if(S.home&&matchMedia('(min-width:761px)').matches)go(S.bi,S.c,S.v,{noHash:true,quiet:true});else syncNavSeg();
-  });
+  $$('#navseg button').forEach(b=>b.onclick=()=>{S.navView=b.dataset.v;$$('#navseg button').forEach(x=>x.setAttribute('aria-selected',x===b));buildNav();});
   $$('#tabs button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;if(S.tab!=='lex'&&S.word&&!S.word.standalone)S.word=null;if(S.tab!=='lex'&&S.word&&S.word.standalone){S.word=null;}renderInspector();});
   $('#iclose').onclick=closeSheet;bindExtra();
   $('#grab').onclick=()=>{setBarB();$('#insp').classList.toggle('tall');};
@@ -3512,10 +3502,8 @@ function bindUI(){
 
 function effTheme(){const t=store.set.th;return THEMES.some(x=>x[0]===t)?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');}
 function updateTabs(){const a=$('#tb-home'),b=$('#tb-books');if(a)a.classList.toggle('on',!!S.home);if(b)b.classList.toggle('on',!S.home);}
-/* la voce accesa: Home se sei in Home, altrimenti l'elenco scelto (su telefono Home sta nella barra in basso) */
-function syncNavSeg(){const v=S.home&&matchMedia('(min-width:761px)').matches?'home':(S.navView||'books');$$('#navseg button').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.v===v)));}
-function hideHome(){lockPortrait(false);S.home=false;document.body.classList.remove('home-on');updateTabs();syncNavSeg();}
-function showHome(){S.pl=null;S.home=true;document.body.classList.add('home-on');renderHome();$('#home').scrollTop=0;updateTabs();syncNavSeg();}
+function hideHome(){lockPortrait(false);S.home=false;document.body.classList.remove('home-on');updateTabs();}
+function showHome(){S.pl=null;S.home=true;document.body.classList.add('home-on');renderHome();$('#home').scrollTop=0;updateTabs();}
 /* Sigle classiche italiane dei libri (titolo su telefono) */
 const ABBR={GEN:'Gn',EXO:'Es',LEV:'Lv',NUM:'Nm',DEU:'Dt',JOS:'Gs',JDG:'Gdc',RUT:'Rt','1SA':'1Sam','2SA':'2Sam','1KI':'1Re','2KI':'2Re','1CH':'1Cr','2CH':'2Cr',EZR:'Esd',NEH:'Ne',EST:'Est',JOB:'Gb',PSA:'Sal',PRO:'Pr',ECC:'Qo',SNG:'Ct',ISA:'Is',JER:'Ger',LAM:'Lam',EZK:'Ez',DAN:'Dn',HOS:'Os',JOL:'Gl',AMO:'Am',OBA:'Abd',JON:'Gio',MIC:'Mi',NAM:'Na',HAB:'Ab',ZEP:'Sof',HAG:'Ag',ZEC:'Zc',MAL:'Ml',MAT:'Mt',MRK:'Mc',LUK:'Lc',JHN:'Gv',ACT:'At',ROM:'Rm','1CO':'1Cor','2CO':'2Cor',GAL:'Gal',EPH:'Ef',PHP:'Fil',COL:'Col','1TH':'1Ts','2TH':'2Ts','1TI':'1Tm','2TI':'2Tm',TIT:'Tt',PHM:'Fm',HEB:'Eb',JAS:'Gc','1PE':'1Pt','2PE':'2Pt','1JN':'1Gv','2JN':'2Gv','3JN':'3Gv',JUD:'Gd',REV:'Ap'};
 /* Titoli e sigle dei libri nella lingua della versione (inglese, spagnolo); per l'italiano restano i nomi del file e ABBR */
@@ -3746,7 +3734,7 @@ addEventListener('focus',homeTick);
 function lastPos(){const l=store.last;if(!l)return null;const bi=idIdx(l.id);return bi<0?null:{bi,c:Math.min(l.c,B[bi].v.length),v:null};}
 function openStoria(){try{if(!S.home)sessionStorage.setItem('bibbia:punto',JSON.stringify([S.bi,S.c,scrEl().scrollTop]));else sessionStorage.removeItem('bibbia:punto');}catch(e){}location.href='storia/index.html';}
 function openMap(){const id=B[S.bi].id.toLowerCase(),c=S.c;location.href='mappa/index.html?from='+encodeURIComponent(id+'-'+c+(S.v?'-'+S.v:''))+'#ch='+id+'-'+c;}
-function setNavView(v){S.navView=v;syncNavSeg();buildNav();syncNavFlags();}
+function setNavView(v){S.navView=v;$$('#navseg button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));buildNav();syncNavFlags();}
 function bindExtra(){setTimeout(bindMobile,0);setTimeout(bindDiag,0);setTimeout(bindHeal,0);
   $('#tb-books').onclick=()=>{setNavView('books');openNav();};
   $('#tb-saved').onclick=()=>{setNavView('saved');openNav();};

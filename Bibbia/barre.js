@@ -7,19 +7,25 @@ const css=document.createElement('style');document.head.append(css);
 const sw=document.createElement('nav');sw.id='psw';
 const up=storia?'../':'';
 sw.className='mseg';
-const cur=storia?1:0;
-[['Bibbia',up+'index.html'],['Storia',up+'storia/index.html'],['Mappa',up+'mappa/index.html']].forEach(([t,h],i)=>{
- const x=document.createElement('button');x.type='button';x.textContent=t;if(i===cur){x.className='on';x.setAttribute('aria-current','page')}
- x.onclick=()=>{if(i===cur)return;[...sw.children].forEach(y=>y.classList.toggle('on',y===x));setTimeout(()=>location.href=h,matchMedia('(prefers-reduced-motion:reduce)').matches?0:390)};
+const cur=()=>storia?2:(document.body.classList.contains('home-on')?0:1);
+[['Home',up+'index.html'],['Bibbia',up+'index.html'],['Storia',up+'storia/index.html'],['Mappa',up+'mappa/index.html']].forEach(([t,h],i)=>{
+ const x=document.createElement('button');x.type='button';x.textContent=t;
+ x.onclick=()=>{if(i===cur())return;
+  /* nella pagina della Bibbia, Home e lettura si scambiano senza ricaricare */
+  if(!storia&&i<2){if(i===0)showHome();else go(S.bi,S.c,S.v,{noHash:true,quiet:true});return}
+  if(storia&&i===0)try{sessionStorage.removeItem('bibbia:lettura')}catch(e){}
+  [...sw.children].forEach(y=>y.classList.toggle('on',y===x));setTimeout(()=>location.href=h,matchMedia('(prefers-reduced-motion:reduce)').matches?0:390)};
  sw.append(x)});
-addEventListener('pageshow',()=>[...sw.children].forEach((y,i)=>y.classList.toggle('on',i===cur)));
+const mark=()=>[...sw.children].forEach((y,i)=>{const on=i===cur();y.classList.toggle('on',on);on?y.setAttribute('aria-current','page'):y.removeAttribute('aria-current')});
+mark();addEventListener('pageshow',mark);
+if(!storia)new MutationObserver(mark).observe(document.body,{attributes:true,attributeFilter:['class']});
 let c=`#psw{box-sizing:border-box;height:40px;pointer-events:auto}
-#psw#psw>button{width:82px;flex:none;height:32px;min-height:0;padding:0;font:600 13.5px var(--ui);cursor:pointer}`;
+#psw#psw>button{width:clamp(68px,9vw,82px);flex:none;height:32px;min-height:0;padding:0;font:600 13.5px var(--ui);cursor:pointer}`;
 const isle='0 0 0 1px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.07)';
 if(!storia){
  const bar=$('#bar'),L=document.createElement('div'),R=document.createElement('div'),cap=document.createElement('div');
  L.id='pl';R.id='pr';cap.id='pcap';
- const np=$('#navpill');np.append($('#verbtn'));L.append($('#homebtn'),np);
+ const np=$('#navpill');np.append($('#verbtn'));$('#homebtn').style.display='none';L.append(np);
  ['searchbtn','inkbtn','notesbtn'].forEach(id=>{const e=document.getElementById(id);if(e)cap.append(e)});
  const more=document.createElement('button');more.id='pmore';more.type='button';more.setAttribute('aria-label','Altri strumenti');
  more.innerHTML='<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
@@ -67,14 +73,9 @@ if(!storia){
  #pmenu button{display:block;width:100%;height:44px;padding:0 12px;text-align:left;border:0;background:none;font:500 14.5px var(--ui);color:var(--ink)}`;
 }else{
  const h=$('header');
- const home=document.createElement('a');home.id='phome';home.href='../index.html';home.setAttribute('aria-label','Home');
- home.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>';
- home.onclick=()=>{try{sessionStorage.removeItem('bibbia:lettura')}catch(e){}};
- h.append(home,sw);
+ h.append(sw);
  c+=`
  header .back,#tools .mapp{display:none!important}
- #phome{grid-area:1/1;justify-self:start;display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:var(--card);box-shadow:${isle};color:var(--ink2)}
- #phome svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
  html.al header,header{grid-template-columns:1fr auto 1fr!important}
  #psw{grid-area:1/2;margin:0}
  html.al header .srch,header .srch{position:relative!important;left:auto!important;top:auto!important;grid-area:1/3!important;justify-self:end;width:100%!important;max-width:280px!important}
