@@ -1258,7 +1258,7 @@ const pillH=c=>`<span class="pill ${c}">${CL[c][0]}</span>`;
 const ebH=(l,r)=>`<div class="eb"><span>${l}</span>${r||''}</div>`;
 const secH=(t,h)=>`<div><div class="sec">${t}</div>${h}</div>`;
 const statsH=a=>`<div class="stats2">${a.map(([n,l])=>`<div class="st2"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`;
-const ctaH=a=>a.length?`<div class="cta">${a.map(x=>`<a href="${x[0]}">${x[1]}</a>`).join('')}</div>`:'';
+const ctaH=a=>a.length?`<div class="cta">${a.map(x=>x[1].startsWith('Prima menzione ')?`<a href="${x[0]}" title="${x[1]}" aria-label="${x[1]}">Prima menzione</a>`:`<a href="${x[0]}">${x[1]}</a>`).join('')}</div>`:'';
 const mapHref=x=>{const i=x.lm&&x.l&&x.l.map(n=>x.lm[n]).find(Boolean);return MAPU+(i?'#p='+i:'');};
 const eraBar=id=>{const k=ERAS.findIndex(e=>e[0]===id);if(k<0)return'';const e=ERAS[k];
   return secH('Epoca',`<div class="tlb">${ERAS.map((_,i)=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div><div class="tlt"><span>${e[1]}</span><span>${e[2]}</span></div>`);};
@@ -1536,6 +1536,12 @@ function render(){
     titolo='Personaggi principali';
     righe=l.slice(0,9).map(p=>riga(p.n,p.r,()=>apri(peCard(p)))).join('');
     if(l.length>9){piede='Vedi tutti i '+l.length;fine=()=>vai('pe',id);}
+    const dopo=ERAS[ERAS.findIndex(e=>e[0]===id)+1];
+    if(l.length<4&&dopo){
+      const n=PE.filter(p=>p.e===dopo[0]).sort((a,b)=>b.c-a.c);
+      if(n.length){righe+=`<h4>Subito dopo: ${dopo[1]}</h4>`+n.slice(0,6-l.length).map(p=>riga(p.n,p.r,()=>apri(peCard(p)))).join('');
+        piede='Vedi altri personaggi';fine=()=>vai('pe',dopo[0]);}
+    }
   }else if(view==='pe'){
     const l=EV.filter(x=>ERAS.findIndex(e=>e[0]===x.e)>=Math.max(0,da));
     titolo='Eventi da quest’epoca';
@@ -1642,14 +1648,14 @@ new ResizeObserver(()=>{
 #pb .tli p::before{content:"";position:absolute;left:-13px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 #pb .more-l{display:flex;flex-wrap:wrap;gap:6px 16px}#pb .more-l a{color:var(--accent);font-weight:600;text-decoration:none;line-height:32px}
 #panel#panel #pb .cta{position:sticky;bottom:0;z-index:2;flex-wrap:nowrap;padding:12px 0;background:var(--card);border-top:1px solid var(--line)}
-#panel#panel #pb .cta a{flex:1;height:48px;padding:0 12px;border-radius:14px;text-align:center;line-height:1.2}
+#panel#panel #pb .cta a{flex:1;height:40px;padding:0 12px;border-radius:999px;font:600 13px/1.2 var(--ui);text-align:center}
 /* pulsanti: sempre in fondo, stesso margine ai lati e sotto; intestazione sulla stessa linea */
 #panel#panel .ph{padding-left:var(--px,18px);padding-right:var(--px,18px)}
 #panel#panel #pb{padding-left:var(--px,18px);padding-right:var(--px,18px)}
 #panel#panel #pb:has(.cta){display:flex;flex-direction:column;padding-bottom:0}
 #panel#panel #pb:has(.cta)>*{flex:none}
 #panel#panel #pb:has(.cta)>.more{flex:1 0 auto}
-#panel#panel #pb .cta{margin-top:auto;gap:10px;padding:var(--px,18px) 0 calc(var(--px,18px) + env(safe-area-inset-bottom,0px))}
+#panel#panel #pb .cta{margin-top:auto;gap:8px;padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px))}
 </style>
 
 </body>
