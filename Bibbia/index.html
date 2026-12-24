@@ -1907,6 +1907,7 @@ body.home-on #navpill{visibility:hidden}
     <span class="spacer"></span>
     <div class="baract" id="baract">
     <button class="ibtn" id="searchbtn" aria-label="Cerca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
+    <button class="ibtn" id="plansbtn" type="button" data-pop="plpop" aria-label="Piani di lettura" title="Piani di lettura"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg></button>
     <button class="ibtn pillb" id="mapbtn" aria-label="Mappa biblica" title="Mappa biblica"><svg viewBox="0 0 24 24"><path d="M12 20.5s-6-5.4-6-10.5a6 6 0 0 1 12 0c0 5.1-6 10.5-6 10.5z"/><circle cx="12" cy="10" r="2"/></svg><span class="plbl">Mappa</span></button>
     <button class="ibtn pillb" id="stobtn" aria-label="Storia biblica" title="Storia biblica"><svg viewBox="0 0 24 24"><path d="M5 20.5V11a7 7 0 0 1 14 0v9.5"/><path d="M3 20.5h18"/><path d="M9 20.5v-5.5a3 3 0 0 1 6 0v5.5"/></svg><span class="stl">Storia</span></button>
     <button class="ibtn vbtn pillb" id="verbtn" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button>
@@ -1918,18 +1919,13 @@ body.home-on #navpill{visibility:hidden}
   <div id="prog"></div></header>
   <div id="body">
     <section id="home" aria-label="Home"><div class="hwrap">
-      <div class="htop"><div class="hid"><svg class="hlogo" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="15" fill="#1c1c1e"/><text x="15" y="21.7" text-anchor="middle" font-size="19" font-weight="700" fill="#e08b6b">B</text></svg><div class="hidt"><span class="hbrand">Bibbia</span><span class="hdate" id="hdate"></span><h1 class="hgreet" id="hgreet"></h1></div></div><div class="hbtns"><button class="ibtn" id="home-sto" type="button" aria-label="Storia biblica" title="Storia biblica"><svg viewBox="0 0 24 24"><path d="M5 20.5V11a7 7 0 0 1 14 0v9.5"/><path d="M3 20.5h18"/><path d="M9 20.5v-5.5a3 3 0 0 1 6 0v5.5"/></svg></button><button class="ibtn vbtn" id="home-ver" type="button" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button><button class="ibtn" id="home-off" type="button" data-pop="opop" aria-label="Scarica per uso offline"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button><button class="ibtn" id="home-set" type="button" data-pop="pop" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></div>
+      <div class="htop"><div class="hid"><svg class="hlogo" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="15" fill="#1c1c1e"/><text x="15" y="21.7" text-anchor="middle" font-size="19" font-weight="700" fill="#e08b6b">B</text></svg><div class="hidt"><span class="hbrand">Bibbia</span><span class="hdate" id="hdate"></span><h1 class="hgreet" id="hgreet"></h1></div></div><div class="hbtns"><button class="ibtn" id="home-sto" type="button" aria-label="Storia biblica" title="Storia biblica"><svg viewBox="0 0 24 24"><path d="M5 20.5V11a7 7 0 0 1 14 0v9.5"/><path d="M3 20.5h18"/><path d="M9 20.5v-5.5a3 3 0 0 1 6 0v5.5"/></svg></button><button class="ibtn vbtn" id="home-ver" type="button" data-pop="vpop" aria-label="Versione della Bibbia"><span class="vabbr">R2020</span></button><button class="ibtn" id="home-off" type="button" data-pop="opop" aria-label="Scarica per uso offline"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button><button class="ibtn" id="hplanbtn" type="button" data-pop="plpop" aria-label="Piani di lettura" title="Piani di lettura"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg></button><button class="ibtn" id="home-set" type="button" data-pop="pop" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></div>
       <div class="hm-hero">
         <button type="button" class="hsearch rv" id="hsearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Parola, versetto o numero Strong</span></button>
       </div>
       <div id="hj"></div>
       <div class="hm-stats rv" id="hstats"></div>
-      <div id="hplantop"></div>
       <div class="hm-bento"><div id="hcont" class="rv"></div><div id="hword" class="rv"></div></div>
-      <div class="hm-sh rv" id="hplans-h"><span class="heb">Piani</span><h2>Piani di lettura</h2><p>Leggi la Bibbia un po’ ogni giorno, a modo tuo.</p></div>
-      <div id="hplans" class="hm-stg"></div>
-      <div class="hm-sh rv"><span class="heb">Libri</span><h2>Sfoglia per sezione</h2></div>
-      <div class="hsecs hm-stg" id="hsecs"></div>
       <div class="hm-sh rv"><span class="heb">Cronologia</span><h2>Recenti</h2></div>
       <div id="hrecent" class="hm-stg"></div>
     </div></section>
@@ -1997,6 +1993,7 @@ body.home-on #navpill{visibility:hidden}
   <button type="button" role="menuitem" class="mitem" id="mi-sto"><svg viewBox="0 0 24 24"><path d="M5 20.5V11a7 7 0 0 1 14 0v9.5"/><path d="M3 20.5h18"/><path d="M9 20.5v-5.5a3 3 0 0 1 6 0v5.5"/></svg><span>Storia biblica</span></button>
   <button type="button" role="menuitem" class="mitem" id="mi-off"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Scarica per uso offline</span></button>
 </div>
+<div class="pop" id="plpop" role="dialog" aria-label="Piani di lettura"><h2 class="plpop-h">Piani di lettura</h2><div id="hplans"></div></div>
 <div class="pop" id="opop" role="dialog" aria-label="Uso offline">
   <label>Uso offline</label><button type="button" class="btn rowbtn" id="offall">Scarica tutto (circa 60 MB)</button><button type="button" class="btn rowbtn" id="offbtn">Base e mappe (circa 6 MB)</button><button type="button" class="btn rowbtn" id="offtr">Altre versioni (circa 21 MB)</button><button type="button" class="btn rowbtn" id="offor">Originali e dizionari (circa 35 MB)</button><div class="hint" id="offhint">Base: la versione che stai leggendo e i dati delle mappe (senza il rilievo). Il resto è facoltativo.</div>
   <label>Preferenze e dati</label>
@@ -2274,7 +2271,7 @@ function applySettings(){
 }
 /* Cambio versione: ricarica il capitolo corrente (o la home) con la nuova versione */
 /* Pannelli in alto: Aspetto (pop), Versione (vpop), Download (opop). Uno solo aperto per volta. */
-const POPS=['pop','vpop','opop','mpop'];
+const POPS=['pop','vpop','opop','mpop','plpop'];
 function closePops(){POPS.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('on');});document.body.classList.remove('pop-open');if(S.scrimFor==='pop')$('#scrim').classList.remove('on');}
 function togglePop(id,e){if(e)e.stopPropagation();setBarB();const el=document.getElementById(id);const on=!el.classList.contains('on');closePops();
   if(on){el.classList.add('on');document.body.classList.add('pop-open');if(isPhone()){$('#scrim').classList.add('on');S.scrimFor='pop';}}}
@@ -2546,7 +2543,8 @@ function planMark(list,d){const p=store.plan;if(!p||p.d!==d)return;if(p.chkd!==d
   list.forEach(x=>{const k=x.bi+':'+x.c;if(!p.chk.includes(k))p.chk.push(k);});save();}
 function planFinishDay(){const p=store.plan;
   if(p&&S.pl&&p.d===S.pl.d){planMark(S.pl.items,S.pl.d);p.dd=p.d;p.don=dayNum();save();}
-  showHome();requestAnimationFrame(()=>{const el=$('#hplans');if(el)el.scrollIntoView({block:'center'});});}
+  showHome();setTimeout(openPlans);}
+function openPlans(){renderPlans();if(!$('#plpop').classList.contains('on'))togglePop('plpop');}
 function prevCh(){if(S.pl){const i=S.pl.items.findIndex(x=>x.bi===S.bi&&x.c===S.c);return i>0?S.pl.items[i-1]:null;}
   if(S.c>1)return{bi:S.bi,c:S.c-1};if(S.bi>0)return{bi:S.bi-1,c:B[S.bi-1].v.length};return null;}
 function nextCh(){if(S.pl){const i=S.pl.items.findIndex(x=>x.bi===S.bi&&x.c===S.c);return i>=0&&i<S.pl.items.length-1?S.pl.items[i+1]:null;}
@@ -3484,7 +3482,7 @@ function bindUI(){
     if(S.scrimFor==='pop'&&e&&e.clientX!=null){const b=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.matches&&x.matches('[data-pop]'));if(b){e.stopPropagation();b.click();return;}}
     closeNav();closeSearch();$('#amodal').classList.remove('on');closePops();$('#scrim').classList.remove('on');};
   $('#aclose').onclick=()=>{$('#amodal').classList.remove('on');$('#scrim').classList.remove('on');};
-  $$('[data-pop]').forEach(b=>b.onclick=e=>{togglePop(b.dataset.pop,e);});
+  $$('[data-pop]').forEach(b=>b.onclick=e=>{if(b.dataset.pop==='plpop')renderPlans();togglePop(b.dataset.pop,e);});
   document.addEventListener('click',e=>{if(!e.target.closest('.pop')&&!e.target.closest('[data-pop]'))closePops();});
   /* Home: un tocco fuori dal pannello lo chiude senza attivare quello che c'e' sotto */
   document.addEventListener('click',e=>{const b=document.body;if(!b.classList.contains('home-on')||!b.classList.contains('pop-open'))return;if(e.target.closest('.pop')||e.target.closest('[data-pop]'))return;e.stopPropagation();e.preventDefault();closePops();},true);
@@ -3533,7 +3531,6 @@ function inkWord(text,he,size){
   place();if(document.fonts)document.fonts.load(size+'px '+fam,text).then(place,()=>{});
   return svg;
 }
-const HSECT=[['Pentateuco','GEN','DEU'],['Storici','JOS','EST'],['Poetici','JOB','SNG'],['Profeti','ISA','MAL'],['Vangeli','MAT','JHN'],['Lettere','ROM','JUD']];
 /* Parola del giorno: [Strong, originale, traslitterazione, significato]. Una al giorno, alternando greco ed ebraico. */
 const WG=[['G0026','ἀγάπη','agapē','amore'],['G0225','ἀλήθεια','alētheia','verità'],['G0932','βασιλεία','basileia','regno'],['G5485','χάρις','charis','grazia'],['G4102','πίστις','pistis','fede, fiducia'],['G1680','ἐλπίς','elpis','speranza'],['G1515','εἰρήνη','eirēnē','pace'],['G3056','λόγος','logos','parola'],['G2222','ζωή','zōē','vita'],['G5457','φῶς','phōs','luce'],['G4151','πνεῦμα','pneuma','spirito, soffio'],['G1343','δικαιοσύνη','dikaiosynē','giustizia'],['G4991','σωτηρία','sōtēria','salvezza'],['G3341','μετάνοια','metanoia','conversione'],['G5479','χαρά','chara','gioia'],['G0040','ἅγιος','hagios','santo'],['G0746','ἀρχή','archē','principio'],['G0266','ἁμαρτία','hamartia','peccato'],['G0859','ἄφεσις','aphesis','perdono'],['G3875','παράκλητος','paraklētos','consolatore, avvocato'],['G1577','ἐκκλησία','ekklēsia','assemblea, chiesa'],['G4561','σάρξ','sarx','carne'],['G1785','ἐντολή','entolē','comandamento'],['G2588','καρδία','kardia','cuore'],['G5590','ψυχή','psychē','anima, vita'],['G1391','δόξα','doxa','gloria'],['G2842','κοινωνία','koinōnia','comunione'],['G1656','ἔλεος','eleos','misericordia'],['G4678','σοφία','sophia','sapienza'],['G0386','ἀνάστασις','anastasis','risurrezione']];
 const WH=[['H2617','חֶסֶד','chesed','amore fedele, bontà'],['H7965','שָׁלוֹם','shalom','pace, pienezza'],['H0539','אָמַן','aman','essere saldo, credere'],['H0571','אֱמֶת','emet','verità, fedeltà'],['H0157','אָהַב','ahav','amare'],['H7307','רוּחַ','ruach','spirito, vento'],['H1285','בְּרִית','berit','alleanza'],['H6944','קֹדֶשׁ','qodesh','santità'],['H6664','צֶדֶק','tsedeq','giustizia'],['H2451','חָכְמָה','chokmah','sapienza'],['H5315','נֶפֶשׁ','nefesh','anima, vita'],['H3820','לֵב','lev','cuore'],['H1697','דָּבָר','davar','parola, cosa'],['H8451','תּוֹרָה','torah','legge, insegnamento'],['H7225','רֵאשִׁית','reshit','principio'],['H1254','בָּרָא','bara','creare'],['H2580','חֵן','chen','grazia, favore'],['H8104','שָׁמַר','shamar','custodire'],['H3045','יָדַע','yada','conoscere'],['H3444','יְשׁוּעָה','yeshuah','salvezza'],['H2142','זָכַר','zakhar','ricordare'],['H8085','שָׁמַע','shama','ascoltare'],['H7355','רָחַם','racham','avere compassione'],['H2896','טוֹב','tov','buono'],['H8416','תְּהִלָּה','tehillah','lode'],['H3519','כָּבוֹד','kavod','gloria'],['H5769','עוֹלָם','olam','eternità'],['H1288','בָּרַךְ','barakh','benedire'],['H6918','קָדוֹשׁ','qadosh','santo'],['H0982','בָּטַח','batach','confidare']];
@@ -3544,12 +3541,6 @@ function wordOfDay(d){const n=WOTD.length;return WOTD[(((dayNum(d)-WOTD_ANCHOR)%
 function homeDateText(){const s=new Intl.DateTimeFormat('it-IT',{weekday:'long',day:'numeric',month:'long'}).format(new Date());return s.charAt(0).toUpperCase()+s.slice(1);}
 let homeDay=null;
 function lockPortrait(on){try{const o=screen.orientation;if(!o||!o.lock)return;if(on)o.lock('portrait').catch(()=>{});else o.unlock();}catch(e){}}
-function openSection(id){
-  const bi=idIdx(id);if(bi<0)return;
-  setNavView('books');S.navOpenBook=bi;buildNav();
-  if(matchMedia('(max-width:1180px)').matches)openNav();
-  requestAnimationFrame(()=>{const li=$('#navlist .book[data-i="'+bi+'"]');if(li)li.scrollIntoView({block:'center'});});
-}
 let hmIO=null,hmT=0,hmFired=false,hmBound=false;
 const HM_TOOLS=[
   ['int','Interlineare','Ogni parola nell’originale, con glossa e analisi.','<path d="M4 7h16M4 12h16M4 17h10"/>'],
@@ -3595,6 +3586,7 @@ function planDay(list,d,days){const n=list.length,a=Math.floor((d-1)*n/days),z=M
 function planLabel(items){const out=[];let cur=null;for(const it of items){if(cur&&cur.bi===it.bi&&it.c===cur.z+1)cur.z=it.c;else{cur={bi:it.bi,a:it.c,z:it.c};out.push(cur);}}return out.map(r=>B[r.bi].n+' '+(r.a===r.z?r.a:r.a+'–'+r.z)).join(', ');}
 function planSet(p){store.plan={...p,d:1,t0:dayNum()};save();renderPlans();}
 function planDialog(){
+  closePops(); /* col pannello aperto, il primo tocco nella finestra servirebbe solo a chiuderlo */
   const opts=B.map((b,i)=>'<option value="'+i+'">'+b.n+'</option>').join('');
   const ov=document.createElement('div');ov.className='pl-ov';
   ov.innerHTML='<div class="pl-box" role="dialog" aria-modal="true" aria-label="Piano personalizzato"><span class="pl-grab" aria-hidden="true"></span><div class="plo-row"><div class="plo-b"><div class="pl-t big">Piano personalizzato</div><div class="pl-d">Scegli da quale libro a quale libro leggere e in quanti giorni.</div></div><div class="plo-tile sm" aria-hidden="true">'+planSvg('custom')+'</div></div><label for="plf">Dal libro</label><select id="plf">'+opts+'</select><label for="plt">Al libro</label><select id="plt">'+opts+'</select><label for="pld">In quanti giorni</label><input id="pld" type="number" inputmode="numeric" min="1" max="730" value="30"><div class="pl-sum" id="pls"></div><div class="pl-row"><button type="button" class="hresume pl-prime" id="plok">Inizia il piano</button><button type="button" class="hresume" id="plno">Annulla</button></div></div>';
@@ -3606,12 +3598,11 @@ function planDialog(){
   const close=()=>ov.remove();
   ov.addEventListener('click',e=>{if(e.target===ov)close();});
   $('#plno',ov).onclick=close;
-  $('#plok',ov).onclick=()=>{const{a,z,dd}=calc();close();planSet({t:'custom',from:Math.min(a,z),to:Math.max(a,z),days:dd});};
+  $('#plok',ov).onclick=()=>{const{a,z,dd}=calc();close();planSet({t:'custom',from:Math.min(a,z),to:Math.max(a,z),days:dd});setTimeout(openPlans);};
 }
 function renderPlans(){
-  const box=$('#hplans'),top=$('#hplantop'),hd=$('#hplans-h');if(!box||!B.length)return;
+  const box=$('#hplans');if(!box||!B.length)return;
   const p=store.plan;
-  if(top)top.innerHTML='';if(hd)hd.hidden=false;
   /* calendario: un giorno completato resta tale fino a domani; poi il piano propone il successivo */
   if(p&&p.dd===p.d&&p.don!=null&&p.don<dayNum()){p.d++;p.chk=[];p.chkd=p.d;p.dd=null;p.don=null;save();}
   if(!p){
@@ -3644,7 +3635,7 @@ function renderPlans(){
     else if(a==='read'&&pp){const l=planList(pp),dd=Math.max(1,Math.min(pp.days,l.length)),it=planDay(l,pp.d,dd);if(it.length)go(it[0].bi,it[0].c,null);}
     else if(a==='done'&&pp){pp.d++;save();renderPlans();}
     else if(a==='open'&&pp){const l=planList(pp),dd=Math.max(1,Math.min(pp.days,l.length)),it=planDay(l,pp.d,dd);
-      S.pl={items:it,d:pp.d,cur:-1};go(+b.dataset.bi,+b.dataset.c,null);}
+      S.pl={items:it,d:pp.d,cur:-1};closePops();go(+b.dataset.bi,+b.dataset.c,null);}
     else if(a==='nextday'&&pp){pp.d++;pp.chk=[];pp.chkd=pp.d;pp.dd=null;pp.don=null;save();renderPlans();}
     else if(a==='chk'&&pp){const l=planList(pp),dd=Math.max(1,Math.min(pp.days,l.length)),it=planDay(l,pp.d,dd),k=b.dataset.k;
       if(pp.chkd!==pp.d){pp.chkd=pp.d;pp.chk=[];}
@@ -3654,7 +3645,9 @@ function renderPlans(){
       save();renderPlans();}
     else if(a==='change'){if(!pp||pp.d>Math.min(pp.days,planList(pp).length)||confirm('Vuoi cambiare piano? I progressi di questo piano andranno persi.')){store.plan=null;save();renderPlans();}}
   };
-  [box,top].forEach(el=>{if(el)el.onclick=onPl;});
+  box.onclick=onPl;
+  /* il contenuto si ridisegna al clic: il clic resta nel pannello, altrimenti lo chiuderebbe */
+  $('#plpop').onclick=e=>e.stopPropagation();
 }
 function renderHome(){
   homeDay=dayNum();lockPortrait(true);
@@ -3680,9 +3673,6 @@ function renderHome(){
   $('#hword').replaceChildren(h('button',{type:'button',class:'hword hm-card','aria-label':'Parola del giorno: '+w[2]+', '+w[3]+'. Apri il lessico',on:{click:()=>openStrong(w[0])}},
     h('div',{class:'hcb'},h('div',{class:'heb',text:'Parola del giorno'}),h('div',{class:'hct',text:w[3]}),h('div',{class:'hwt'},h('i',{text:w[2]}),' · '+sdisp(w[0]))),
     h('div',{class:'hwtile','aria-hidden':'true'},inkWord(wShow.t,he,wShow.fs))));
-  /* Sezioni */
-  $('#hsecs').replaceChildren(...HSECT.filter(([n,a,z])=>idIdx(a)>=0&&idIdx(z)>=0).map(([n,a,z],i)=>{const cnt=idIdx(z)-idIdx(a)+1;
-    return h('button',{type:'button',class:'hsec hm-card',style:'--i:'+i,on:{click:()=>openSection(a)}},h('span',{class:'hsn',text:n}),h('span',{class:'hss',text:B[idIdx(a)].n+' – '+B[idIdx(z)].n}),h('span',{class:'hsc',text:cnt+(cnt===1?' libro':' libri')}));}));
   /* Strumenti di studio */
   const openTool=async t=>{
     if(t==='lex'){openStrong(w[0]);return;}
@@ -3756,7 +3746,7 @@ function heroJ(last,hadLast){
       h('div',{class:'hjts'},
         tile('Storia','a',()=>{try{sessionStorage.setItem('bibbia:pill','0')}catch(e){}openStoria();}),
         tile('Mappa','m',openMap),
-        tile('Piani','p',()=>$('#hplans-h').scrollIntoView({behavior:'smooth'})))));
+        tile('Piani','p',()=>setTimeout(openPlans)))));
 }
 /* ricorda il versetto in cima alla pagina mentre si legge */
 (function(){let t=0;const segna=()=>{clearTimeout(t);t=setTimeout(()=>{
@@ -5171,7 +5161,7 @@ g('mi-off').addEventListener('click',e=>{e.stopPropagation();if(typeof togglePop
 /* v22: il pulsante del pannello aperto (Aa, versione, offline, menu) si colora tutto */
 const popBtns=()=>document.querySelectorAll('#bar [data-pop]');
 function syncAct(){popBtns().forEach(b=>{const p=document.getElementById(b.dataset.pop);b.classList.toggle('act',!!p&&p.classList.contains('on'));});}
-['pop','vpop','opop','mpop'].forEach(id=>{const p=g(id);if(p)new MutationObserver(syncAct).observe(p,{attributes:true,attributeFilter:['class']});});
+['pop','vpop','opop','mpop','plpop'].forEach(id=>{const p=g(id);if(p)new MutationObserver(syncAct).observe(p,{attributes:true,attributeFilter:['class']});});
 syncAct();
 /* v22: su telefono la pillola del riferimento scorre insieme alle altre */
 const navp=g('navpill'),act=g('baract'),bar=g('bar'),spacer=bar&&bar.querySelector('.spacer'),mq=matchMedia('(max-width:760px)');
@@ -5289,8 +5279,22 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
   #home#home #hrecent .ex{font:400 17px/1.55 var(--serif);white-space:normal;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 }
 </style>
-<script src="barre.js?v=114"></script>
+<script src="barre.js?v=130"></script>
 <script src="sfuma.js"></script>
 <script src="home-g.js?v=124"></script>
+<style>
+/* Piani di lettura: si aprono dal pulsante nella barra, non stanno piu' nella Home */
+#plpop#plpop{width:min(380px,calc(100vw - 24px));padding:18px}
+#plpop .plpop-h{margin:0 0 14px;font:650 18px/1.3 var(--ui);letter-spacing:-.01em}
+#plpop .pl-grid{display:grid;gap:10px}
+#plpop#plpop .pl-grid{grid-template-columns:minmax(0,1fr)}
+@media(max-width:760px){#bar#bar #baract>#plansbtn{flex:none;width:40px;min-width:40px;padding:0}}
+#plpop .pl-card{box-sizing:border-box;padding:16px;border-radius:18px;background:var(--bg);text-align:left}
+#plpop .pl-t{margin:0;font-size:17px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+#plpop .pl-d,#plpop .pl2-d{margin-top:4px;font-size:13px;line-height:1.45;color:var(--ink2)}
+#plpop .plo-tile{width:52px;height:52px;min-height:52px;align-self:flex-start;border-radius:16px}
+#plpop .plo-tile svg{width:26px;height:26px}
+#plpop .hresume{height:42px;font-size:14px;background:var(--card);border:1px solid var(--line)}
+</style>
 </body>
 </html>

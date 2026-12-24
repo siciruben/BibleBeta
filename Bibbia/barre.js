@@ -40,7 +40,7 @@ if(!storia){
  const bar=$('#bar'),L=document.createElement('div'),R=document.createElement('div'),cap=document.createElement('div');
  L.id='pl';R.id='pr';cap.id='pcap';
  const np=$('#navpill');np.append($('#verbtn'));$('#homebtn').style.display='none';L.append(np);
- ['searchbtn','inkbtn','notesbtn'].forEach(id=>{const e=document.getElementById(id);if(e)cap.append(e)});
+ ['searchbtn','inkbtn','notesbtn','plansbtn'].forEach(id=>{const e=document.getElementById(id);if(e)cap.append(e)});
  const more=document.createElement('button');more.id='pmore';more.type='button';more.setAttribute('aria-label','Altri strumenti');
  more.innerHTML='<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
  const menu=document.createElement('div');menu.id='pmenu';menu.hidden=true;

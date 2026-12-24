@@ -1,7 +1,5 @@
-/* Home "G" per tablet e computer (da 761px): filo del tempo, episodio del capitolo, mappa, prima e dopo, parola.
-   Su telefono resta la home di sempre. Per tornare indietro: togliere <script src=home-g.js> da index.html. */
+/* Home "G" per telefono, tablet e computer: filo del tempo, episodio del capitolo, mappa, prima e dopo, parola. Sul telefono le schede stanno una sotto l'altra. Per tornare indietro: togliere <script src=home-g.js> da index.html. */
 (()=>{
-const WIDE=matchMedia('(min-width:761px)');
 const ERAS=[
   ['ori','Origini','prima dei patriarchi'],
   ['pat','Patriarchi','Abramo, Isacco, Giacobbe e Giuseppe'],
@@ -284,12 +282,24 @@ function dipingi(){
   parole(bid,c,v1,ev?v2:Math.min(nCap,6),ev?fine:nCap).then(elenco=>{if(tok!==token||!elenco.length)return;segnaposto.replaceWith(schedaParola(elenco));}).catch(()=>{});
   lato.append(...schede(bi,c,vicino,libro));
   const chiave=bid+'.'+c,scorr=ctx.chiave===chiave?root.querySelector('.g-side')?.scrollTop||0:0;ctx.chiave=chiave;
+  const dove=ctx.filoDi===chiave?root.querySelector('.g-thread')?.scrollLeft:null;ctx.filoDi=chiave;
   root.replaceChildren(filo(attuale,!ev),didascalia,h('div',{class:'g-cols'},main,lato));
   lato.scrollTop=scorr;
+  centra(dove);
   /* due righe di contesto sopra quella del capitolo */
   const qui=righe.children[i];if(qui)righe.scrollTop=qui.offsetTop-righe.firstElementChild.offsetTop-2*qui.offsetHeight;
   sfuma();
   disegna();
+}
+
+/* quando scorre, l'epoca del capitolo sta al centro; "dove" conserva il punto se si ridisegna lo stesso capitolo */
+function centra(dove){
+  const t=document.querySelector('#hj .g-thread');if(!t)return;
+  t.classList.remove('scorre');
+  if(t.scrollWidth<=t.clientWidth+1)return;
+  t.classList.add('scorre');
+  const q=t.querySelector('.g-era.on')||t.firstElementChild;
+  t.scrollLeft=dove!=null?dove:q.offsetLeft-(t.clientWidth-q.offsetWidth)/2;
 }
 
 /* cambia il capitolo mostrato nella home, senza spostare il segno di lettura */
@@ -299,7 +309,6 @@ function mostra(bi,c){
 }
 window.homeG=function(last,hadLast){
   const root=document.getElementById('hj');
-  if(!WIDE.matches){root.replaceChildren();return true;}
   const bid=B[last.bi].id;
   const verso=Math.max(1,(store.last&&store.last.id===bid&&store.last.c===last.c&&store.last.v)||1);
   const tok=++token;
@@ -327,12 +336,19 @@ css.textContent=`
 @media (min-width:761px){
   body.home-on #bar#bar > #gbrand#gbrand#gbrand#gbrand#gbrand{display:block!important;position:absolute;left:24px;bottom:9px;height:40px;padding:0 4px;border:0;background:none;color:var(--ink);font:600 22px/40px -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif;letter-spacing:-.02em;pointer-events:auto;cursor:pointer}
   body.home-g #home#home .hwrap{max-width:1420px!important}
-  body.home-g #home .htop,body.home-g #home .hm-hero,body.home-g #home #hcont{display:none!important}
+}
+  body.home-g #home .hm-hero,body.home-g #home #hcont,body.home-g #home .hm-bento{display:none!important}
+  @media (min-width:761px){body.home-g #home .htop{display:none!important}}
   body.home-g #home .hm-bento{grid-template-columns:minmax(0,1fr)}
   body.home-g #home #hj{display:block;margin:4px 0 24px}
-  #hj .g-thread{position:relative;display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}
-  #hj .g-thread::before{content:"";position:absolute;left:0;right:0;top:17px;height:2px;background:var(--line)}
+  /* linea del tempo: se le nove epoche non ci stanno, scorre invece di comprimersi */
+  #hj .g-thread{position:relative;display:grid;grid-template-columns:repeat(9,minmax(104px,1fr));overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+  #hj .g-thread::-webkit-scrollbar{display:none}
   #hj .g-era{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:0 6px 6px 0;border:0;background:none;color:var(--ink2);font:600 12.5px/1.25 var(--ui);text-align:left;cursor:pointer}
+  #hj .g-era::before{content:"";position:absolute;left:0;right:0;top:17px;height:2px;background:var(--line)}
+  #hj .g-dot{position:relative}
+  #hj .g-thread.scorre{padding-inline:calc(50% - 52px);grid-template-columns:repeat(9,104px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+  #hj .g-thread.scorre .g-era{align-items:center;text-align:center;padding:0 4px 6px}
   #hj .g-dot{width:12px;height:12px;margin:12px 0;border-radius:50%;background:var(--ink3)}
   #hj .g-era.sel{color:var(--ink)}
   #hj .g-era.sel .g-dot{background:var(--ink)}
@@ -414,12 +430,18 @@ css.textContent=`
   #hj .g-cols{grid-template-columns:minmax(0,1.75fr) minmax(340px,1fr)}
   #hj .g-main{grid-column:1;align-self:start;height:clamp(500px,calc(100vh - 220px),860px);height:clamp(500px,calc(100dvh - 220px),860px)}
   #hj .g-side{grid-column:2;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-self:start;height:clamp(500px,calc(100vh - 220px),860px);height:clamp(500px,calc(100dvh - 220px),860px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;border-radius:24px;-webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent);padding-bottom:36px;box-sizing:border-box}
+}
+@media (max-width:760px){
+  body.home-g #home .htop{margin-bottom:12px}
+  #hj .g-cols{grid-template-columns:minmax(0,1fr);gap:12px}
+  #hj .g-main{min-height:0;height:clamp(360px,calc(100vh - 390px),620px);height:clamp(360px,calc(100dvh - 390px),620px);padding:20px 18px 16px}
+  #hj .g-text{overscroll-behavior:auto;min-height:100px}
+  #hj .g-side{grid-template-columns:minmax(0,1fr);gap:12px}
 }`;
 document.head.append(css);
 
-addEventListener('resize',()=>{clearTimeout(disegna.t);disegna.t=setTimeout(disegna,120);});
+addEventListener('resize',()=>{clearTimeout(disegna.t);disegna.t=setTimeout(()=>{disegna();if(innerWidth!==centra.w){centra.w=innerWidth;centra();}},120);});
 new MutationObserver(()=>requestAnimationFrame(disegna)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-WIDE.addEventListener('change',()=>{document.body.classList.remove('home-g');if(S.home)renderHome();});
 /* se la home era gia' stata disegnata prima che questo file arrivasse */
 if(S.home&&B.length)renderHome();
 })();
