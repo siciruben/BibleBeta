@@ -1993,6 +1993,7 @@ body.home-on #navpill{visibility:hidden}
   <button type="button" role="menuitem" class="mitem" id="mi-sto"><svg viewBox="0 0 24 24"><path d="M5 20.5V11a7 7 0 0 1 14 0v9.5"/><path d="M3 20.5h18"/><path d="M9 20.5v-5.5a3 3 0 0 1 6 0v5.5"/></svg><span>Storia biblica</span></button>
   <button type="button" role="menuitem" class="mitem" id="mi-off"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Scarica per uso offline</span></button>
 </div>
+<div class="pop" id="pepop" role="dialog" aria-label="Scheda del personaggio"></div>
 <div class="pop" id="plpop" role="dialog" aria-label="Piani di lettura"><h2 class="plpop-h">Piani di lettura</h2><div id="hplans"></div></div>
 <div class="pop" id="opop" role="dialog" aria-label="Uso offline">
   <label>Uso offline</label><button type="button" class="btn rowbtn" id="offall">Scarica tutto (circa 60 MB)</button><button type="button" class="btn rowbtn" id="offbtn">Base e mappe (circa 6 MB)</button><button type="button" class="btn rowbtn" id="offtr">Altre versioni (circa 21 MB)</button><button type="button" class="btn rowbtn" id="offor">Originali e dizionari (circa 35 MB)</button><div class="hint" id="offhint">Base: la versione che stai leggendo e i dati delle mappe (senza il rilievo). Il resto è facoltativo.</div>
@@ -2271,7 +2272,7 @@ function applySettings(){
 }
 /* Cambio versione: ricarica il capitolo corrente (o la home) con la nuova versione */
 /* Pannelli in alto: Aspetto (pop), Versione (vpop), Download (opop). Uno solo aperto per volta. */
-const POPS=['pop','vpop','opop','mpop','plpop'];
+const POPS=['pop','vpop','opop','mpop','plpop','pepop'];
 function closePops(){POPS.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('on');});document.body.classList.remove('pop-open');if(S.scrimFor==='pop')$('#scrim').classList.remove('on');}
 function togglePop(id,e){if(e)e.stopPropagation();setBarB();const el=document.getElementById(id);const on=!el.classList.contains('on');closePops();
   if(on){el.classList.add('on');document.body.classList.add('pop-open');if(isPhone()){$('#scrim').classList.add('on');S.scrimFor='pop';}}}
@@ -3648,6 +3649,7 @@ function renderPlans(){
   box.onclick=onPl;
   /* il contenuto si ridisegna al clic: il clic resta nel pannello, altrimenti lo chiuderebbe */
   $('#plpop').onclick=e=>e.stopPropagation();
+  $('#pepop').onclick=e=>e.stopPropagation();
 }
 function renderHome(){
   homeDay=dayNum();lockPortrait(true);
@@ -5161,7 +5163,7 @@ g('mi-off').addEventListener('click',e=>{e.stopPropagation();if(typeof togglePop
 /* v22: il pulsante del pannello aperto (Aa, versione, offline, menu) si colora tutto */
 const popBtns=()=>document.querySelectorAll('#bar [data-pop]');
 function syncAct(){popBtns().forEach(b=>{const p=document.getElementById(b.dataset.pop);b.classList.toggle('act',!!p&&p.classList.contains('on'));});}
-['pop','vpop','opop','mpop','plpop'].forEach(id=>{const p=g(id);if(p)new MutationObserver(syncAct).observe(p,{attributes:true,attributeFilter:['class']});});
+['pop','vpop','opop','mpop','plpop','pepop'].forEach(id=>{const p=g(id);if(p)new MutationObserver(syncAct).observe(p,{attributes:true,attributeFilter:['class']});});
 syncAct();
 /* v22: su telefono la pillola del riferimento scorre insieme alle altre */
 const navp=g('navpill'),act=g('baract'),bar=g('bar'),spacer=bar&&bar.querySelector('.spacer'),mq=matchMedia('(max-width:760px)');
@@ -5281,7 +5283,7 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 </style>
 <script src="barre.js?v=132"></script>
 <script src="sfuma.js"></script>
-<script src="home-g.js?v=132"></script>
+<script src="home-g.js?v=133"></script>
 <style>
 /* Piani di lettura: si aprono dal pulsante nella barra, non stanno piu' nella Home */
 #plpop#plpop{width:min(380px,calc(100vw - 24px));padding:18px}
