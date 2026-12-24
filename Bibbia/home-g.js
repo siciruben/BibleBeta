@@ -265,11 +265,16 @@ function dipingi(){
   const delLibro=list.length>0,fonte=delLibro?list:dati.v.tutti;
   let i=ev?fonte.indexOf(ev):fonte.findIndex(x=>delLibro?x.c>=c:x.y>=(libro&&libro.y!=null?libro.y:0));
   if(i<0)i=fonte.length-1;
-  const da=Math.max(0,Math.min(i-2,fonte.length-5));
   const elenco=blocco('g-list',h('h2',{text:delLibro?'Prima e dopo':'Nello stesso periodo'}));
-  fonte.slice(da,da+5).forEach((x,k)=>{
-    const j=da+k,xi=delLibro?bi:B.findIndex(b=>b.id===x.b);
-    elenco.append(h('button',{type:'button',class:x===ev?'on':'','aria-current':x===ev?'true':'false',
+  /* tutti gli episodi, in un riquadro che scorre: si parte da quello del capitolo aperto */
+  const righe=h('div',{class:'g-rows',tabindex:0,role:'group','aria-label':delLibro?'Episodi del libro':'Episodi dello stesso periodo'});
+  const sfuma=()=>{const sotto=righe.scrollHeight-righe.clientHeight-righe.scrollTop;
+    righe.style.setProperty('--su',Math.min(righe.scrollTop,28)+'px');righe.style.setProperty('--giu',Math.max(0,Math.min(sotto,28))+'px');};
+  righe.addEventListener('scroll',sfuma,{passive:true});
+  elenco.append(righe);
+  fonte.forEach((x,j)=>{
+    const xi=delLibro?bi:B.findIndex(b=>b.id===x.b);
+    righe.append(h('button',{type:'button',class:x===ev?'on':'','aria-current':x===ev?'true':'false',
       on:{click:()=>{if(!delLibro){go(xi,x.c,x.v);return;}pick=list[j]===ctx.ev?null:j;era=null;dipingi();}}},
       h('span',{text:x.titolo}),h('span',{text:abbrOf(xi)+' '+x.c+':'+x.v})));
   });
@@ -281,6 +286,9 @@ function dipingi(){
   const chiave=bid+'.'+c,scorr=ctx.chiave===chiave?root.querySelector('.g-side')?.scrollTop||0:0;ctx.chiave=chiave;
   root.replaceChildren(filo(attuale,!ev),didascalia,h('div',{class:'g-cols'},main,lato));
   lato.scrollTop=scorr;
+  /* due righe di contesto sopra quella del capitolo */
+  const qui=righe.children[i];if(qui)righe.scrollTop=qui.offsetTop-righe.firstElementChild.offsetTop-2*qui.offsetHeight;
+  sfuma();
   disegna();
 }
 
@@ -382,6 +390,7 @@ css.textContent=`
   #hj .g-dim{color:var(--ink2)}
   #hj .g-list{padding:14px 12px}
   #home#home #hj .g-list h2{padding:4px 12px 8px}
+  #hj .g-rows{position:relative;max-height:220px;overflow-x:hidden;overflow-y:auto;-webkit-mask-image:linear-gradient(transparent,#000 var(--su,0px),#000 calc(100% - var(--giu,0px)),transparent);mask-image:linear-gradient(transparent,#000 var(--su,0px),#000 calc(100% - var(--giu,0px)),transparent)}
   #hj .g-list button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 12px;border:0;border-radius:12px;background:none;color:var(--ink);font:500 14px/1.3 var(--ui);text-align:left;cursor:pointer}
   #hj .g-list button span+span{flex:none;font-variant-numeric:tabular-nums}
   #hj .g-list button:hover{background:var(--accent-soft)}

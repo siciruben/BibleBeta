@@ -16,20 +16,19 @@ const scorre=e=>/auto|scroll/.test(getComputedStyle(e).overflowY);
 function aggiorna(){
  const barra=document.querySelector(storia?'header':'#bar');
  const aree=storia?[document.querySelector('main')]:['reader','home'].map(id=>document.getElementById(id));
- let pagina=null;
+ let sotto=null,n=0;
  for(const a of aree){
-  if(!a)continue;
-  /* riquadro che scorre da solo (tablet e computer): si sfuma il riquadro stesso */
-  const n=scorre(a)?Math.min(Math.max(a.scrollTop,0),H):0;
-  a.classList.toggle('sfuma-m',n>0);a.style.setProperty('--sf',n+'px');
-  /* scorre tutta la pagina (telefono, Storia): serve un velo appena sotto la barra */
-  if(!scorre(a)&&a.offsetWidth)pagina=a;
+  if(!a||!a.offsetWidth)continue;
+  const solo=scorre(a),y=Math.min(Math.max(solo?a.scrollTop:scrollY,0),H);
+  /* la Home sta sopra la pagina di lettura: una maschera la lascerebbe trasparire, serve il velo */
+  if(solo&&a.id!=='home'){a.classList.toggle('sfuma-m',y>0);a.style.setProperty('--sf',y+'px')}
+  else if(a.id==='home'?document.body.classList.contains('home-on'):!solo){sotto=a;n=y}
  }
- const n=pagina?Math.min(Math.max(scrollY,0),H):0;
  velo.style.opacity=n/H;
  document.documentElement.classList.toggle('sfuma-on',n>0);
- if(n&&barra){const r=pagina.getBoundingClientRect();
-  velo.style.top=barra.getBoundingClientRect().bottom+'px';velo.style.left=r.left+'px';velo.style.width=r.width+'px'}
+ if(n&&barra){const r=sotto.getBoundingClientRect();
+  velo.style.zIndex=sotto.id==='home'?26:8;
+  velo.style.top=Math.max(r.top,barra.getBoundingClientRect().bottom)+'px';velo.style.left=r.left+'px';velo.style.width=sotto.clientWidth+'px'}
 }
 let attesa=0;
 const poi=()=>{if(!attesa)attesa=requestAnimationFrame(()=>{attesa=0;aggiorna()})};

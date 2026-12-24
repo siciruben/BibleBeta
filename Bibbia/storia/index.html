@@ -1493,5 +1493,17 @@ document.querySelector('a.back').addEventListener('click',e=>{
 </script>
 <script src="../barre.js?v=114"></script>
 <script src="../sfuma.js"></script>
+<style>
+/* scheda di dettaglio: il tipo (Evento, Personaggio...) fa da intestazione, con aria sopra; la riga sotto e' secondaria */
+#panel#panel .ph{box-sizing:border-box;min-height:64px;padding:18px 14px 6px 20px}
+/* Traduci: pulsante tondo con la sola icona, nella scheda, anche sui computer */
+#panel#panel #ptr{width:40px;height:40px;padding:0;justify-content:center}
+#panel#panel #ptr:not([hidden]){display:inline-flex}
+#panel#panel #ptr .trl{display:none}
+@media(min-width:1180px){#trb#trb#trb{display:none!important}}
+#panel#panel .phl{padding:0;font:650 16px/1.3 var(--ui);letter-spacing:-.01em;color:var(--ink)}
+#panel#panel #pb .eb{margin-top:8px;font:500 13px/1.3 var(--ui);letter-spacing:0;text-transform:none;color:var(--ink2)}
+#panel#panel #pb .eb>span:first-child::first-letter{text-transform:uppercase}
+</style>
 </body>
 </html>
