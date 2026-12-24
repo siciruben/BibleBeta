@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v131';
+const CACHE_NAME = 'bibbia-shell-v132';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
@@ -18,10 +18,10 @@ const FILES_TO_CACHE = [
   './icon-512.png',
   './apple-touch-icon.png',
   './mappa/index.html',
-  './segpill.js',
-  './barre.js',
+  './segpill.js?v=132',
+  './barre.js?v=132',
   './sfuma.js',
-  './home-g.js',
+  './home-g.js?v=132',
   './data/meta.json',
   './fonts/inter-latin-wght-normal.woff2',
   './fonts/inter-latin-wght-italic.woff2',
@@ -146,11 +146,13 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  /* SCRIPT DELLE BARRE: fermano il disegno della pagina, quindi subito dalla copia salvata */
+  /* SCRIPT DELLE BARRE: fermano il disegno della pagina, quindi subito dalla copia salvata.
+     La chiave comprende ?v=: quando cambia, la pagina nuova non riceve lo script vecchio.
+     A ogni modifica di questi file va aumentato ?v= (nelle pagine e in FILES_TO_CACHE). */
 
   const script = url.pathname.match(/\/(barre|segpill|home-g)\.js$/);
   if (script) {
-    event.respondWith(cachedFirst(event, './' + script[1] + '.js', request.url));
+    event.respondWith(cachedFirst(event, './' + script[1] + '.js' + url.search, request.url));
     return;
   }
 
