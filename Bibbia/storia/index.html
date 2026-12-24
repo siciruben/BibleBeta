@@ -1276,7 +1276,7 @@ function panelHtml(c){
     const links=(p.k||[]).concat(p.p?[p.p]:[]).map((r,i,a)=>['../index.html#'+r[1],(p.p&&i===a.length-1?'Prima menzione ':'Leggi ')+r[0]]);
     return {t:'pe',h:`<h3>${p.n}</h3><div class="role">${p.r}</div>${whenH(p.d?esc(p.d):eraName(p.e),'')}<div class="more"><p class="pbody">${p.s}</p>${p.a?`<p class="aka">Detto anche: ${p.a}</p>`:''}${fam?secH('Famiglia',fam):''}<div id="s-top"></div><div id="s-ev">${EA?'':`<div class="ext"><div class="skb">${skL(44,100,86,92)}</div></div>`}</div>${secH(`Citato in ${p.c.toLocaleString('it-IT')} versetti`,'<div class="occs" data-id="'+p.id+'"></div>')}${links.length>2?secH('Leggi anche',ctaX(links.slice(1,-1))):''}${ctaH(links.length>2?[links[0],links[links.length-1]]:links)}</div>`};}
   if(d.b&&BK){const b=BK.find(q=>q.id===d.b);if(!b)return null;const ty=TY[b.id];
-    return {t:'bk',h:ebH(b.t==1?'Antico Testamento':'Nuovo Testamento',pillH(b.c))+`<h3>${b.n}</h3><div class="role">${b.a}</div><div class="more"><p class="facts">${b.cap} capitoli, ${b.ver.toLocaleString('it-IT')} versetti. È il ${BK.indexOf(b)+1}° libro.</p><div class="grp"><div class="fr"><span>Tradizione</span><b>circa ${Math.abs(ty)} ${ty<0?'a.C.':'d.C.'}</b></div><div class="fr"><span>Studiosi</span><b>${b.d}</b></div></div>${b.alt?`<div class="alt"><b>Ipotesi a confronto</b>${b.alt}</div>`:''}${ctaH([['../index.html#'+b.id.toLowerCase()+'-1-1','Leggi '+b.n]])}</div>`};}
+    return {t:'bk',h:`<h3>${b.n}</h3><div class="role">${b.a}</div>${whenH(b.t==1?'Antico Testamento':'Nuovo Testamento',pillH(b.c))}<div class="more"><p class="facts">${b.cap} capitoli, ${b.ver.toLocaleString('it-IT')} versetti. È il ${BK.indexOf(b)+1}° libro.</p><div class="grp"><div class="fr"><span>Tradizione</span><b>circa ${Math.abs(ty)} ${ty<0?'a.C.':'d.C.'}</b></div><div class="fr"><span>Studiosi</span><b>${b.d}</b></div></div>${b.alt?`<div class="alt"><b>Ipotesi a confronto</b>${b.alt}</div>`:''}${ctaH([['../index.html#'+b.id.toLowerCase()+'-1-1','Leggi '+b.n]])}</div>`};}
   if(d.k!==undefined){return {t:'dict',h:ebH('Lettera '+esc(d.l),'<span class="pill n">Easton, 1897</span>')+`<h3>${c.querySelector('h3').innerHTML}</h3><p class="role">Voce del dizionario · testo originale in inglese</p><div class="more"></div>`};}
   return null;}
 /* pannello dettaglio */
@@ -1566,8 +1566,15 @@ new ResizeObserver(()=>{
 #pb .tli span{color:var(--ink2)}#panel#panel #pb .tli p{position:relative;padding-bottom:8px;line-height:22px}
 #pb .tli p::before{content:"";position:absolute;left:-13px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 #pb .more-l{display:flex;flex-wrap:wrap;gap:6px 16px}#pb .more-l a{color:var(--accent);font-weight:600;text-decoration:none;line-height:32px}
-#panel#panel #pb .cta{position:sticky;bottom:0;z-index:2;flex-wrap:nowrap;padding:12px 0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 48px 0 var(--card)}
+#panel#panel #pb .cta{position:sticky;bottom:0;z-index:2;flex-wrap:nowrap;padding:12px 0;background:var(--card);border-top:1px solid var(--line)}
 #panel#panel #pb .cta a{flex:1;height:48px;padding:0 12px;border-radius:14px;text-align:center;line-height:1.2}
+/* pulsanti: sempre in fondo, stesso margine ai lati e sotto; intestazione sulla stessa linea */
+#panel#panel .ph{padding-left:var(--px,18px);padding-right:var(--px,18px)}
+#panel#panel #pb{padding-left:var(--px,18px);padding-right:var(--px,18px)}
+#panel#panel #pb:has(.cta){display:flex;flex-direction:column;padding-bottom:0}
+#panel#panel #pb:has(.cta)>*{flex:none}
+#panel#panel #pb:has(.cta)>.more{flex:1 0 auto}
+#panel#panel #pb .cta{margin-top:auto;gap:10px;padding:var(--px,18px) 0 calc(var(--px,18px) + env(safe-area-inset-bottom,0px))}
 </style>
 
 </body>
