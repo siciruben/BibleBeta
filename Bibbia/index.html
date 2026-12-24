@@ -3412,6 +3412,9 @@ async function loadText(onprog){
 function openSearch(){document.body.classList.add('search-open');$('#smodal').classList.add('on');$('#scrim').classList.add('on');S.scrimFor='search';const q=$('#q');q.focus();q.select();runSearch();}
 function closeSearch(){document.body.classList.remove('search-open');$('#smodal').classList.remove('on');if(S.scrimFor==='search')$('#scrim').classList.remove('on');}
 let sTimer,sScope='text',sSeq=0;
+/* computer (mouse e finestra larga): cercando dalla home, il passo si apre nella home; altrove come sempre */
+const PC_Q='(min-width:761px) and (hover:hover) and (pointer:fine)';
+function apriRisultato(bi,c,v){closeSearch();if(S.home&&matchMedia(PC_Q).matches&&window.homeCerca&&window.homeCerca(bi,c,v))return;go(bi,c,v,{open:true});}
 function skelRows(n){const w=h('div',{class:'sk-res','aria-busy':'true','aria-label':'Ricerca in corso'});for(let i=0;i<n;i++){const r=h('div',{class:'sk-row'});r.append(h('div',{class:'skeleton sk-ref'}));['long',i%2?'mid':'long','short'].slice(0,i%3===2?2:3).forEach(x=>r.append(h('div',{class:'skeleton skel-line '+x})));w.append(r);}return w;}
 function runSearch(){clearTimeout(sTimer);sTimer=setTimeout(doSearch,160);}
 async function doSearch(){
@@ -3422,7 +3425,7 @@ async function doSearch(){
   if(strong){const s=strong[1].toUpperCase()+String(strong[2]).padStart(4,'0');frag.push(h('button',{type:'button',class:'goto',on:{click:()=>openStrong(s)}},h('span',{text:'Apri lessico '+sdisp(s)}),h('span',{text:'›'})));}
   const ref=sScope==='text'?parseRef(q):null;
   const hasRef=!!(ref&&(ref.hasNum||ref.exact&&ALIAS[norm(q)]!=null));
-  if(hasRef){const lab=B[ref.bi].n+(ref.hasNum?' '+ref.c+(ref.v?':'+ref.v:''):'');frag.push(h('button',{type:'button',class:'goto',on:{click:()=>{closeSearch();go(ref.bi,ref.c,ref.v,{open:true});}}},h('span',{text:'Vai a '+lab}),h('span',{text:'›'})));}
+  if(hasRef){const lab=B[ref.bi].n+(ref.hasNum?' '+ref.c+(ref.v?':'+ref.v:''):'');frag.push(h('button',{type:'button',class:'goto',on:{click:()=>apriRisultato(ref.bi,ref.c,ref.v)}},h('span',{text:'Vai a '+lab}),h('span',{text:'›'})));}
   if(sScope==='lex')return searchLex(q,frag,seq);
   if(strong&&!ref){res.replaceChildren(...frag);return;}
   res.replaceChildren(...frag,skelRows(6));
@@ -3436,7 +3439,7 @@ async function doSearch(){
   S.rx=needles.map(n=>new RegExp('(^|[^a-z0-9])('+esc(n)+')','g'));
   const shown=hits.slice(0,80);
   const out=hits.length?[h('div',{class:'cnt',text:hits.length.toLocaleString('it-IT')+(hits.length===1?' versetto':' versetti')+(hits.length>80?' · primi 80':'')})]:[];
-  shown.forEach(r=>out.push(h('button',{type:'button',class:'srow',on:{click:()=>{closeSearch();go(r.bi,r.c,r.v,{open:true});}}},h('div',{class:'r',text:B[r.bi].n+' '+r.c+':'+r.v}),h('div',{class:'t'},hlText(r,needles)))));
+  shown.forEach(r=>out.push(h('button',{type:'button',class:'srow',on:{click:()=>apriRisultato(r.bi,r.c,r.v)}},h('div',{class:'r',text:B[r.bi].n+' '+r.c+':'+r.v}),h('div',{class:'t'},hlText(r,needles)))));
   let other=null;
   /* nessun messaggio "nessun risultato": se non ci sono risultati si cercano le altre versioni (tranne quando c'e' il pulsante del riferimento) */
   if(!hits.length&&!hasRef){other=h('div',{class:'sother'});out.push(other);}
@@ -3851,7 +3854,9 @@ function bindMobile(){
     document.body.classList.toggle('kb',kb>80);};
     vv.addEventListener('resize',upd);vv.addEventListener('scroll',upd);upd();}
   q.setAttribute('enterkeyhint','search');q.setAttribute('autocapitalize','off');q.setAttribute('autocorrect','off');
-  q.addEventListener('keydown',e=>{if(e.key==='Enter')q.blur();});
+  q.addEventListener('keydown',e=>{if(e.key!=='Enter')return;
+    if(matchMedia(PC_Q).matches){clearTimeout(sTimer);doSearch();const vai=$('#sres .goto');if(vai){e.preventDefault();vai.click();}}
+    q.blur();});
   $('#sres').addEventListener('touchmove',()=>{if(document.activeElement===q)q.blur();},{passive:true});
   /* sheet: trascinamento affidabile tramite Pointer Events (maniglia e zona vuota dell'intestazione) */
   let y0=null,dy=0,t0=0,dragTarget=null;
@@ -5287,7 +5292,7 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 </style>
 <script src="barre.js?v=134"></script>
 <script src="sfuma.js"></script>
-<script src="home-g.js?v=138"></script>
+<script src="home-g.js?v=147"></script>
 <style>
 /* Piani di lettura: si aprono dal pulsante nella barra, non stanno piu' nella Home */
 #plpop#plpop{width:min(380px,calc(100vw - 24px));padding:18px}
@@ -5303,6 +5308,12 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 #plpop .hresume{height:42px;font-size:14px;background:var(--card);border:1px solid var(--line)}
 </style>
 <style>
+/* computer: con la Cerca aperta si scurisce anche la barra in alto, resta chiara solo la finestra di ricerca */
+@media (min-width:761px) and (hover:hover) and (pointer:fine){
+  body.search-open #bar#bar#bar{z-index:30!important;pointer-events:none}
+  body.search-open #bar#bar#bar *{pointer-events:none!important}
+  body.search-open #smodal{z-index:95}
+}
 /* saluto (Buongiorno, Buon pomeriggio, Buonasera): sempre nel carattere di sistema di Apple */
 #home#home#home #hgreet{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important}
 </style>
