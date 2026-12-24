@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v111';
+const CACHE_NAME = 'bibbia-shell-v112';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
@@ -44,7 +44,8 @@ self.addEventListener('install', event => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      await cache.addAll(FILES_TO_CACHE);
+      // 'reload': scarica dal server, senza riusare copie vecchie rimaste nel browser.
+      await cache.addAll(FILES_TO_CACHE.map(url => new Request(url, { cache: 'reload' })));
     })()
   );
 
