@@ -1288,7 +1288,7 @@ function openPanel(c){
   const q=s=>c.querySelector(s),ph=panelHtml(c);
   if(ph){$('#pb').innerHTML=ph.h;$('#pb').dataset.t=ph.t;}
   else{$('#pb').dataset.t='';$('#pb').innerHTML=(q('.meta')?q('.meta').outerHTML:'')+q('h3').outerHTML+(q('.role')?q('.role').outerHTML:'')+'<div class="more">'+q('.more').innerHTML+'</div>';}
-  $('#phl').textContent=PL[view];$('#pb').scrollTop=0;
+  $('#phl').textContent=PL[(ph&&(ph.t==='dict'?'di':ph.t))||view];$('#pb').scrollTop=0;
   document.body.classList.add('p-open');
   
   if(c.dataset.k!==undefined)showDict(c);
@@ -1491,6 +1491,81 @@ document.querySelector('a.back').addEventListener('click',e=>{
   if(history.length>1&&(from===home||from===home+'index.html')){e.preventDefault();history.back();}
 });
 </script>
+<style id="side-extra">
+/* isola sinistra: voci dell'indice piu' basse e riquadro di collegamenti rapidi */
+#sx{display:none}
+@media(min-width:761px){
+  html body:not([data-view=di]) #side#side .chip{min-height:34px;height:34px;padding:0 12px}
+  #sx{display:block;margin-top:8px;padding:6px 12px 4px;border-radius:18px;background:var(--bg)}
+  #sx:empty{display:none}
+  #sx h4{margin:0;padding:8px 0;border-bottom:1px solid var(--line);font:700 14px/1.3 var(--ui);color:var(--ink)}
+  #sx .sxr{display:flex;align-items:center;gap:10px;width:100%;height:47px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+  #sx .sxr i{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:700 13px var(--ui);font-style:normal}
+  #sx .sxr span{flex:1;min-width:0}
+  #sx .sxr b,#sx .sxr small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #sx .sxr b{font:600 13.5px/1.3 var(--ui);color:var(--ink)}
+  #sx .sxr small{font:400 12px/1.3 var(--ui);color:var(--ink2)}
+  #sx .sxr:hover b{color:var(--accent)}
+  #sx .sxa{display:block;width:100%;height:38px;border:0;background:none;color:var(--accent);font:600 13px var(--ui);cursor:pointer}
+}
+</style>
+<script>
+/* riquadro sotto l'indice: segue la sezione aperta e l'epoca (o il gruppo) in cui si sta leggendo */
+(()=>{
+const side=$('#side'),box=document.createElement('div');box.id='sx';
+const VOCI=['Abraham','Covenant','David','Jerusalem','Moses','Passover','Temple'];
+let key='',azioni=[],tutti=false,chiesto={};
+const riga=(nome,sotto,apri)=>{azioni.push(apri);
+  return `<button type="button" class="sxr" data-n="${azioni.length-1}"><i aria-hidden="true">${esc(nome[0])}</i><span><b>${esc(nome)}</b><small>${esc(sotto)}</small></span></button>`;};
+/* apre il dettaglio a destra senza cambiare sezione */
+const apri=html=>{const t=document.createElement('template');t.innerHTML=html.trim();openPanel(t.content.firstElementChild);};
+const vai=async(v,id)=>{await setView(v);goEra(id);};
+/* carica i dati una volta sola, poi ridisegna */
+const serve=v=>{if(chiesto[v])return;chiesto[v]=1;ensure(v).then(ok=>{if(!ok){chiesto[v]=0;return;}render();});};
+function render(){
+  if(!mqD.matches)return;
+  if(side.lastElementChild!==box)side.append(box);
+  const c=$('#chips .chip.on[data-e]')||$('#chips .chip[data-e]'),era=c?c.dataset.e:'';
+  const k=[view,era,evMode,bkMode,tutti,!!PE,!!BK,!!DI].join('|');
+  if(k===key)return;
+  let titolo='',righe='',piede='',fine=null;azioni=[];
+  const da=ERAS.findIndex(e=>e[0]===era);
+  if(view==='ev'){
+    if(!PE){serve('pe');box.innerHTML='';return;}
+    const id=da<0?'pat':era,l=PE.filter(p=>p.e===id).sort((a,b)=>b.c-a.c);
+    titolo='Personaggi principali';
+    righe=l.slice(0,9).map(p=>riga(p.n,p.r,()=>apri(peCard(p)))).join('');
+    if(l.length>9){piede='Vedi tutti i '+l.length;fine=()=>vai('pe',id);}
+  }else if(view==='pe'){
+    const l=EV.filter(x=>ERAS.findIndex(e=>e[0]===x.e)>=Math.max(0,da));
+    titolo='Eventi da quest’epoca';
+    righe=l.slice(0,8).map(x=>riga(x.t,x.d,()=>apri(evCard(x)))).join('');
+    if(l.length){piede='Vedi tutti gli eventi';fine=()=>vai('ev',l[0].e);}
+  }else if(view==='bk'){
+    if(!BK){serve('bk');box.innerHTML='';return;}
+    const g=bkGroups(),i=Math.max(0,g.findIndex(x=>x.id===era));
+    const l=(tutti?g:g.slice(i)).flatMap(x=>x.list);
+    titolo=tutti?'Tutti i libri':'Libri da qui in poi';
+    righe=(tutti?l:l.slice(0,9)).map(b=>riga(b.n,b.a,()=>apri(bkCard(b)))).join('');
+    piede=tutti?'Mostra meno':'Vedi tutti i libri';fine=()=>{tutti=!tutti;render();};
+  }else{
+    if(!DI){serve('di');box.innerHTML='';return;}
+    titolo='Voci da cui iniziare';
+    righe=VOCI.map(n=>DI.find(t=>t[0]===n)).filter(Boolean).map(t=>riga(t[0],'Lettera '+t[1],
+      ()=>apri(`<article class="ev di" data-l="${t[1]}" data-k="${t[2]}"><h3>${esc(t[0])}</h3><div class="more"></div></article>`))).join('');
+  }
+  key=k;
+  box.innerHTML=righe?`<h4>${titolo}</h4>${righe}${piede?`<button type="button" class="sxa">${piede}</button>`:''}`:'';
+  box.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.classList.contains('sxa'))fine();else azioni[+b.dataset.n]();};
+}
+let raf=0;const poi=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render();});};
+new MutationObserver(poi).observe($('#chips'),{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{tutti=false;poi();}).observe(document.body,{attributes:true,attributeFilter:['data-view']});
+mqD.addEventListener('change',poi);
+poi();
+})();
+</script>
 <script src="../segpill.js?v=134"></script>
 <script>
 /* La barra in alto (app installata e browser) segue il tema, come in Bibbia e Mappa */
@@ -1513,7 +1588,7 @@ document.querySelector('a.back').addEventListener('click',e=>{
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',sync);
 })();
 </script>
-<script src="../barre.js?v=134"></script>
+<script src="../barre.js?v=151"></script>
 <script>
 /* quando cambia il contenuto del menu a sinistra, l'altezza si adatta con un'animazione */
 (()=>{const side=document.getElementById('side'),list=document.getElementById('chips');

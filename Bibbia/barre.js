@@ -93,16 +93,15 @@ if(!storia){
  html.al header,header{grid-template-columns:1fr auto 1fr!important}
  #psw{grid-area:1/2;margin:0}
  html.al header .srch,header .srch{position:relative!important;left:auto!important;top:auto!important;grid-area:1/3!important;justify-self:end;width:100%!important;max-width:280px!important}
- #tools{position:fixed;left:22px;top:calc(var(--hh) + 20px);width:calc(var(--sw) - 20px);z-index:30;display:block!important}
- html #tools #seg#seg.tabs.tabs{position:static!important;display:flex!important;flex-direction:column;width:100%!important;height:auto!important;margin:0!important;padding:0!important;gap:2px!important;border-radius:0!important;background:none!important;box-shadow:none!important;transform:none!important}
- html #tools #seg#seg button{display:flex!important;flex-direction:row;justify-content:flex-start!important;gap:10px;width:100%!important;flex:none!important;height:38px!important;padding:0 12px!important;border-radius:12px!important}
- html #tools #seg#seg button .tl{display:block!important;max-width:none!important;opacity:1!important;margin:0!important}
- /* menu laterale: al clic si colora solo il rettangolo, icone e scritte restano ferme */
- html #tools #seg#seg button{font-weight:600!important;transform:none!important;transition:color .25s!important}
- html #tools #seg#seg button .tl{transition:none!important}
- html #tools #seg#seg::before{border-radius:12px!important}
+ /* le quattro sezioni: una riga di pillole sopra l'isola sinistra, con il nome solo su quella aperta */
+ html body:has(#psw) #tools#tools{position:fixed;left:var(--gap);top:var(--side-top);width:var(--sw);height:40px;z-index:30;display:block!important}
+ html #tools #seg#seg.tabs.tabs{position:static!important;display:flex!important;width:100%!important;height:40px!important;margin:0!important;transform:none!important}
+ html #tools #seg#seg button{display:flex!important;justify-content:center!important;align-items:center;gap:7px;flex:1 1 0!important;min-width:0!important;width:auto!important;height:32px!important;padding:0!important}
+ html #tools #seg#seg button.on{flex:0 0 auto!important;padding:0 14px!important}
+ html #tools #seg#seg button .tl{display:none!important}
+ html #tools #seg#seg button.on .tl{display:block!important;max-width:none!important;opacity:1!important;margin:0!important}
  #tools #trb:not([hidden]){position:fixed;right:12px;bottom:16px}
- #side#side{padding-top:185px!important;background-image:linear-gradient(var(--line),var(--line));background-size:calc(100% - 32px) 1px;background-position:16px 176px;background-repeat:no-repeat}`;
+ html body:has(#psw) #side#side#side{top:calc(var(--side-top) + 60px);max-height:calc(100dvh - var(--side-top) - 60px - var(--gap));padding:8px}`;
 }
 css.textContent=c;
 arriva();
