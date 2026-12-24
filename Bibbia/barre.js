@@ -26,7 +26,10 @@ const cur=()=>storia?2:(document.body.classList.contains('home-on')?0:1);
   if(i<3)try{sessionStorage.setItem('bibbia:pill',cur())}catch(e){}
   /* arrivati dalla Bibbia: la pagina e' ancora in memoria, si torna li' invece di ricaricarla */
   if(storia&&i===0)try{sessionStorage.setItem('bibbia:home','1')}catch(e){}
-  if(storia&&i<2&&daBibbia()){history.back();return}
+  /* Home: si apre nuova. Tornando alla pagina in memoria si vedrebbe per un attimo la lettura lasciata li' */
+  if(storia&&i===0){setTimeout(()=>location.href=h,0);return}
+  /* Bibbia: l'ultima pagina visitata, non per forza la precedente */
+  if(storia&&i===1&&!window.navigation&&daBibbia()){history.back();return}
   setTimeout(()=>vaiA(h),0)};
  sw.append(x)});
 let da=null;
