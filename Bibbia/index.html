@@ -2174,8 +2174,10 @@ const sheetMode=()=>isPhone()||isLand()||isTabP();
 /* ---------- boot ---------- */
 /* Storia chiede di tornare alla Home: vale una volta sola */
 function vaiHome(){try{const v=sessionStorage.getItem('bibbia:home');sessionStorage.removeItem('bibbia:home');return !!v;}catch(e){return false;}}
-/* Storia chiede di aprire l'elenco dei libri */
-function apriRichiesta(){try{if(sessionStorage.getItem('bibbia:apri')!=='books')return;sessionStorage.removeItem('bibbia:apri');}catch(e){return;}
+/* Storia chiede di aprire l'elenco dei libri o la ricerca */
+function apriRichiesta(){let v=null;try{v=sessionStorage.getItem('bibbia:apri');sessionStorage.removeItem('bibbia:apri');}catch(e){return;}
+  if(v==='search'){openSearch();return;}
+  if(v!=='books')return;
   if(S.home)hideHome();setNavView('books');openNav();}
 (async function boot(){
   /* tablet e computer: se si apre sulla Home, la si mostra subito, senza passare dallo scheletro del capitolo */

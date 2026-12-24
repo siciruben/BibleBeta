@@ -1652,15 +1652,17 @@ history.scrollRestoration='manual';
   html body header #seg button.on{background:var(--accent-soft);color:var(--accent)}
   header #seg svg,header #seg .aa{display:none}
   header #trb{order:1}
-  header .srch{display:none}
-  html.cerca header .srch{display:block;order:2;flex:1 0 100%;margin-top:8px}
-  html.cerca #qx{display:block;position:absolute;right:6px;top:4px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--ink2);font:400 22px/1 var(--ui)}
-  html.cerca #q{padding-right:42px}
-  html.cerca #q::-webkit-search-cancel-button{display:none}
+  /* la barra di ricerca è sempre visibile, sotto le sezioni; le epoche stanno sotto di lei */
+  header .srch{display:block;order:2;flex:1 0 100%;margin-top:8px}
+  header #chips{order:3}
+  #q~#qx{display:block;position:absolute;right:6px;top:4px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--ink2);font:400 22px/1 var(--ui)}
+  #q:placeholder-shown~#qx{display:none}
+  #q{padding-right:42px}
+  #q::-webkit-search-cancel-button{display:none}
   header #chips{transition:opacity .2s}
   html.giu #chips{opacity:0;pointer-events:none}
   html.giu body header{clip-path:inset(0 0 var(--via,0px) 0);pointer-events:none}
-  html.giu header #seg,html.giu header #trb{pointer-events:auto}
+  html.giu header #seg,html.giu header #trb,html.giu header .srch{pointer-events:auto}
 }
 </style>
 <nav class="tabbar" id="mbar" aria-label="Menu principale">
@@ -1675,23 +1677,24 @@ history.scrollRestoration='manual';
 const tel=matchMedia('(max-width:760px)'),R=document.documentElement,seg=document.getElementById('seg'),q=document.getElementById('q'),
   head=document.querySelector('header'),chips=document.getElementById('chips'),casa=seg.nextElementSibling,
   pe=seg.querySelector('[data-v=pe] .tl'),nomePe=pe&&pe.textContent;
-const x=document.createElement('button');x.id='qx';x.type='button';x.textContent='\u00d7';x.setAttribute('aria-label','Chiudi la ricerca');q.after(x);
+const x=document.createElement('button');x.id='qx';x.type='button';x.textContent='\u00d7';x.setAttribute('aria-label','Cancella la ricerca');q.after(x);
 const disponi=()=>{
   if(tel.matches){seg.classList.remove('tabbar');head.querySelector('.srch').before(seg);if(pe)pe.textContent='Persone';}
-  else if(seg.parentElement===head&&!seg.classList.contains('tabbar')){seg.classList.add('tabbar');casa.before(seg);if(pe)pe.textContent=nomePe;R.classList.remove('cerca','giu','kb');}
+  else if(seg.parentElement===head&&!seg.classList.contains('tabbar')){seg.classList.add('tabbar');casa.before(seg);if(pe)pe.textContent=nomePe;R.classList.remove('giu','kb');}
 };
 disponi();tel.addEventListener('change',disponi);
-const chiudi=()=>{R.classList.remove('cerca');if(q.value){q.value='';q.dispatchEvent(new Event('input',{bubbles:true}));}q.blur();};
+const chiudi=()=>{if(q.value){q.value='';q.dispatchEvent(new Event('input',{bubbles:true}));}q.blur();};
 x.onclick=chiudi;
 q.addEventListener('focus',()=>R.classList.add('kb'));
 q.addEventListener('blur',()=>R.classList.remove('kb'));
-addEventListener('pageshow',()=>{if(q.value&&tel.matches)R.classList.add('cerca')});
-/* scendendo restano solo le sezioni; risalendo tornano le epoche */
+/* scrivendo da metà pagina si torna in cima, dove stanno i risultati */
+q.addEventListener('input',()=>{if(tel.matches&&q.value)scrollTo({top:0});});
+/* scendendo restano le sezioni e la ricerca; risalendo tornano le epoche */
 let prima=scrollY;
 addEventListener('scroll',()=>{
   const y=scrollY,d=y-prima;if(Math.abs(d)<8)return;prima=y;
-  const giu=tel.matches&&d>0&&y>90&&!R.classList.contains('cerca');
-  if(giu)R.style.setProperty('--via',Math.max(0,head.getBoundingClientRect().bottom-seg.getBoundingClientRect().bottom-8)+'px');
+  const giu=tel.matches&&d>0&&y>90;
+  if(giu)R.style.setProperty('--via',Math.max(0,head.getBoundingClientRect().bottom-head.querySelector('.srch').getBoundingClientRect().bottom-8)+'px');
   R.classList.toggle('giu',giu);
 },{passive:true});
 const segno=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
@@ -1699,7 +1702,7 @@ document.getElementById('mbar').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const g=b.dataset.go;
   if(g==='home'){segno('bibbia:home','1');location.href='../index.html';}
   else if(g==='books'){segno('bibbia:lettura','1');segno('bibbia:apri','books');vaiA('../index.html');}
-  else if(g==='search'){R.classList.add('cerca');R.classList.remove('giu');q.focus();scrollTo({top:0});}
+  else if(g==='search'){segno('bibbia:lettura','1');segno('bibbia:apri','search');vaiA('../index.html');}
   else if(g==='map'){location.href='../mappa/index.html?back=storia';}
   else{window.daCapoStoria=true;try{sessionStorage.removeItem('storia:dove')}catch(e){}location.replace(location.pathname);}
 });
