@@ -3741,6 +3741,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)homeTick()
 addEventListener('focus',homeTick);
 /* tablet e computer: pannello con il versetto raggiunto, capitoli del libro e accessi */
 function heroJ(last,hadLast){
+  if(window.homeG&&window.homeG(last,hadLast))return;
   const b=B[last.bi],n=b.v.length,v=Math.max(1,(store.last&&store.last.id===b.id&&store.last.c===last.c&&store.last.v)||1);
   const testo=h('p',{class:'hjv'});
   getIt(b.id).then(d=>{testo.textContent=plain((d.c[last.c-1]||[])[v-1]||'');}).catch(()=>{testo.textContent=b.n+' '+last.c;});
@@ -4036,7 +4037,7 @@ if(SW_OK){
    toglie la copia dell'app salvata sul dispositivo e la riscarica, cosi' alla riapertura parte la versione nuova.
    I dati scaricati per l'uso offline (cache "data") restano. */
 (function(){
-  const APP_BUILD='2026-12-23T17:30:00+01:00';
+  const APP_BUILD='2026-12-24T11:30:00+01:00';
   const btn=document.getElementById('appupdatebtn'),hint=document.getElementById('appupdatehint');if(!btn)return;
   const say=(t,n)=>{hint.textContent=t;hint.classList.toggle('new',!!n);};
   /* bollino rosso sui pulsanti (download, menu \u22ef) e avviso nel pannello */
@@ -5289,5 +5290,6 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 }
 </style>
 <script src="barre.js?v=114"></script>
+<script src="home-g.js?v=118"></script>
 </body>
 </html>
