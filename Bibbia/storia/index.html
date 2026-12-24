@@ -566,6 +566,23 @@ header .ttl{display:none!important}
   html #tools #seg#seg button .tl{transition:none!important}
 }
 </style>
+<style id="side-adattivo">
+/* Menu a sinistra (computer e tablet, con le barre riordinate): parte in alto ed e' alto quanto il contenuto */
+@media(min-width:761px){
+  html body:has(#psw){--side-top:calc(env(safe-area-inset-top) + 16px + var(--topx,0px))}
+  html body:has(#psw) #side#side{top:var(--side-top);bottom:auto;max-height:calc(100dvh - var(--side-top) - var(--gap));box-sizing:border-box}
+  html body:has(#psw) #tools#tools{top:calc(var(--side-top) + 8px)}
+  /* la testata non copre la colonna sinistra */
+  html body:has(#psw) header{background:linear-gradient(90deg,transparent calc(var(--sw) + var(--gap)*1.5),var(--bg) 0);pointer-events:none}
+  html body:has(#psw) header>*,html body:has(#psw) #tools>*{pointer-events:auto}
+}
+/* finestre strette: la barra in alto sta a destra del menu, senza sovrapporsi */
+@media(min-width:761px) and (max-width:999px){
+  html body:has(#psw) header{padding-left:calc(var(--sw) + var(--gap)*2);grid-template-columns:auto minmax(0,1fr)!important}
+  html body:has(#psw) #psw{grid-area:1/1}
+  html body:has(#psw) header .srch{grid-area:1/2!important}
+}
+</style>
 </head>
 <body data-view="ev">
 <header>
@@ -1494,6 +1511,21 @@ document.querySelector('a.back').addEventListener('click',e=>{
 })();
 </script>
 <script src="../barre.js?v=134"></script>
+<script>
+/* quando cambia il contenuto del menu a sinistra, l'altezza si adatta con un'animazione */
+(()=>{const side=document.getElementById('side'),list=document.getElementById('chips');
+if(!window.ResizeObserver||!list)return;
+let last=0,anim=null;
+new ResizeObserver(()=>{
+  if(!list.closest('#side'))return;
+  const from=anim?side.getBoundingClientRect().height:last;
+  if(anim){anim.cancel();anim=null;}
+  const to=side.getBoundingClientRect().height;last=to;
+  if(!from||!to||Math.abs(to-from)<2||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const a=anim=side.animate([{height:from+'px'},{height:to+'px'}],{duration:320,easing:'cubic-bezier(.3,.7,.2,1)'});
+  a.onfinish=()=>{if(anim===a)anim=null;};
+}).observe(list);})();
+</script>
 <script src="../sfuma.js"></script>
 <style>
 /* scheda di dettaglio: il tipo (Evento, Personaggio...) fa da intestazione, con aria sopra; la riga sotto e' secondaria */
