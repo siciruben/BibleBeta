@@ -1,6 +1,8 @@
 /* Barra in basso sul telefono: la bolla sta sempre sotto la voce aperta, e scorre dalla voce di prima a quella nuova.
    Per tornare indietro: togliere <script src=tabbar.js> dalle due pagine (e dall'elenco in sw.js). */
 (()=>{
+/* nella scheda ospitata dalla Home la barra non serve */
+if(window.soloScheda)return;
 const bar=document.querySelector('#tabbar,#mbar');
 if(!bar)return;
 const tel=matchMedia('(max-width:760px)'),tasti=[...bar.querySelectorAll(':scope>button')];

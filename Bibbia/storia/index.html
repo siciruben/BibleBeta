@@ -1,8 +1,17 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<script>try{if(sessionStorage.getItem('storia:dove')&&!/^#(era|p)-/.test(location.hash))document.documentElement.classList.add('riprendo')}catch(e){}</script>
+<script>try{if(sessionStorage.getItem('storia:dove')&&!/^#(era|p|scheda)/.test(location.hash))document.documentElement.classList.add('riprendo')}catch(e){}</script>
 <style>html.riprendo body{opacity:0}</style>
+<script>if(location.hash==='#scheda'&&window.parent!==window){window.soloScheda=window.daCapoStoria=true;document.documentElement.classList.add('solo')}</script>
+<style>
+html.solo,html.solo body{background:transparent!important;overflow:hidden}
+html.solo body{visibility:hidden}
+html.solo #panel,html.solo #bd{visibility:visible}
+html.solo header,html.solo #mbar{display:none!important}
+@media(max-width:760px){html.solo#solo #panel#panel #pb .cta,html.solo body #panel#panel #pb .cta{padding-bottom:max(16px,var(--sab,0px))}
+html.solo body #panel#panel #pb:has(.cta){margin-bottom:calc(52px + max(16px,var(--sab,0px)))}}
+</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Storia biblica</title>
@@ -1629,7 +1638,7 @@ let s=null;try{s=JSON.parse(sessionStorage.getItem(K));}catch(e){}
 /* la pagina non resta mai nascosta, nemmeno se qualcosa va storto */
 setTimeout(()=>document.documentElement.classList.remove('riprendo'),1500);
 /* un collegamento a un'epoca o a una persona precisa ha la precedenza */
-if(!s||/^#(era|p)-/.test(location.hash))return;
+if(!s||/^#(era|p)-/.test(location.hash)||window.soloScheda)return;
 history.scrollRestoration='manual';
 (async()=>{
   evMode=s.evMode;await setView(s.view);
@@ -1684,8 +1693,8 @@ const tel=matchMedia('(max-width:760px)'),R=document.documentElement,seg=documen
   pe=seg.querySelector('[data-v=pe] .tl'),nomePe=pe&&pe.textContent;
 const x=document.createElement('button');x.id='qx';x.type='button';x.textContent='\u00d7';x.setAttribute('aria-label','Cancella la ricerca');q.after(x);
 const disponi=()=>{
-  if(tel.matches){seg.classList.remove('tabbar');head.querySelector('.srch').before(seg);if(pe)pe.textContent='Persone';}
-  else if(seg.parentElement===head&&!seg.classList.contains('tabbar')){seg.classList.add('tabbar');R.classList.remove('cerca');casa.before(seg);if(pe)pe.textContent=nomePe;R.classList.remove('kb');}
+  if(tel.matches){seg.classList.remove('tabbar');seg.classList.add('mseg');head.querySelector('.srch').before(seg);if(pe)pe.textContent='Persone';}
+  else if(seg.parentElement===head&&!seg.classList.contains('tabbar')){seg.classList.add('tabbar');seg.classList.remove('mseg');R.classList.remove('cerca');casa.before(seg);if(pe)pe.textContent=nomePe;R.classList.remove('kb');}
 };
 disponi();tel.addEventListener('change',disponi);
 const lente=document.createElement('button');lente.id='lente';lente.type='button';lente.setAttribute('aria-label','Cerca');
@@ -1718,7 +1727,7 @@ document.getElementById('mbar').addEventListener('click',e=>{
 });
 })();
 </script>
-<script src="../tabbar.js?v=170"></script>
+<script src="../tabbar.js?v=179"></script>
 <script src="../sfuma.js?v=176"></script>
 <style>
 /* scheda di dettaglio: il tipo (Evento, Personaggio...) fa da intestazione, con aria sopra; la riga sotto e' secondaria */
@@ -1780,7 +1789,24 @@ document.getElementById('mbar').addEventListener('click',e=>{
   #panel#panel #pb .cta{border-top:0}
   #panel#panel #pb .cta::before{bottom:100%;background:linear-gradient(transparent,var(--bg))}
 }
+@media(max-width:760px){
+  /* sezioni in alto: la pillola scorre come negli altri selettori, le voci restano larghe quanto il nome */
+  html body header #seg#seg{margin:0;align-self:center;max-width:none}
+  html body header #seg#seg button{flex:1 1 auto}
+  /* pulsanti della scheda: fuori dallo scorrimento, attaccati al fondo. Il testo finisce sopra di loro */
+  #panel#panel #pb:has(.cta){margin-bottom:calc(52px + max(16px,env(safe-area-inset-bottom,0px)));min-height:0}
+  #panel#panel #pb .cta{position:absolute;left:0;right:0;bottom:0;margin:0;background:var(--bg);box-shadow:none}
+}
 </style>
 
+<script>
+if(window.soloScheda){
+  let aperta=false;const casa=window.parent;
+  new MutationObserver(()=>{const on=document.body.classList.contains('p-open');if(aperta&&!on)casa.postMessage({scheda:'chiusa'},location.origin);aperta=on;}).observe(document.body,{attributes:true,attributeFilter:['class']});
+  /* i collegamenti della scheda (leggi il versetto, mappa) li apre la pagina che ospita */
+  document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||a.target==='_blank')return;e.preventDefault();casa.postMessage({scheda:'vai',href:a.href},location.origin);});
+  window.apriScheda=id=>openPerson(id);
+}
+</script>
 </body>
 </html>
