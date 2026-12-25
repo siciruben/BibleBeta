@@ -2473,31 +2473,57 @@ function trSplit(t,max){
   }
   if(rest)out.push(rest);return out;
 }
-async function trGoogle(text,sl){
+/* I due servizi sono gratuiti e hanno un limite di richieste: quando uno rifiuta, per un po' non lo si interroga piu'. */
+let trPausaG=0,trPausaM=0,trAttive=0;const trCoda=[];
+const trAttesa=ms=>new Promise(r=>setTimeout(r,ms));
+const trErrore=()=>navigator.onLine===false?'Sei offline: la traduzione richiede Internet.':'Il servizio di traduzione gratuito è occupato. Riprova tra qualche minuto.';
+/* al massimo 3 richieste a Google insieme */
+async function trTurno(fn){
+  if(trAttive>=3)await new Promise(r=>trCoda.push(r));else trAttive++;
+  try{return await fn();}finally{const n=trCoda.shift();if(n)n();else trAttive--;}
+}
+function trGoogle(text,sl){return trTurno(async()=>{
+  if(Date.now()<trPausaG)throw new Error('Traduzione non disponibile');
   const base='https://translate.googleapis.com/translate_a/single?client=gtx&sl='+sl+'&tl=it&dt=t',enc=encodeURIComponent(text);
   /* testi lunghi: POST, cosi' l'indirizzo non supera il limite di lunghezza e la richiesta non viene rifiutata */
   const post=enc.length>1500;
-  let r;
-  for(let i=0;i<2;i++){
-    r=await trFetch(post?base:base+'&q='+enc,post?{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'q='+enc}:null,10000);
-    if(r.ok||(r.status!==429&&r.status<500))break;
-    await new Promise(res=>setTimeout(res,350));
+  let r=null;
+  for(let i=0;i<3;i++){
+    try{r=await trFetch(post?base:base+'&q='+enc,post?{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'q='+enc}:null,10000);}catch(e){r=null;}
+    if(r&&(r.ok||(r.status!==429&&r.status<500)))break;
+    if(i<2)await trAttesa(i?1200:400);
   }
-  if(!r.ok)throw new Error('Traduzione non disponibile');
+  if(!r||!r.ok){if(navigator.onLine!==false)trPausaG=Date.now()+60000;throw new Error('Traduzione non disponibile');}
   const j=await r.json();return (j&&j[0]||[]).map(x=>x&&x[0]||'').join('');
-}
+});}
 async function trMyMemory(text,sl){
   /* MyMemory accetta al massimo 500 caratteri a richiesta: i testi lunghi vengono divisi */
   const one=async part=>{
+    if(Date.now()<trPausaM)throw new Error('Traduzione non disponibile');
     const r=await trFetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(part)+'&langpair='+sl+'|it',null,10000);
+    if(r.status===429)trPausaM=Date.now()+600000;
     if(!r.ok)throw new Error('Traduzione non disponibile');
-    const j=await r.json();if(!j.responseData||j.responseStatus!==200)throw new Error('Traduzione non disponibile');
-    return j.responseData.translatedText;
+    const j=await r.json(),x=j.responseData&&j.responseData.translatedText;
+    /* quota finita: puo' arrivare un avviso al posto della traduzione */
+    if(+j.responseStatus===429||/MYMEMORY WARNING/i.test(x||''))trPausaM=Date.now()+600000;
+    if(!x||+j.responseStatus!==200||/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(x))throw new Error('Traduzione non disponibile');
+    return x;
   };
   const parts=trSplit(text,450);
   return parts.length===1?one(parts[0]):(await Promise.all(parts.map(one))).join(' ');
 }
-async function trOne(text,sl){try{return (await trGoogle(text,sl)).trim();}catch(e){return (await trMyMemory(text,sl)).trim();}}
+/* ogni pezzo tradotto resta salvato sul dispositivo (lessico, commenti, versetti sciolti): non si richiede due volte */
+const TR1_LS='godeep:tr1:v1',TR1_MAX=400000;let tr1=null,tr1T=0;
+function tr1Disk(){if(!tr1){try{tr1=new Map(JSON.parse(localStorage.getItem(TR1_LS)||'[]'));}catch(e){tr1=new Map();}}return tr1;}
+function tr1Salva(){clearTimeout(tr1T);tr1T=setTimeout(()=>{
+  let tot=0;const tieni=[];for(const x of [...tr1Disk()].reverse()){tot+=x[0].length+x[1].length;if(tot>TR1_MAX)break;tieni.push(x);}
+  try{localStorage.setItem(TR1_LS,JSON.stringify(tieni.reverse()));}catch(e){}},800);}
+async function trOne(text,sl){
+  const k=sl+'|'+text,m=tr1Disk();if(m.has(k))return m.get(k);
+  let out;try{out=(await trGoogle(text,sl)).trim();}catch(e){out=(await trMyMemory(text,sl)).trim();}
+  if(out){m.set(k,out);tr1Salva();}
+  return out;
+}
 async function trPool(items,fn,n=4){const out=Array(items.length);let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k]);}}));return out;}
 async function trChunk(lines,sl){
   // Un versetto per riga: se il numero di righe torna uguale l'allineamento e' sicuro, altrimenti si traduce versetto per versetto.
@@ -2530,7 +2556,7 @@ function fillTranslations(bi,c,lines){
     if(tok!==S.tok||!note)return;
     $$('#chapter .tv-it.tv-wait').forEach(el=>{const v=+el.closest('.v')?.dataset.v;el.classList.remove('tv-wait');el.removeAttribute('aria-hidden');el.textContent=plain(lines[v-1]||'');});
     $$('#chapter .tv-original-wait').forEach(el=>el.remove());
-    note.replaceChildren(h('span',{text:'Traduzione non disponibile. Controlla la connessione.'}),h('button',{type:'button',class:'btn',text:'Riprova',on:{click:()=>renderChapterKeep()}}));
+    note.replaceChildren(h('span',{text:trErrore()}),h('button',{type:'button',class:'btn',text:'Riprova',on:{click:()=>renderChapterKeep()}}));
   });
 }
 /* Ridisegna il capitolo mantenendo in vista il versetto che si stava leggendo */
@@ -2705,7 +2731,7 @@ function paneVersions(){
       }catch(e){
         if(!alive())return;
         S.verTr[code]=false;btn.textContent='Traduci';syncAll();
-        body.replaceChildren(orig(),h('div',{class:'vwait',style:'margin-top:8px',text:'Traduzione non disponibile. Controlla la connessione e riprova.'}));
+        body.replaceChildren(orig(),h('div',{class:'vwait',style:'margin-top:8px',text:trErrore()}));
       }
     };
     if(btn)btn.onclick=()=>{S.verTr[code]=!S.verTr[code];show();syncAll();};
@@ -2818,7 +2844,7 @@ async function paneComments(){
       if(!tr){orig('Testo in inglese: tocca «Traduci» in alto per tradurlo.');return;}
       body.replaceChildren(skelLines());
       try{const t=await comTr(src);if(!alive()||(ex.more&&!!S.comOpen[key])!==full||tr!==comOn())return;body.replaceChildren(h('div',{class:'vtr ctext',text:t}),h('div',{class:'hint',text:'Traduzione automatica dall’inglese: può contenere errori.'}));}
-      catch(err){if(alive())orig('Traduzione non disponibile. Controlla la connessione.');}
+      catch(err){if(alive())orig(trErrore());}
     };
     paint();
     return h('div',{class:'card'},h('div',{class:'vhead'},h('h4',{},an+rng)),body,more);
@@ -3199,7 +3225,7 @@ async function paneInt(){
         if(tok!==S.tok||S.v!==v||S.tab!=='int')return;
         vs.forEach((t,i)=>{const b=wrap.children[i];if(t&&b)b.title='Variante testuale: '+t;});
       });
-    }).catch(()=>{translationStatus.textContent='Traduzione non disponibile.';});
+    }).catch(()=>{translationStatus.textContent=trErrore();});
   }
   /* Ebraico: invariato. Greco: nuovo allineamento (concordanza + testo KJV locale + glosse). */
   Promise.allSettled([getKjvConcordance(id,c),ot?Promise.resolve(null):getKjv(id,c)]).then(([cr,tr])=>{
@@ -3296,7 +3322,7 @@ async function paneLex(){
       gloss.textContent=italianGloss;def.replaceChildren();richDef(def,italianDef);
       pillEls.forEach((p,k)=>showPill(p,italianPills[k]));if(sigEl&&italianSig)sigEl.textContent=italianSig;
       translateStatus.textContent='';
-    }catch(err){translateStatus.textContent='Traduzione non disponibile. Riprova.';}
+    }catch(err){translateStatus.textContent=trErrore();}
     finally{translating=false;translateBtn.disabled=false;if(S.word===word&&S.tab==='lex')translateStatus.textContent=translateStatus.textContent==='Traduzione…'?'':translateStatus.textContent;}
   }
   translateBtn.textContent=lexItalianMode?'Italiano attivo':'Traduci';
@@ -4037,7 +4063,7 @@ if(SW_OK){
    toglie la copia dell'app salvata sul dispositivo e la riscarica, cosi' alla riapertura parte la versione nuova.
    I dati scaricati per l'uso offline (cache "data") restano. */
 (function(){
-  const APP_BUILD='2026-12-24T19:30:00+01:00';
+  const APP_BUILD='2026-12-25T14:00:00+01:00';
   const btn=document.getElementById('appupdatebtn'),hint=document.getElementById('appupdatehint');if(!btn)return;
   const say=t=>{hint.textContent=t;};
   /* impronta (ETag o data di modifica) della pagina online: letta all'apertura e riletta al tocco su Aggiorna.
@@ -5171,7 +5197,7 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
   body.sheet-open #reader .pager{padding-bottom:62vh}
 }
 </style>
-<script src="segpill.js?v=173"></script>
+<script src="segpill.js?v=187"></script>
 <script src="tabbar.js?v=179"></script>
 <style>
 .words .w,.lemma-row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -5254,7 +5280,7 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 </style>
 <script src="barre.js?v=159"></script>
 <script src="sfuma.js?v=176"></script>
-<script src="home-g.js?v=179"></script>
+<script src="home-g.js?v=187"></script>
 <style>
 /* Piani di lettura: si aprono dal pulsante nella barra, non stanno piu' nella Home */
 #plpop#plpop{width:min(380px,calc(100vw - 24px));padding:18px}
