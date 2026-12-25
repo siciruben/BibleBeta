@@ -1718,6 +1718,18 @@ q.addEventListener('blur',()=>R.classList.remove('kb'));
 /* scrivendo da metà pagina si torna in cima, dove stanno i risultati */
 q.addEventListener('input',()=>{if(tel.matches&&q.value)scrollTo({top:0});});
 const segno=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
+/* Cerca si apre sopra Storia: la pagina di ricerca e' gia' pronta, cosi' la tastiera si apre nello stesso tocco */
+let cr=null;
+const prepara=()=>{if(cr||!tel.matches||window.soloScheda)return;cr=document.createElement('iframe');cr.title='Cerca';cr.src='../index.html#cerca';
+  cr.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;visibility:hidden;background:var(--bg)';document.body.append(cr);};
+const togli=()=>{if(cr){const f=cr;cr=null;f.remove();}};
+window.chiudiCerca=()=>{if(cr)cr.style.visibility='hidden';};
+window.apriDaCerca=(hash,apri)=>{segno('bibbia:lettura','1');if(apri)segno('bibbia:apri',apri);location.href='../index.html'+hash;};
+function cerca(){const w=cr&&cr.contentWindow;
+  if(w&&w.cercaPronta){cr.style.visibility='visible';w.openSearch();return;}
+  /* non ancora pronta: si apre la pagina, e Chiudi riporta qui */
+  segno('bibbia:ritorno','1');segno('bibbia:lettura','1');segno('bibbia:apri','search');location.href='../index.html';}
+addEventListener('pageshow',()=>{togli();setTimeout(prepara,600);});
 /* vero solo se la pagina precedente e' la Bibbia ed e' stata lasciata sulla Home */
 function daHome(){try{const casa=new URL('../',location.href).pathname,da=new URL(document.referrer).pathname;
   return history.length>1&&(da===casa||da===casa+'index.html')&&JSON.parse(sessionStorage.getItem('bibbia:vista')).home===true}catch(e){return false}}
@@ -1727,13 +1739,13 @@ document.getElementById('mbar').addEventListener('click',e=>{
     /* venendo dalla Home la pagina e' ancora in memoria: si torna li' senza ricaricarla */
     if(daHome())history.back();else (window.vaiA||(u=>{location.href=u}))('../index.html');}
   else if(g==='books'){segno('bibbia:lettura','1');segno('bibbia:apri','books');vaiA('../index.html');}
-  else if(g==='search'){segno('bibbia:lettura','1');segno('bibbia:apri','search');vaiA('../index.html');}
+  else if(g==='search')cerca();
   else if(g==='map'){location.href='../mappa/index.html?back=storia';}
   /* gia' in Storia: non succede nulla */
 });
 })();
 </script>
-<script src="../tabbar.js?v=179"></script>
+<script src="../tabbar.js?v=189"></script>
 <script src="../sfuma.js?v=176"></script>
 <style>
 /* scheda di dettaglio: il tipo (Evento, Personaggio...) fa da intestazione, con aria sopra; la riga sotto e' secondaria */

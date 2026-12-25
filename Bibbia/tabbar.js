@@ -23,7 +23,7 @@ const bolla=document.createElement('span');bolla.id='tbb';bolla.setAttribute('ar
 const attiva=()=>tasti.findIndex(b=>b.classList.contains('on'));
 const R=document.documentElement,calma=matchMedia('(prefers-reduced-motion:reduce)');
 const KEY='bibbia:tab';
-let ultima=null;
+let ultima=null,fermo=0;
 const coperta=()=>R.classList.contains('arrivo')||R.classList.contains('riprendo');
 /* solo disegno: icone e schermata sono gia' al loro posto, si muove soltanto la bolla */
 function scivola(da,i){
@@ -43,17 +43,19 @@ function disponi(){
  bar.style.setProperty('--tx',t.offsetLeft+'px');
  bar.style.setProperty('--tw',t.offsetWidth+'px');
  if(coperta())return;
- if(ultima!==null&&ultima!==i)scivola(ultima,i);
+ if(ultima!==null&&ultima!==i&&Date.now()>fermo)scivola(ultima,i);
  ultima=i;
 }
 /* arrivo da un'altra pagina: la bolla parte dalla voce di prima, appena la schermata si vede */
-function arriva(){
+function arriva(ev){
  if(coperta())return;
+ /* arrivando da un'altra pagina la bolla e' subito al suo posto: farla scorrere dopo sembrava un difetto */
+ if(ev&&ev.persisted)fermo=Date.now()+400;
  let da=null;try{da=sessionStorage.getItem(KEY);sessionStorage.removeItem(KEY)}catch(e){}
- if(da!==null)ultima=+da;
+ if(da!==null){ultima=null;fermo=Date.now()+400}
  disponi();
 }
-new MutationObserver(arriva).observe(R,{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>arriva()).observe(R,{attributes:true,attributeFilter:['class']});
 addEventListener('pagehide',()=>{const i=attiva();if(tel.matches&&i>=0)try{sessionStorage.setItem(KEY,i)}catch(e){}});
 addEventListener('pagereveal',arriva);addEventListener('pageshow',arriva);
 const oss=new MutationObserver(disponi);

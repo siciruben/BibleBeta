@@ -1914,6 +1914,12 @@ body.home-on #navpill{visibility:hidden}
 </style>
 </head>
 <body>
+<style>@media (max-width:760px){#insp:not(.open){visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),height .25s,visibility 0s .32s}}</style>
+<style>.tr-avviso{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;margin:12px 0;padding:12px 12px 12px 14px;border-radius:16px;background:color-mix(in srgb,var(--accent) 8%,var(--card));font:13px/1.35 var(--ui);font-style:normal;text-align:left;color:var(--ink2)}
+.tr-avviso>svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tr-avviso .tr-testo{flex:1;min-width:0}.tr-avviso b{display:block;margin-bottom:2px;font-size:14px;color:var(--ink)}
+.tr-avviso button{flex:none;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--accent);color:var(--bg);font:600 13px var(--ui);cursor:pointer}
+.hint:has(>.tr-avviso){display:block;opacity:1}</style>
 <style>@media (max-width:760px){#bar #plansbtn,#bar #stobtn{display:none!important}}</style>
 <script>try{if(sessionStorage.getItem('bibbia:home')||sessionStorage.getItem('bibbia:apri')||!location.hash){document.documentElement.classList.add('arrivo');setTimeout(mostraArrivo,2500)}}catch(e){}
 function mostraArrivo(){document.documentElement.classList.remove('arrivo')}</script>
@@ -2150,6 +2156,9 @@ const sclass=s=>s?s.slice(0,5):'';
 /* ---------- app state ---------- */
 const S={bi:0,c:1,v:null,tab:'int',word:null,navView:'books',tok:0,loaded:null};
 let lexItalianMode=false;
+/* aperta dentro Storia solo per cercare: non tocca cronologia ne' punto di lettura */
+const soloCerca=location.hash==='#cerca'&&window.parent!==window;
+if(soloCerca){const s=document.createElement('style');s.textContent='body>:not(#smodal){visibility:hidden!important}';document.head.append(s);}
 const body=document.body;
 const isPhone=()=>matchMedia('(max-width:760px)').matches;
 /* telefono in verticale, lettura: il capitolo scorre con la pagina intera (la selezione nativa di iOS funziona bene solo cosi') */
@@ -2166,10 +2175,11 @@ const sheetMode=()=>isPhone()||isLand()||isTabP();
 
 /* ---------- boot ---------- */
 /* Storia chiede di tornare alla Home: vale una volta sola */
-function vaiHome(){try{const v=sessionStorage.getItem('bibbia:home');sessionStorage.removeItem('bibbia:home');return !!v;}catch(e){return false;}}
+function vaiHome(){if(soloCerca)return false;try{const v=sessionStorage.getItem('bibbia:home');sessionStorage.removeItem('bibbia:home');return !!v;}catch(e){return false;}}
 /* Storia chiede di aprire l'elenco dei libri o la ricerca */
-function apriRichiesta(){let v=null;try{v=sessionStorage.getItem('bibbia:apri');sessionStorage.removeItem('bibbia:apri');}catch(e){return;}
+function apriRichiesta(){if(soloCerca)return;let v=null;try{v=sessionStorage.getItem('bibbia:apri');sessionStorage.removeItem('bibbia:apri');}catch(e){return;}
   if(v==='search'){openSearch();return;}
+  if(v&&v.startsWith('strong:')){openStrong(v.slice(7));return;}
   if(v!=='books')return;
   if(S.home)hideHome();setNavView('books');openNav();}
 (async function boot(){
@@ -2198,7 +2208,7 @@ function apriRichiesta(){let v=null;try{v=sessionStorage.getItem('bibbia:apri');
     let alta=vista&&vista.home?vista:null;
     if(chiesta)try{const v=JSON.parse(sessionStorage.getItem('bibbia:vista'));if(v&&v.home&&v.top)alta=v;}catch(e){}
     if(alta&&S.home){const el=$('#home');for(let n=0;n<10;n++){el.scrollTo({top:alta.top,behavior:'instant'});if(Math.abs(el.scrollTop-alta.top)<=2)break;await new Promise(r=>setTimeout(r,50));}}
-    apriRichiesta();mostraArrivo();
+    apriRichiesta();mostraArrivo();if(soloCerca)window.cercaPronta=true;
     if(vista&&!vista.home&&!chiesta)riprendiPosizione(vista);
     clearTimeout(guardia);if(avviso)avviso.remove();try{sessionStorage.removeItem('bibbia:riprova');}catch(e){}
     if(!S.home&&(torna||!hadHash))riprendiPunto();
@@ -2210,18 +2220,18 @@ function apriRichiesta(){let v=null;try{v=sessionStorage.getItem('bibbia:apri');
   }catch(e){mostraArrivo();$('#chapter').replaceChildren(h('div',{class:'loading',text:'Errore di caricamento: '+e.message}));clearTimeout(guardia);fermo();}
 })();
 /* freccia o gesto indietro: se la pagina va ricaricata, si riprende dov'era (Home o lettura, stessa altezza) */
-addEventListener('pagehide',()=>{try{sessionStorage.setItem('bibbia:vista',JSON.stringify({home:!!S.home,bi:S.bi,c:S.c,top:S.home?document.getElementById('home').scrollTop:scrEl().scrollTop}));}catch(e){}});
+addEventListener('pagehide',()=>{if(soloCerca)return;try{sessionStorage.setItem('bibbia:vista',JSON.stringify({home:!!S.home,bi:S.bi,c:S.c,top:S.home?document.getElementById('home').scrollTop:scrEl().scrollTop}));}catch(e){}});
 function vistaLasciata(){try{const n=performance.getEntriesByType('navigation')[0];if(!n||n.type!=='back_forward')return null;const v=JSON.parse(sessionStorage.getItem('bibbia:vista'));return v&&(v.home||(v.bi===S.bi&&v.c===S.c))?v:null;}catch(e){return null;}}
 /* il contenuto arriva a pezzi: si riprova finche' la pagina e' abbastanza lunga */
 function riprendiPosizione(v){let n=0;const prova=()=>{const el=v.home?document.getElementById('home'):scrEl();el.scrollTop=v.top;if(Math.abs(el.scrollTop-v.top)>2&&++n<20)setTimeout(prova,100);};setTimeout(prova,50);}
 /* il punto di lettura: si salva uscendo dal capitolo e si riprende tornandoci */
-function salvaPunto(){if(S.home)return;try{sessionStorage.setItem('bibbia:punto',JSON.stringify([S.bi,S.c,scrEl().scrollTop]));}catch(e){}}
+function salvaPunto(){if(S.home||soloCerca)return;try{sessionStorage.setItem('bibbia:punto',JSON.stringify([S.bi,S.c,scrEl().scrollTop]));}catch(e){}}
 function riprendiPunto(){try{const p=JSON.parse(sessionStorage.getItem('bibbia:punto'));if(p&&p[0]===S.bi&&p[1]===S.c)requestAnimationFrame(()=>{scrEl().scrollTop=p[2];});}catch(e){}}
 addEventListener('pagehide',salvaPunto);
 /* Storia lascia questo segno quando si tocca "Bibbia": vale una volta sola */
-function daStoria(){try{const v=sessionStorage.getItem('bibbia:lettura');sessionStorage.removeItem('bibbia:lettura');return !!v;}catch(e){return false;}}
+function daStoria(){if(soloCerca)return false;try{const v=sessionStorage.getItem('bibbia:lettura');sessionStorage.removeItem('bibbia:lettura');return !!v;}catch(e){return false;}}
 function fromHash(){const m=location.hash.slice(1).match(/^([0-9a-z]{3})-(\d+)(?:-(\d+))?$/);if(!m)return null;const bi=idIdx(m[1].toUpperCase());if(bi<0)return null;const c=Math.min(Math.max(1,+m[2]),B[bi].v.length);return{bi,c,v:m[3]?Math.min(+m[3],B[bi].v[c-1]):null};}
-function setHash(){const t='#'+B[S.bi].id.toLowerCase()+'-'+S.c+(S.v?'-'+S.v:'');if(location.hash!==t){S.ignoreHash=true;try{location.hash=t;}catch(e){S.ignoreHash=false;}}}
+function setHash(){if(soloCerca)return;const t='#'+B[S.bi].id.toLowerCase()+'-'+S.c+(S.v?'-'+S.v:'');if(location.hash!==t){S.ignoreHash=true;try{location.hash=t;}catch(e){S.ignoreHash=false;}}}
 
 /* ---------- settings ---------- */
 const FONTS=[
@@ -2417,6 +2427,7 @@ function closeNav(){document.body.classList.remove('nav-open','saved-open');$('#
 
 /* ---------- chapter rendering ---------- */
 async function go(bi,c,v,opt={}){
+  if(soloCerca&&opt.open){parent.apriDaCerca('#'+B[bi].id.toLowerCase()+'-'+c+(v?'-'+v:''));return;}
   if(!opt.keepHome)hideHome();const tok=++S.tok;S.mosso=false;
   /* salto a un versetto (ricerca, salvati, elenco versetti): il versetto lampeggia e poi l'evidenziazione sparisce */
   const flashV=(v&&!opt.quiet)?v:0;
@@ -2476,7 +2487,14 @@ function trSplit(t,max){
 /* I due servizi sono gratuiti e hanno un limite di richieste: quando uno rifiuta, per un po' non lo si interroga piu'. */
 let trPausaG=0,trPausaM=0,trAttive=0;const trCoda=[];
 const trAttesa=ms=>new Promise(r=>setTimeout(r,ms));
-const trErrore=()=>navigator.onLine===false?'Sei offline: la traduzione richiede Internet.':'Il servizio di traduzione gratuito è occupato. Riprova tra qualche minuto.';
+/* riquadro unico per la traduzione che non riesce: titolo, cosa si vede intanto, Riprova */
+function trAvviso(riprova){
+  const off=navigator.onLine===false,el=h('div',{class:'tr-avviso',role:'status'});
+  el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>';
+  el.append(h('div',{class:'tr-testo'},h('b',{text:off?'Sei offline':'Traduzione non disponibile'}),h('span',{text:off?'Collegati a Internet per tradurre.':'Il servizio è occupato: per ora vedi l’originale.'})),
+    h('button',{type:'button',text:'Riprova',on:{click:()=>{trPausaG=trPausaM=0;riprova();}}}));
+  return el;
+}
 /* al massimo 3 richieste a Google insieme */
 async function trTurno(fn){
   if(trAttive>=3)await new Promise(r=>trCoda.push(r));else trAttive++;
@@ -2556,7 +2574,7 @@ function fillTranslations(bi,c,lines){
     if(tok!==S.tok||!note)return;
     $$('#chapter .tv-it.tv-wait').forEach(el=>{const v=+el.closest('.v')?.dataset.v;el.classList.remove('tv-wait');el.removeAttribute('aria-hidden');el.textContent=plain(lines[v-1]||'');});
     $$('#chapter .tv-original-wait').forEach(el=>el.remove());
-    note.replaceChildren(h('span',{text:trErrore()}),h('button',{type:'button',class:'btn',text:'Riprova',on:{click:()=>renderChapterKeep()}}));
+    note.replaceChildren(trAvviso(()=>renderChapterKeep()));
   });
 }
 /* Ridisegna il capitolo mantenendo in vista il versetto che si stava leggendo */
@@ -2731,7 +2749,7 @@ function paneVersions(){
       }catch(e){
         if(!alive())return;
         S.verTr[code]=false;btn.textContent='Traduci';syncAll();
-        body.replaceChildren(orig(),h('div',{class:'vwait',style:'margin-top:8px',text:trErrore()}));
+        body.replaceChildren(orig(),trAvviso(()=>{S.verTr[code]=true;btn.textContent='Mostra originale';show();}));
       }
     };
     if(btn)btn.onclick=()=>{S.verTr[code]=!S.verTr[code];show();syncAll();};
@@ -2844,7 +2862,7 @@ async function paneComments(){
       if(!tr){orig('Testo in inglese: tocca «Traduci» in alto per tradurlo.');return;}
       body.replaceChildren(skelLines());
       try{const t=await comTr(src);if(!alive()||(ex.more&&!!S.comOpen[key])!==full||tr!==comOn())return;body.replaceChildren(h('div',{class:'vtr ctext',text:t}),h('div',{class:'hint',text:'Traduzione automatica dall’inglese: può contenere errori.'}));}
-      catch(err){if(alive())orig(trErrore());}
+      catch(err){if(alive()){orig();body.append(trAvviso(paint));}}
     };
     paint();
     return h('div',{class:'card'},h('div',{class:'vhead'},h('h4',{},an+rng)),body,more);
@@ -3225,7 +3243,7 @@ async function paneInt(){
         if(tok!==S.tok||S.v!==v||S.tab!=='int')return;
         vs.forEach((t,i)=>{const b=wrap.children[i];if(t&&b)b.title='Variante testuale: '+t;});
       });
-    }).catch(()=>{translationStatus.textContent=trErrore();});
+    }).catch(()=>{translationStatus.replaceChildren(trAvviso(()=>renderInspector()));});
   }
   /* Ebraico: invariato. Greco: nuovo allineamento (concordanza + testo KJV locale + glosse). */
   Promise.allSettled([getKjvConcordance(id,c),ot?Promise.resolve(null):getKjv(id,c)]).then(([cr,tr])=>{
@@ -3322,8 +3340,8 @@ async function paneLex(){
       gloss.textContent=italianGloss;def.replaceChildren();richDef(def,italianDef);
       pillEls.forEach((p,k)=>showPill(p,italianPills[k]));if(sigEl&&italianSig)sigEl.textContent=italianSig;
       translateStatus.textContent='';
-    }catch(err){translateStatus.textContent=trErrore();}
-    finally{translating=false;translateBtn.disabled=false;if(S.word===word&&S.tab==='lex')translateStatus.textContent=translateStatus.textContent==='Traduzione…'?'':translateStatus.textContent;}
+    }catch(err){translateStatus.replaceChildren(trAvviso(renderLexLanguage));}
+    finally{translating=false;translateBtn.disabled=false;if(translateStatus.textContent==='Traduzione…')translateStatus.textContent='';}
   }
   translateBtn.textContent=lexItalianMode?'Italiano attivo':'Traduci';
   const variants=(lex.c[cl]||[]);
@@ -3484,7 +3502,7 @@ async function loadText(onprog){
   return textLoading;
 }
 function openSearch(){document.body.classList.add('search-open');$('#smodal').classList.add('on');$('#scrim').classList.add('on');S.scrimFor='search';const q=$('#q');q.focus();q.select();runSearch();}
-function closeSearch(){document.body.classList.remove('search-open');$('#smodal').classList.remove('on');if(S.scrimFor==='search')$('#scrim').classList.remove('on');}
+function closeSearch(){$('#q').blur();if(soloCerca&&window.parent.chiudiCerca)parent.chiudiCerca();document.body.classList.remove('search-open');$('#smodal').classList.remove('on');if(S.scrimFor==='search')$('#scrim').classList.remove('on');}
 let sTimer,sScope='text',sSeq=0;
 /* computer (mouse e finestra larga): cercando dalla home, il passo si apre nella home; altrove come sempre */
 const PC_Q='(min-width:761px) and (hover:hover) and (pointer:fine)';
@@ -3576,7 +3594,7 @@ async function searchLex(q,frag,seq){
   if(!rows.length)list.push(h('div',{class:'empty',text:'Nessuna voce per «'+q+'». Il lessico è in inglese.'}));
   res.replaceChildren(...frag,...list);
 }
-async function openStrong(s){
+async function openStrong(s){if(soloCerca){parent.apriDaCerca('','strong:'+s);return;}
   closeSearch();
   S.word={s,standalone:true,w:null};S.tab='lex';
   if(S.home){await go(S.bi,S.c,null,{noHash:true});}
@@ -3590,7 +3608,7 @@ function bindUI(){
   $('#titlebtn').onclick=()=>{if(matchMedia('(max-width:1180px)').matches){$('#nav').classList.contains('open')?closeNav():openNav();}else{S.navOpenBook=S.bi;buildNav();const on=$('.book.on');on&&on.scrollIntoView({block:'center'});}};
   $('#prev').onclick=()=>{const p=prevCh();p&&go(p.bi,p.c,null);};
   $('#next').onclick=()=>{const p=nextCh();p&&go(p.bi,p.c,null);};
-  $('#searchbtn').onclick=openSearch;$('#sclose').onclick=closeSearch;
+  $('#searchbtn').onclick=openSearch;$('#sclose').onclick=()=>{let torna=false;try{torna=!!sessionStorage.getItem('bibbia:ritorno');sessionStorage.removeItem('bibbia:ritorno');}catch(e){}closeSearch();if(torna)history.back();};
   $('#q').addEventListener('input',runSearch);
   $$('#sscope button').forEach(b=>b.onclick=()=>{sScope=b.dataset.s;$$('#sscope button').forEach(x=>x.setAttribute('aria-selected',x===b));doSearch();});
   $('#scrim').onclick=e=>{
@@ -4063,7 +4081,7 @@ if(SW_OK){
    toglie la copia dell'app salvata sul dispositivo e la riscarica, cosi' alla riapertura parte la versione nuova.
    I dati scaricati per l'uso offline (cache "data") restano. */
 (function(){
-  const APP_BUILD='2026-12-25T14:00:00+01:00';
+  const APP_BUILD='2026-12-25T18:00:00+01:00';
   const btn=document.getElementById('appupdatebtn'),hint=document.getElementById('appupdatehint');if(!btn)return;
   const say=t=>{hint.textContent=t;};
   /* impronta (ETag o data di modifica) della pagina online: letta all'apertura e riletta al tocco su Aggiorna.
@@ -5198,7 +5216,7 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 }
 </style>
 <script src="segpill.js?v=187"></script>
-<script src="tabbar.js?v=179"></script>
+<script src="tabbar.js?v=189"></script>
 <style>
 .words .w,.lemma-row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media (pointer:coarse){.words .w .o{padding:4px 8px;margin:-4px -8px}}
