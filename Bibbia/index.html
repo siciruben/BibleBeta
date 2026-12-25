@@ -2198,6 +2198,8 @@ function apriRichiesta(){let v=null;try{v=sessionStorage.getItem('bibbia:apri');
     if(S.home)await window.homeGPronta;
     apriRichiesta();mostraArrivo();
     if(vista&&!chiesta)riprendiPosizione(vista);
+    /* tornando alla Home da un'altra sezione si riprende alla stessa altezza */
+    if(chiesta)try{const v=JSON.parse(sessionStorage.getItem('bibbia:vista'));if(v&&v.home&&v.top)riprendiPosizione(v);}catch(e){}
     clearTimeout(guardia);if(avviso)avviso.remove();try{sessionStorage.removeItem('bibbia:riprova');}catch(e){}
     if(!S.home&&(torna||!hadHash))riprendiPunto();
     if(!sheetMode()&&S.v)renderInspector();
@@ -3751,7 +3753,7 @@ function bindExtra(){setTimeout(bindMobile,0);setTimeout(bindDiag,0);setTimeout(
   $('#tb-books').onclick=()=>{setNavView('books');openNav();};
   $('#tb-search').onclick=openSearch;
   $('#tb-sto').onclick=openStoria;$('#tb-map').onclick=openMap;$('#mapbtn').onclick=openMap;$('#stobtn').onclick=openStoria;$('#home-sto').onclick=openStoria;
-  $('#tb-home').onclick=showHome;$('#homebtn').onclick=showHome;$('.hbrand').onclick=showHome;
+  $('#tb-home').onclick=()=>{if(!S.home)showHome();};$('#homebtn').onclick=showHome;$('.hbrand').onclick=showHome;
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!THEMES.some(x=>x[0]===store.set.th))applySettings();});
   const rd=$('#reader'),pg=$('#prog');
   const updProg=()=>{const e=scrEl(),m=docMode()?e.scrollHeight-innerHeight:e.scrollHeight-e.clientHeight;pg.style.transform='scaleX('+(m>0?Math.min(1,e.scrollTop/m):0)+')';};
@@ -5145,7 +5147,7 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
   body.sheet-open #reader .pager{padding-bottom:62vh}
 }
 </style>
-<script src="segpill.js?v=155"></script>
+<script src="segpill.js?v=172"></script>
 <script src="tabbar.js?v=170"></script>
 <style>
 .words .w,.lemma-row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}

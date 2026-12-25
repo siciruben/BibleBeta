@@ -44,12 +44,18 @@ const via=u=>new URL(u,location.href).pathname.replace(/index\.html$/,'');
 const chiave=p=>'bibbia:voce:'+p;
 const segna=()=>{try{if(window.navigation)sessionStorage.setItem(chiave(via(location.href)),navigation.currentEntry.key)}catch(e){}};
 addEventListener('pageshow',segna);addEventListener('pagehide',segna);
+let inCorso=0;
+addEventListener('pageshow',()=>{inCorso=0});
 window.vaiA=u=>{
+  if(Date.now()-inCorso<1200)return;
+  inCorso=Date.now();
   try{const n=window.navigation,t=new URL(u,location.href);
     if(n&&!t.hash){const qui=n.currentEntry.index,p=via(t.href),ultima=sessionStorage.getItem(chiave(p));
       const l=n.entries().filter(e=>e.index!==qui&&e.url&&via(e.url)===p).sort((a,b)=>Math.abs(a.index-qui)-Math.abs(b.index-qui));
       const e=l.find(x=>x.key===ultima)||l[0];
-      if(e){segna();n.traverseTo(e.key);return}}
+      if(e){segna();const r=n.traverseTo(e.key);
+        /* se il ritorno non riesce si apre la pagina, per non lasciare il pulsante muto */
+        r.committed.catch(()=>{inCorso=0;location.href=u});r.finished.catch(()=>{});return}}
   }catch(e){}
   location.href=u};
 })();

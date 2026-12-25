@@ -1575,7 +1575,7 @@ mqD.addEventListener('change',poi);
 poi();
 })();
 </script>
-<script src="../segpill.js?v=155"></script>
+<script src="../segpill.js?v=172"></script>
 <script>
 /* La barra in alto (app installata e browser) segue il tema, come in Bibbia e Mappa */
 (function(){
@@ -1617,10 +1617,14 @@ new ResizeObserver(()=>{
 /* Storia ricorda sezione, punto e scheda aperta: tornando si ritrova tutto com'era */
 (()=>{
 const K='storia:dove';
-addEventListener('pagehide',()=>{if(window.daCapoStoria)return;
+const salva=()=>{if(window.daCapoStoria||document.documentElement.classList.contains('riprendo'))return;
   const c=document.body.classList.contains('p-open')||mqD.matches?curCard:null;
   const sel=c&&c.isConnected?['i','j','id','b'].filter(k=>c.dataset[k]!==undefined).map(k=>`.ev[data-${k}="${c.dataset[k]}"]`)[0]:null;
-  try{sessionStorage.setItem(K,JSON.stringify({view,evMode,y:scrollY,sel}));}catch(e){}});
+  try{sessionStorage.setItem(K,JSON.stringify({view,evMode,y:scrollY,sel}));}catch(e){}};
+addEventListener('pagehide',salva);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)salva();});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#mbar'))salva();},true);
+let attesa=0;addEventListener('scroll',()=>{clearTimeout(attesa);attesa=setTimeout(salva,150);},{passive:true});
 let s=null;try{s=JSON.parse(sessionStorage.getItem(K));}catch(e){}
 /* la pagina non resta mai nascosta, nemmeno se qualcosa va storto */
 setTimeout(()=>document.documentElement.classList.remove('riprendo'),1500);
@@ -1710,7 +1714,7 @@ document.getElementById('mbar').addEventListener('click',e=>{
   else if(g==='books'){segno('bibbia:lettura','1');segno('bibbia:apri','books');vaiA('../index.html');}
   else if(g==='search'){segno('bibbia:lettura','1');segno('bibbia:apri','search');vaiA('../index.html');}
   else if(g==='map'){location.href='../mappa/index.html?back=storia';}
-  else{window.daCapoStoria=true;try{sessionStorage.removeItem('storia:dove')}catch(e){}location.replace(location.pathname);}
+  /* gia' in Storia: non succede nulla */
 });
 })();
 </script>
