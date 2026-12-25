@@ -1640,7 +1640,7 @@ history.scrollRestoration='manual';
 </script>
 <!-- telefono: in Storia resta la barra principale, le sezioni stanno in alto -->
 <style>
-#mbar,#qx{display:none}
+#mbar,#qx,#lente{display:none}
 @media(max-width:760px){
   #mbar{display:flex}
   #mbar button:not(.on){color:var(--ink2);opacity:1}
@@ -1652,17 +1652,18 @@ history.scrollRestoration='manual';
   html body header #seg button.on{background:var(--accent-soft);color:var(--accent)}
   header #seg svg,header #seg .aa{display:none}
   header #trb{order:1}
-  /* la barra di ricerca è sempre visibile, sotto le sezioni; le epoche stanno sotto di lei */
-  header .srch{display:block;order:2;flex:1 0 100%;margin-top:8px}
-  header #chips{order:3}
-  #q~#qx{display:block;position:absolute;right:6px;top:4px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--ink2);font:400 22px/1 var(--ui)}
-  #q:placeholder-shown~#qx{display:none}
+  /* la ricerca sta dietro la lente: aperta, prende il posto delle sezioni */
+  header #lente{display:grid;place-items:center;order:1;flex:none;width:40px;height:40px;margin:0;padding:0;border:0;border-radius:50%;background:var(--card);color:var(--ink2)}
+  #lente svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  html body header .srch{display:none}
+  html.cerca body header .srch{display:block;order:0;flex:1;margin:0}
+  html.cerca body header #seg,html.cerca header #trb,html.cerca header #lente{display:none}
+  html body header #q{height:40px}
+  header #chips{order:3;flex:1 0 100%}
+  @media(max-width:360px){html body header #seg button{padding:0 3px;font-size:12px}}
+  #q~#qx{display:block;position:absolute;right:6px;top:4px;padding:0;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--ink2);font:400 22px/1 var(--ui)}
   #q{padding-right:42px}
   #q::-webkit-search-cancel-button{display:none}
-  header #chips{transition:opacity .2s}
-  html.giu #chips{opacity:0;pointer-events:none}
-  html.giu body header{clip-path:inset(0 0 var(--via,0px) 0);pointer-events:none}
-  html.giu header #seg,html.giu header #trb,html.giu header .srch{pointer-events:auto}
 }
 </style>
 <nav class="tabbar" id="mbar" aria-label="Menu principale">
@@ -1675,28 +1676,33 @@ history.scrollRestoration='manual';
 <script>
 (()=>{
 const tel=matchMedia('(max-width:760px)'),R=document.documentElement,seg=document.getElementById('seg'),q=document.getElementById('q'),
-  head=document.querySelector('header'),chips=document.getElementById('chips'),casa=seg.nextElementSibling,
+  head=document.querySelector('header'),casa=seg.nextElementSibling,
   pe=seg.querySelector('[data-v=pe] .tl'),nomePe=pe&&pe.textContent;
 const x=document.createElement('button');x.id='qx';x.type='button';x.textContent='\u00d7';x.setAttribute('aria-label','Cancella la ricerca');q.after(x);
 const disponi=()=>{
   if(tel.matches){seg.classList.remove('tabbar');head.querySelector('.srch').before(seg);if(pe)pe.textContent='Persone';}
-  else if(seg.parentElement===head&&!seg.classList.contains('tabbar')){seg.classList.add('tabbar');casa.before(seg);if(pe)pe.textContent=nomePe;R.classList.remove('giu','kb');}
+  else if(seg.parentElement===head&&!seg.classList.contains('tabbar')){seg.classList.add('tabbar');R.classList.remove('cerca');casa.before(seg);if(pe)pe.textContent=nomePe;R.classList.remove('kb');}
 };
 disponi();tel.addEventListener('change',disponi);
-const chiudi=()=>{if(q.value){q.value='';q.dispatchEvent(new Event('input',{bubbles:true}));}q.blur();};
+const lente=document.createElement('button');lente.id='lente';lente.type='button';lente.setAttribute('aria-label','Cerca');
+lente.innerHTML='<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>';
+seg.after(lente);
+x.setAttribute('aria-label','Chiudi la ricerca');
+/* il focus parte dentro il tocco, altrimenti su iPhone la tastiera non si apre */
+lente.onclick=()=>{R.classList.add('cerca');q.focus({preventScroll:true});};
+const chiudi=()=>{if(q.value){q.value='';q.dispatchEvent(new Event('input',{bubbles:true}));}q.blur();R.classList.remove('cerca');};
+x.onpointerdown=e=>e.preventDefault();
 x.onclick=chiudi;
+q.addEventListener('keydown',e=>{if(e.key==='Escape')chiudi();});
+/* uscendo senza aver scritto nulla tornano le sezioni */
+q.addEventListener('blur',()=>{if(!q.value)R.classList.remove('cerca');});
+if(q.value)R.classList.add('cerca');
+/* scegliendo un'epoca la ricerca si azzera: si richiude */
+document.getElementById('chips').addEventListener('click',e=>{if(e.target.closest('.chip'))R.classList.remove('cerca');});
 q.addEventListener('focus',()=>R.classList.add('kb'));
 q.addEventListener('blur',()=>R.classList.remove('kb'));
 /* scrivendo da metà pagina si torna in cima, dove stanno i risultati */
 q.addEventListener('input',()=>{if(tel.matches&&q.value)scrollTo({top:0});});
-/* scendendo restano le sezioni e la ricerca; risalendo tornano le epoche */
-let prima=scrollY;
-addEventListener('scroll',()=>{
-  const y=scrollY,d=y-prima;if(Math.abs(d)<8)return;prima=y;
-  const giu=tel.matches&&d>0&&y>90;
-  if(giu)R.style.setProperty('--via',Math.max(0,head.getBoundingClientRect().bottom-head.querySelector('.srch').getBoundingClientRect().bottom-8)+'px');
-  R.classList.toggle('giu',giu);
-},{passive:true});
 const segno=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
 document.getElementById('mbar').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const g=b.dataset.go;

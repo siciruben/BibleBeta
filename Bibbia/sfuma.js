@@ -14,6 +14,8 @@ const velo=document.createElement('div');velo.id='sfuma';velo.setAttribute('aria
 
 const scorre=e=>/auto|scroll/.test(getComputedStyle(e).overflowY);
 function aggiorna(){
+ /* in Storia sul telefono la barra in alto resta netta, senza dissolvenza */
+ if(storia&&matchMedia('(max-width:760px)').matches){velo.style.opacity=0;document.querySelector('main').classList.remove('sfuma-m');document.documentElement.classList.remove('sfuma-on');return}
  const barra=document.querySelector(storia?'header':'#bar');
  const aree=storia?[document.querySelector('main')]:['reader','home'].map(id=>document.getElementById(id));
  let sotto=null,n=0;
