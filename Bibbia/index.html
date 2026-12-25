@@ -1917,7 +1917,7 @@ body.home-on #navpill{visibility:hidden}
 </head>
 <body>
 <style>@media (max-width:760px){#bar #plansbtn,#bar #stobtn{display:none!important}}</style>
-<script>try{if(sessionStorage.getItem('bibbia:home')){document.documentElement.classList.add('arrivo');setTimeout(mostraArrivo,2500)}}catch(e){}
+<script>try{if(sessionStorage.getItem('bibbia:home')||sessionStorage.getItem('bibbia:apri')){document.documentElement.classList.add('arrivo');setTimeout(mostraArrivo,2500)}}catch(e){}
 function mostraArrivo(){document.documentElement.classList.remove('arrivo')}</script>
 <style>html.arrivo body{opacity:0}</style>
 <div id="sbscrim" aria-hidden="true"></div>
@@ -2200,14 +2200,13 @@ function apriRichiesta(){let v=null;try{v=sessionStorage.getItem('bibbia:apri');
     const hadHash=!!fromHash();const r=fromHash()||lastPos()||{bi:idIdx('JHN'),c:3,v:16};
     await go(r.bi,r.c,r.v,{noHash:!location.hash,quiet:true,keepHome:subito});const chiesta=vaiHome(),torna=daStoria(),vista=vistaLasciata();
     if(chiesta||(vista?vista.home:(!torna&&!hadHash)))showHome();else if(S.home)hideHome();
-    mostraArrivo();
+    apriRichiesta();mostraArrivo();
     if(vista&&!chiesta)riprendiPosizione(vista);
     clearTimeout(guardia);if(avviso)avviso.remove();try{sessionStorage.removeItem('bibbia:riprova');}catch(e){}
     if(!S.home&&(torna||!hadHash))riprendiPunto();
-    setTimeout(apriRichiesta,150);
     if(!sheetMode()&&S.v)renderInspector();
     /* ritorno da Storia con la pagina ripresa dalla memoria: si passa dalla home alla lettura */
-    const rientro=()=>{setTimeout(apriRichiesta,150);if(vaiHome()){daStoria();if(!S.home)showHome();return;}if(daStoria()&&S.home){hideHome();go(S.bi,S.c,S.v,{noHash:true,quiet:true}).then(riprendiPunto);}};
+    const rientro=()=>{if(vaiHome()){daStoria();if(!S.home)showHome();}else if(daStoria()&&S.home){hideHome();go(S.bi,S.c,S.v,{noHash:true,quiet:true}).then(riprendiPunto);}apriRichiesta();};
     window.addEventListener('pagereveal',rientro);window.addEventListener('pageshow',rientro);
     window.addEventListener('hashchange',()=>{if(S.ignoreHash){S.ignoreHash=false;return;}const r=fromHash();if(r)go(r.bi,r.c,r.v,{noHash:true,open:!!r.v});});
   }catch(e){mostraArrivo();$('#chapter').replaceChildren(h('div',{class:'loading',text:'Errore di caricamento: '+e.message}));clearTimeout(guardia);fermo();}
@@ -5237,7 +5236,7 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 }
 </style>
 <script src="segpill.js?v=155"></script>
-<script src="tabbar.js?v=161"></script>
+<script src="tabbar.js?v=166"></script>
 <style>
 .words .w,.lemma-row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media (pointer:coarse){.words .w .o{padding:4px 8px;margin:-4px -8px}}
