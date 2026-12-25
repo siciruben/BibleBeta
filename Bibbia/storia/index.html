@@ -1175,8 +1175,8 @@ async function showDict(c){
     if(curCard!==c||!TR.on)return;
     const bad=r.tot&&r.fail>=r.tot,note=bad?'Traduzione non disponibile: mostro il testo originale. <button type="button" class="rel" id="trretry">Riprova</button>':r.fail?'Traduzione automatica dall’inglese: alcune parti sono rimaste in originale. <button type="button" class="rel" id="trretry">Riprova</button>':'Traduzione automatica dall’inglese';
     m.innerHTML='<div class="trnote">'+note+'</div>'+dbox(r.h)+dmap(c);role(!bad&&!r.fail);
-    const rb=m.querySelector('#trretry');if(rb)rb.onclick=()=>showDict(c);}
-  catch(e){if(curCard===c){const n=m.querySelector('.trnote');if(n){n.classList.remove('tring');n.innerHTML='Traduzione non disponibile: mostro il testo originale. <button type="button" class="rel" id="trretry">Riprova</button>';const rb=n.querySelector('#trretry');if(rb)rb.onclick=()=>showDict(c);}}}
+    const rb=m.querySelector('#trretry');if(rb)rb.onclick=()=>{gDown=0;showDict(c);};}
+  catch(e){if(curCard===c){const n=m.querySelector('.trnote');if(n){n.classList.remove('tring');n.innerHTML='Traduzione non disponibile: mostro il testo originale. <button type="button" class="rel" id="trretry">Riprova</button>';const rb=n.querySelector('#trretry');if(rb)rb.onclick=()=>{gDown=0;showDict(c);};}}}
 }
 async function loadPeople(){
   if(PE)return true;
@@ -1344,8 +1344,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>a.replace(/\W+/g,'').toLowerCase()===b.replace(/\W+/g,'').toLowerCase();
 let gDown=0;/* se Google non risponde, per un minuto si passa subito a MyMemory */
 const tOne=async s=>{
-  for(let k=0;k<3&&Date.now()>gDown;k++){try{const t=(await tGoogle(s)).trim();if(t&&!(s.length>40&&same(t,s))){gDown=0;return t;}}catch(e){}if(k===2)gDown=Date.now()+60000;else await sleep(400*(k+1));}
-  const t=(await tMyMem(s)).trim();if(!t||(s.length>40&&same(t,s)))throw 0;return t;};
+  const words=s.replace(/\[\[\d+\]\]/g,'').replace(/[^a-z]/gi,'').length>40;/* i pezzi fatti quasi solo di riferimenti restano uguali: e' normale */
+  for(let k=0;k<3&&Date.now()>gDown;k++){try{const t=(await tGoogle(s)).trim();if(t){gDown=0;if(words&&same(t,s))break;return t;}}catch(e){}if(k===2)gDown=Date.now()+60000;else await sleep(400*(k+1));}
+  const t=(await tMyMem(s)).trim();if(!t||(words&&same(t,s)))throw 0;return t;};
 async function tPool(items,fn,n=4){const out=Array(items.length);let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k]);}}));return out;}
 async function trTitles(){
   const cards=[...document.querySelectorAll('.ea')];
@@ -1375,6 +1376,7 @@ function trSplitTxt(t,max){
   }
   if(rest)out.push(rest);return out;
 }
+const TP=new Map();/* pezzi gia' tradotti in questa sessione */
 async function trDict(key,html){
   if(TR.d[key])return {h:TR.d[key],fail:0,tot:1};
   const box=document.createElement('div');box.innerHTML=html;
@@ -1385,22 +1387,21 @@ async function trDict(key,html){
   /* unità = pezzi di testo; ognuna ricorda il paragrafo di appartenenza */
   const units=[];items.forEach((it,i)=>it.pieces.forEach((t,k)=>units.push({i,k,t})));
   const batches=[];let cur=[],len=0;
-  units.forEach((u,n)=>{if(cur.length&&len+u.t.length>1200){batches.push(cur);cur=[];len=0;}cur.push(n);len+=u.t.length+1;});
+  units.forEach((u,n)=>{if(TP.has(u.t))return;if(cur.length&&len+u.t.length>1200){batches.push(cur);cur=[];len=0;}cur.push(n);len+=u.t.length+1;});
   if(cur.length)batches.push(cur);
-  const got=Array(units.length);
+  const got=units.map(u=>TP.get(u.t));
   await tPool(batches,async g=>{
     let out=null;
     if(g.length>1){try{const o=(await tOne(g.map(n=>units[n].t).join('\n'))).split('\n').map(x=>x.trim());if(o.length===g.length&&o.every(Boolean))out=o;}catch(e){}}
     else{try{out=[await tOne(units[g[0]].t)];}catch(e){}}
     if(!out)out=await tPool(g,async n=>{try{return await tOne(units[n].t);}catch(e){return '';}},2);
-    g.forEach((n,k)=>{if(out[k])got[n]=out[k];});
+    g.forEach((n,k)=>{if(out[k]){got[n]=out[k];TP.set(units[n].t,out[k]);}});
   },2);
-  let fail=0,tot=0;
+  const tot=units.length,fail=units.filter((u,n)=>!got[n]).length;
   const h=items.map((it,i)=>{
-    if(!it.pieces.length)return it.orig;
-    tot++;
-    const parts=it.pieces.map((_,k)=>got[units.findIndex(u=>u.i===i&&u.k===k)]);
-    if(parts.some(x=>!x)){fail++;return it.orig;}
+    const ids=units.map((u,n)=>u.i===i?n:-1).filter(n=>n>=0);
+    if(!ids.some(n=>got[n]))return it.orig;
+    const parts=ids.map(n=>got[n]||units[n].t);
     const used=new Set();
     let t=esc(parts.join(' ')).replace(/\[\s*\[\s*(\d+)\s*\]\s*\]/g,(m,n)=>{used.add(n-1);return it.links[n-1]||'';});
     const rest=it.links.filter((l,k)=>!used.has(k));
