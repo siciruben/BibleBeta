@@ -1256,7 +1256,7 @@ async function enrich(c){
     const st=$('#s-top');if(st&&top)st.innerHTML=secH('Dove compare di più',top);
     if(!EA){try{const r=await fetch('data/events.json');if(r.ok)EA=(await r.json()).events;}catch(e){}}
     const ev=(EA||[]).filter(q=>(q.p||[]).some(z=>z[1]===p.id)).sort((u,w)=>u.y-w.y);
-    const se=$('#s-ev');if(curCard===c&&se&&!ev.length)se.innerHTML='';if(curCard===c&&se&&ev.length){se.innerHTML=secH('Nella sua vita',ev.slice(0,10).map(q=>`<div class="tli"><span>${esc(q.d)}</span><p data-n="${esc(q.n)}">${esc(TR.t[q.n]||q.n)}</p></div>`).join('')+(ev.length>10?`<p class="aka">e altri ${ev.length-10}</p>`:''));trLife(se);}
+    const se=$('#s-ev');if(curCard===c&&se&&!ev.length)se.innerHTML='';if(curCard===c&&se&&ev.length){se.innerHTML=secH('Nella sua vita',ev.map((q,i)=>`<div class="tli"${i>9?' hidden':''}><span>${esc(q.d)}</span><p data-n="${esc(q.n)}">${esc(TR.t[q.n]||q.n)}</p></div>`).join('')+(ev.length>10?`<button type="button" class="altri">${ev.length===11?'Mostra un altro evento':`Mostra altri ${ev.length-10} eventi`}</button>`:''));const altri=se.querySelector('.altri');if(altri)altri.onclick=()=>{se.querySelectorAll('.tli[hidden]').forEach(r=>r.hidden=false);altri.remove();};trLife(se);}
     return;
   }else return;
   if(a){try{const t=await passage(a,5);const sv=$('#s-verse');if(!t&&curCard===c&&sv)sv.remove();if(t&&curCard===c&&sv)sv.innerHTML=`<div class="verse"><small>Il racconto biblico <i>${esc(VERS[curVer()][0])}</i></small><p class="pass">${t}</p></div>`;}catch(e){const sv=$('#s-verse');if(curCard===c&&sv)sv.remove();}}
@@ -1784,10 +1784,12 @@ document.getElementById('mbar').addEventListener('click',e=>{
 @media(max-width:760px){
   body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(104px + env(safe-area-inset-bottom,0px));z-index:8;pointer-events:none;background:linear-gradient(transparent,var(--bg) 80%)}
   #panel#panel .ph{position:relative;z-index:3}
-  #panel#panel .ph::after,#panel#panel #pb .cta::before{content:"";position:absolute;left:0;right:0;height:32px;pointer-events:none}
+  #panel#panel .ph::after,#panel#panel #pb .cta::before{content:"";position:absolute;left:0;right:0;height:56px;pointer-events:none}
   #panel#panel .ph::after{top:100%;height:20px;background:linear-gradient(var(--bg),transparent)}
   #panel#panel #pb .cta{border-top:0}
-  #panel#panel #pb .cta::before{bottom:100%;background:linear-gradient(transparent,var(--bg))}
+  #panel#panel #pb .cta::before{bottom:calc(100% - 1px);background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 70%,transparent) 50%,var(--bg) 82%)}
+  /* in fondo resta spazio perche' l'ultima riga esca dalla sfumatura */
+  #panel#panel #pb:has(.cta)>.more{padding-bottom:44px}
 }
 @media(max-width:760px){
   /* sezioni in alto: la pillola scorre come negli altri selettori, le voci restano larghe quanto il nome */
@@ -1797,6 +1799,10 @@ document.getElementById('mbar').addEventListener('click',e=>{
   #panel#panel #pb:has(.cta){margin-bottom:calc(52px + max(16px,env(safe-area-inset-bottom,0px)));min-height:0}
   #panel#panel #pb .cta{position:absolute;left:0;right:0;bottom:0;margin:0;background:var(--bg);box-shadow:none}
 }
+/* dizionario: la voce sta direttamente sul fondo, divisa da una linea come le altre sezioni */
+#panel#panel #pb .more>.verse.dtx{margin:0;padding:14px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+#pb .tli[hidden]{display:none}
+#pb .altri{display:block;min-height:44px;padding:0;border:0;background:none;color:var(--accent);font:600 14px var(--ui);cursor:pointer}
 </style>
 
 <script>
