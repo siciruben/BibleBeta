@@ -15,7 +15,7 @@ html.solo body #panel#panel #pb:has(.cta){margin-bottom:calc(52px + max(16px,var
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Storia biblica</title>
-<meta name="theme-color" id="tc" content="#1c1c1e">
+<meta name="theme-color" id="tc" content="#f7f7f8">
 <script>(function(){var d=document.documentElement,t,s={};try{s=JSON.parse(localStorage.getItem('godeep:v1')||'{}').set||{};t=s.th}catch(e){}
 var p=s.pal;if(p&&p.auto)p=p.auto[matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'];
 if(p&&p.base){t=p.base;for(var k in p.vars)d.style.setProperty(k,p.vars[k]);}
@@ -594,6 +594,9 @@ header .ttl{display:none!important}
   html body:has(#psw) header .srch{grid-area:1/2!important}
 }
 </style>
+<script>/* colore della barra della finestra: segue subito il tema, e viene rimesso quando si torna su una pagina rimasta in memoria */
+(()=>{const agg=()=>{const m=document.getElementById('tc'),c=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();if(!m||!c)return;m.content=c;m.remove();document.head.append(m);};
+agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventListener('focus',agg);document.addEventListener('visibilitychange',()=>{if(!document.hidden)agg();});})();</script>
 </head>
 <body data-view="ev">
 <header>
@@ -1745,7 +1748,7 @@ document.getElementById('mbar').addEventListener('click',e=>{
 });
 })();
 </script>
-<script src="../tabbar.js?v=189"></script>
+<script src="../tabbar.js?v=192"></script>
 <script src="../sfuma.js?v=176"></script>
 <style>
 /* scheda di dettaglio: il tipo (Evento, Personaggio...) fa da intestazione, con aria sopra; la riga sotto e' secondaria */
