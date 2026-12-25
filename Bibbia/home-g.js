@@ -458,7 +458,8 @@ window.homeG=function(last,hadLast){
   const bid=B[last.bi].id;
   const verso=Math.max(1,(store.last&&store.last.id===bid&&store.last.c===last.c&&store.last.v)||1);
   const tok=++token;
-  carica().then(v=>{
+  document.body.classList.add('home-g');
+  window.homeGPronta=carica().then(v=>{
     dati.v=v;if(tok!==token)return;
     const nel=(v.byBook[bid]||[]).filter(e=>e.c===last.c);
     const ev=[...nel].reverse().find(e=>e.v<=verso)||nel[0]||null;
@@ -466,7 +467,9 @@ window.homeG=function(last,hadLast){
     document.body.classList.add('home-g');dipingi();
   }).catch(e=>{
     console.warn('Home: dati di Storia/Mappa non disponibili',e);
-    document.body.classList.remove('home-g');root.replaceChildren();
+    const tasto=document.createElement('button');tasto.type='button';tasto.className='g-riserva';
+    tasto.textContent=(hadLast?'Riprendi la lettura: ':'Comincia: ')+B[last.bi].n+' '+last.c;tasto.onclick=()=>go(last.bi,last.c,null);
+    root.replaceChildren(tasto);
   });
   return true;
 };
@@ -492,9 +495,8 @@ css.textContent=`
   body.home-on #bar#bar > #gbrand#gbrand#gbrand#gbrand#gbrand{display:block!important;position:absolute;left:24px;bottom:9px;height:40px;padding:0 4px;border:0;background:none;color:var(--ink);font:600 22px/40px -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif;letter-spacing:-.02em;pointer-events:auto;cursor:pointer}
   body.home-g #home#home .hwrap{max-width:1420px!important}
 }
-  body.home-g #home .hm-hero,body.home-g #home #hcont,body.home-g #home .hm-bento{display:none!important}
+  #hj .g-riserva{width:100%;height:48px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:600 15px var(--ui)}
   @media (min-width:761px){body.home-g #home .htop{display:none!important}}
-  body.home-g #home .hm-bento{grid-template-columns:minmax(0,1fr)}
   body.home-g #home #hj{display:block;margin:4px 0 24px}
   /* linea del tempo: se le nove epoche non ci stanno, scorre invece di comprimersi */
   #hj .g-thread{position:relative;display:grid;grid-template-columns:repeat(9,minmax(104px,1fr));overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}

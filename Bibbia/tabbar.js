@@ -1,4 +1,4 @@
-/* Barra in basso sul telefono: la voce aperta cambia subito, la bolla la raggiunge scorrendo dietro le icone.
+/* Barra in basso sul telefono: la bolla sta sempre sotto la voce aperta, con un piccolo rimbalzo quando compare.
    Per tornare indietro: togliere <script src=tabbar.js> dalle due pagine (e dall'elenco in sw.js). */
 (()=>{
 const bar=document.querySelector('#tabbar,#mbar');
@@ -19,15 +19,14 @@ ${B},${B}::before,${B} button,${B} button .tl{transition:none!important}
 document.head.append(css);
 
 const attiva=()=>tasti.findIndex(b=>b.classList.contains('on'));
-const KEY='bibbia:tab',R=document.documentElement,calma=matchMedia('(prefers-reduced-motion:reduce)');
+const R=document.documentElement,calma=matchMedia('(prefers-reduced-motion:reduce)');
 let ultima=null;
 const coperta=()=>R.classList.contains('arrivo')||R.classList.contains('riprendo');
-/* solo disegno: icone e schermata sono gia' al loro posto, si muovono la bolla e il nome */
-function scivola(da,i,w,largo){
+/* la bolla si allarga sul posto: non attraversa le altre voci, e il nome e' visibile da subito */
+function sboccia(x){
  if(calma.matches||!bar.animate)return;
- const x=k=>'translate3d('+(BORDO+k*(w+SPAZIO))+'px,0,0)';
- try{bar.animate([{transform:x(da),width:w+'px'},{transform:x(i),width:largo+'px'}],{duration:420,easing:'cubic-bezier(.32,.72,0,1)',pseudoElement:'::before'});
-  tasti[i].querySelector('.tl').animate([{opacity:0},{opacity:1}],{duration:200,delay:180,fill:'backwards'});}catch(e){}
+ const t='translate3d('+x+'px,0,0) scale(';
+ try{bar.animate([{transform:t+'.84)'},{transform:t+'1.04)',offset:.7},{transform:t+'1)'}],{duration:280,easing:'ease-out',pseudoElement:'::before'});}catch(e){}
 }
 function disponi(){
  if(!tel.matches){bar.classList.remove('tbx');return}
@@ -41,23 +40,15 @@ function disponi(){
  tasti.forEach((b,k)=>{b.style.setProperty('--w',(k===i?largo:w)+'px');b.style.setProperty('--pl',(w-ICONA)/2+'px');});
  bar.style.setProperty('--tx',BORDO+i*(w+SPAZIO)+'px');
  bar.style.setProperty('--tw',largo+'px');
- if(coperta())return;
- if(ultima!==null&&ultima!==i)scivola(ultima,i,w,largo);
- ultima=i;
+ if(coperta()||ultima===i)return;
+ ultima=i;sboccia(BORDO+i*(w+SPAZIO));
 }
-/* arrivo da un'altra pagina: la bolla parte dalla voce di prima, appena la schermata si vede */
-function arriva(){
- if(coperta())return;
- let da=null;try{da=sessionStorage.getItem(KEY);sessionStorage.removeItem(KEY)}catch(e){}
- if(da!==null)ultima=+da;
- disponi();
-}
-new MutationObserver(arriva).observe(R,{attributes:true,attributeFilter:['class']});
-addEventListener('pagehide',()=>{const i=attiva();if(tel.matches&&i>=0)try{sessionStorage.setItem(KEY,i)}catch(e){}});
-addEventListener('pagereveal',arriva);addEventListener('pageshow',arriva);
+/* arrivo da un'altra pagina: il rimbalzo parte quando la schermata si vede */
+new MutationObserver(disponi).observe(R,{attributes:true,attributeFilter:['class']});
+addEventListener('pageshow',e=>{if(e.persisted){ultima=null;disponi()}});
 const oss=new MutationObserver(disponi);
 tasti.forEach(b=>oss.observe(b,{attributes:true,attributeFilter:['class']}));
 addEventListener('resize',disponi);tel.addEventListener('change',disponi);
 if(document.fonts)document.fonts.ready.then(disponi);
-arriva();
+disponi();
 })();
