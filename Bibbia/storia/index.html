@@ -1575,7 +1575,7 @@ mqD.addEventListener('change',poi);
 poi();
 })();
 </script>
-<script src="../segpill.js?v=172"></script>
+<script src="../segpill.js?v=173"></script>
 <script>
 /* La barra in alto (app installata e browser) segue il tema, come in Bibbia e Mappa */
 (function(){
@@ -1765,7 +1765,12 @@ document.getElementById('mbar').addEventListener('click',e=>{
 #panel#panel #pb:has(.cta){display:flex;flex-direction:column;padding-bottom:0}
 #panel#panel #pb:has(.cta)>*{flex:none}
 #panel#panel #pb:has(.cta)>.more{flex:1 0 auto}
-#panel#panel #pb .cta{margin-top:auto;gap:8px;padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px))}
+/* il piede ha lo stesso fondo della scheda e la occupa da bordo a bordo: niente riquadro */
+#panel#panel #pb .cta{margin:auto calc(-1 * var(--px,18px)) 0;gap:8px;padding:12px var(--px,18px) max(16px,env(safe-area-inset-bottom,0px));background:inherit}
+#panel#panel #pb,#panel#panel #pb:has(.cta)>.more{background:inherit}
+/* chiudi e traduci: stessa misura delle X delle altre finestre */
+#panel#panel #px,#panel#panel #ptr{flex:none;width:44px;height:44px}
+#panel#panel #px svg,#panel#panel #ptr svg{width:20px;height:20px}
 </style>
 
 </body>

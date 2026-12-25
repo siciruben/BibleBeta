@@ -44,18 +44,7 @@ const via=u=>new URL(u,location.href).pathname.replace(/index\.html$/,'');
 const chiave=p=>'bibbia:voce:'+p;
 const segna=()=>{try{if(window.navigation)sessionStorage.setItem(chiave(via(location.href)),navigation.currentEntry.key)}catch(e){}};
 addEventListener('pageshow',segna);addEventListener('pagehide',segna);
-let inCorso=0;
-addEventListener('pageshow',()=>{inCorso=0});
-window.vaiA=u=>{
-  if(Date.now()-inCorso<1200)return;
-  inCorso=Date.now();
-  try{const n=window.navigation,t=new URL(u,location.href);
-    if(n&&!t.hash){const qui=n.currentEntry.index,p=via(t.href),ultima=sessionStorage.getItem(chiave(p));
-      const l=n.entries().filter(e=>e.index!==qui&&e.url&&via(e.url)===p).sort((a,b)=>Math.abs(a.index-qui)-Math.abs(b.index-qui));
-      const e=l.find(x=>x.key===ultima)||l[0];
-      if(e){segna();const r=n.traverseTo(e.key);
-        /* se il ritorno non riesce si apre la pagina, per non lasciare il pulsante muto */
-        r.committed.catch(()=>{inCorso=0;location.href=u});r.finished.catch(()=>{});return}}
-  }catch(e){}
-  location.href=u};
+/* si apre sempre la pagina: tornare indietro nella cronologia su iPhone a volte non faceva nulla
+   e il pulsante restava muto. Il punto in cui si era lo ricordano le pagine stesse. */
+window.vaiA=u=>{location.href=u};
 })();
