@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v195';
+const CACHE_NAME = 'bibbia-shell-v197';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
@@ -156,7 +156,7 @@ self.addEventListener('fetch', event => {
      La chiave comprende ?v=: quando cambia, la pagina nuova non riceve lo script vecchio.
      A ogni modifica di questi file va aumentato ?v= (nelle pagine e in FILES_TO_CACHE). */
 
-  const script = url.pathname.match(/\/(barre|segpill|home-g)\.js$/);
+  const script = url.pathname.match(/\/(barre|segpill|home-g|tabbar|sfuma|scorri)\.js$/);
   if (script) {
     event.respondWith(cachedFirst(event, './' + script[1] + '.js' + url.search, request.url));
     return;

@@ -264,7 +264,7 @@ textarea.note{width:100%;min-height:120px;resize:vertical;border-radius:12px;bor
 /* tablet */
 @media (max-width:1180px){
   #body{grid-template-columns:minmax(0,1fr) 380px}
-  #nav{position:fixed;z-index:65;left:0;top:0;bottom:0;width:min(340px,88vw);padding-top:env(safe-area-inset-top);transform:translateX(-102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:var(--shadow)}
+  #nav{position:fixed;z-index:65;left:0;top:0;bottom:0;width:min(340px,88vw);padding-top:env(safe-area-inset-top);transform:translateX(-102%);transition:transform .5s cubic-bezier(.32,.72,0,1);box-shadow:var(--shadow)}
   #nav.open{transform:none}
   #navtoggle{display:grid}
 }
@@ -275,7 +275,7 @@ textarea.note{width:100%;min-height:120px;resize:vertical;border-radius:12px;bor
   #chapter{padding:22px 18px 18px}
   #chapter h1{font-size:34px}
   .pager{padding:6px 18px calc(70px + env(safe-area-inset-bottom))}
-  #insp{position:fixed;z-index:40;left:0;right:0;bottom:0;height:62%;border-left:0;border-radius:20px 20px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.28);transform:translateY(104%);transition:transform .32s cubic-bezier(.2,.8,.2,1),height .25s;background:var(--bg2)}
+  #insp{position:fixed;z-index:40;left:0;right:0;bottom:0;height:62%;border-left:0;border-radius:20px 20px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.28);transform:translateY(104%);transition:transform .5s cubic-bezier(.32,.72,0,1),height .4s cubic-bezier(.32,.72,0,1);background:var(--bg2)}
   #insp.open{transform:none}
   #insp.tall{height:92%}
   .grab{display:block;width:100%;padding:8px 0 2px}
@@ -1918,7 +1918,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 <script src="scorri.js?v=193"></script>
 </head>
 <body>
-<style>@media (max-width:760px){#insp:not(.open){visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),height .25s,visibility 0s .32s}}</style>
+<style>@media (max-width:760px){#insp:not(.open){visibility:hidden;transition:transform .5s cubic-bezier(.32,.72,0,1),height .4s cubic-bezier(.32,.72,0,1),visibility 0s .5s}}</style>
 <style>.tr-avviso{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;margin:12px 0;padding:12px 12px 12px 14px;border-radius:16px;background:color-mix(in srgb,var(--accent) 8%,var(--card));font:13px/1.35 var(--ui);font-style:normal;text-align:left;color:var(--ink2)}
 .tr-avviso>svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tr-avviso .tr-testo{flex:1;min-width:0}.tr-avviso b{display:block;margin-bottom:2px;font-size:14px;color:var(--ink)}
@@ -5212,8 +5212,8 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 @media (orientation:portrait) and (min-width:761px) and (max-width:1366px) and (pointer:coarse){
   body:not(.home-on) #body{grid-template-columns:minmax(0,1fr)!important}
   #insp{position:fixed!important;z-index:40!important;top:auto!important;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:auto;height:60%!important;
-    transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),height .25s,visibility 0s .32s;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 -8px 40px rgba(0,0,0,.18)!important}
-  #insp.open{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1),height .25s}
+    transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .5s cubic-bezier(.32,.72,0,1),height .4s cubic-bezier(.32,.72,0,1),visibility 0s .5s;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 -8px 40px rgba(0,0,0,.18)!important}
+  #insp.open{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.32,.72,0,1),height .4s cubic-bezier(.32,.72,0,1)}
   #insp.tall{height:calc(100% - var(--barb,70px) - 24px)!important}
   #insp .grab{display:block;width:100%;padding:10px 0 2px;touch-action:none}
   #insp .grab i{display:block;width:38px;height:5px;border-radius:3px;background:var(--ink3);opacity:.5;margin:0 auto}
@@ -5331,28 +5331,41 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 #home#home#home #hgreet{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important}
 </style>
 <style>
-/* telefono: piani e personaggio sono fogli dal basso a tutta larghezza, con la pagina dietro in ombra */
+/* telefono: piani e personaggio sono fogli dal basso a tutta larghezza */
 @media(max-width:760px){
   #plpop#plpop#plpop,#pepop#pepop#pepop{box-sizing:border-box;left:0;right:0;width:auto;max-width:none;border-radius:26px 26px 0 0;border-width:1px 0 0;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}
-  body:has(#pop.on) #scrim#scrim#scrim.on,body:has(#plpop.on) #scrim#scrim#scrim.on,body:has(#pepop.on) #scrim#scrim#scrim.on{background:rgba(0,0,0,.32)!important}
 }
 </style>
 <style>
 /* v140: su telefono tutte le tendine dal basso si comportano come Libri/Salvati (stessa maniglia, stessa animazione) */
 @media(max-width:760px){
-  body .pop.pop:not(#_){display:block;padding-top:0;visibility:hidden;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
-  body .pop.pop.on:not(#_){visibility:visible;transform:none;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  body .pop.pop:not(#_){display:block;padding-top:0;visibility:hidden;transform:translateY(105%);transition:transform .5s cubic-bezier(.32,.72,0,1),visibility 0s .5s}
+  body .pop.pop.on:not(#_){visibility:visible;transform:none;transition:transform .5s cubic-bezier(.32,.72,0,1)}
   body .pop.pop:not(#_)::before{content:"";display:block;position:sticky;top:0;z-index:3;height:28px;margin:0;border:0;border-radius:0;opacity:1;
     background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='5'%3E%3Crect width='38' height='5' rx='2.5' fill='%238e8e93' fill-opacity='.55'/%3E%3C/svg%3E") center 9px/38px 5px no-repeat var(--card)}
   .scrim.on{animation:nbaskin .25s ease-out}
   .pl-ov{-webkit-backdrop-filter:none;backdrop-filter:none;animation:nbaskin .25s ease-out;transition:opacity .25s}
-  .pl-box{animation:plsu .3s cubic-bezier(.2,.8,.2,1);transition:transform .25s cubic-bezier(.2,.8,.2,1);overscroll-behavior:contain}
+  .pl-box{animation:plsu .5s cubic-bezier(.32,.72,0,1);transition:transform .45s cubic-bezier(.32,.72,0,1);overscroll-behavior:contain}
   .pl-grab{display:block;background:rgba(142,142,147,.55);width:38px;margin-top:-3px}
   .pl-ov.out{opacity:0;pointer-events:none}
   .pl-ov.out .pl-box{transform:translateY(105%)!important}
 }
 @keyframes plsu{from{transform:translateY(105%)}}
 @media(prefers-reduced-motion:reduce){.pop.pop.pop,.pl-ov,.pl-box,.scrim.on{transition:none!important;animation:none!important}}
+</style>
+<style>
+/* telefono: tendine dal basso */
+@media(max-width:760px){
+  /* il piano della tendina e' pronto prima di muoversi: niente scatto alla partenza */
+  #nav,#insp,.pop{will-change:transform}
+  /* la tendina alta arriva sotto i pulsanti: niente ombra ne' sfumatura, che li' diventavano una fascia grigia */
+  #nav#nav,#insp#insp.tall,#pop#pop,#opop#opop{box-shadow:none}
+  /* quelle a meta' altezza: solo un filo per staccarle dal testo, niente ombra grigia */
+  #insp#insp:not(.tall),#vpop#vpop,#plpop#plpop,#pepop#pepop{box-shadow:0 -1px 0 var(--line)}
+  /* la fessura tra pulsanti e tendina resta del colore della pagina, senza righe di testo a meta' */
+  body.nav-open:not(.home-on) #bar::after,body:not(.home-on):has(#pop.on) #bar::after,body:not(.home-on):has(#opop.on) #bar::after,body:not(.home-on):has(#insp.open.tall) #bar::after{content:"";position:absolute;left:0;right:0;top:100%;height:6px;background:var(--bg);pointer-events:none}
+  html:has(body.nav-open) #sfuma,html:has(body.search-open) #sfuma,html:has(body.pop-open) #sfuma,html:has(#insp.open.tall) #sfuma{display:none}
+}
 </style>
 </body>
 </html>

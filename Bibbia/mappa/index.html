@@ -96,8 +96,8 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
   /* tendina: altezza fissa, si muove solo con transform (scorre fluida) */
   #panel{left:0;right:0;top:calc(env(safe-area-inset-top) + 62px + var(--topx,0px));bottom:var(--bar);border-radius:22px 22px 0 0;border-bottom:0;
     background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;
-    transform:translate3d(0,110%,0);transition:transform .38s cubic-bezier(.22,1,.36,1),visibility 0s;will-change:transform}
-  body[data-sheet="hidden"] #panel{visibility:hidden;transition:transform .38s cubic-bezier(.22,1,.36,1),visibility 0s .38s}
+    transform:translate3d(0,110%,0);transition:transform .5s cubic-bezier(.32,.72,0,1),visibility 0s;will-change:transform}
+  body[data-sheet="hidden"] #panel{visibility:hidden;transition:transform .5s cubic-bezier(.32,.72,0,1),visibility 0s .5s}
   #panel.dragging{transition:none!important}
   #panel .phead,#panel .tabs{display:none}
   #panel .grab,#panel .pbody{touch-action:none}
