@@ -597,6 +597,7 @@ header .ttl{display:none!important}
 <script>/* colore della barra della finestra: segue subito il tema, e viene rimesso quando si torna su una pagina rimasta in memoria */
 (()=>{const agg=()=>{const m=document.getElementById('tc'),c=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();if(!m||!c)return;m.content=c;m.remove();document.head.append(m);};
 agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventListener('focus',agg);document.addEventListener('visibilitychange',()=>{if(!document.hidden)agg();});})();</script>
+<script src="../scorri.js?v=193"></script>
 </head>
 <body data-view="ev">
 <header>
@@ -1630,7 +1631,7 @@ new ResizeObserver(()=>{
 /* Storia ricorda sezione, punto e scheda aperta: tornando si ritrova tutto com'era */
 (()=>{
 const K='storia:dove';
-const salva=()=>{if(window.daCapoStoria||document.documentElement.classList.contains('riprendo'))return;
+const salva=()=>{if(window.scorrendo||window.daCapoStoria||document.documentElement.classList.contains('riprendo'))return;
   const c=document.body.classList.contains('p-open')||mqD.matches?curCard:null;
   const sel=c&&c.isConnected?['i','j','id','b'].filter(k=>c.dataset[k]!==undefined).map(k=>`.ev[data-${k}="${c.dataset[k]}"]`)[0]:null;
   try{sessionStorage.setItem(K,JSON.stringify({view,evMode,y:scrollY,sel}));}catch(e){}};
@@ -1646,11 +1647,10 @@ if(!s||/^#(era|p)-/.test(location.hash)||window.soloScheda)return;
 history.scrollRestoration='manual';
 (async()=>{
   evMode=s.evMode;await setView(s.view);
-  let n=0,fermo=false;['wheel','touchstart','pointerdown'].forEach(t=>addEventListener(t,()=>{fermo=true;},{once:true,passive:true}));
+  let fermo=false;['wheel','touchstart','pointerdown'].forEach(t=>addEventListener(t,()=>{fermo=true;},{once:true,passive:true}));
   const mostra=()=>document.documentElement.classList.remove('riprendo');
-  const prova=()=>{if(fermo)return mostra();scrollTo({top:s.y,behavior:'instant'});
-    if(Math.abs(scrollY-s.y)>2&&++n<30)return setTimeout(prova,100);
-    const c=s.sel&&document.querySelector(s.sel);if(c)openPanel(c);requestAnimationFrame(mostra);};
+  const prova=()=>{mostra();if(fermo)return;scorri(document.scrollingElement,s.y);
+    const c=s.sel&&document.querySelector(s.sel);if(c)openPanel(c);};
   setTimeout(prova,0);
 })();
 })();
@@ -1749,7 +1749,7 @@ document.getElementById('mbar').addEventListener('click',e=>{
 })();
 </script>
 <script src="../tabbar.js?v=192"></script>
-<script src="../sfuma.js?v=176"></script>
+<script src="../sfuma.js?v=195"></script>
 <style>
 /* scheda di dettaglio: il tipo (Evento, Personaggio...) fa da intestazione, con aria sopra; la riga sotto e' secondaria */
 #panel#panel .ph{box-sizing:border-box;min-height:64px;padding:18px 14px 6px 20px}

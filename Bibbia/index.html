@@ -292,7 +292,7 @@ body{font-feature-settings:"kern","liga";overscroll-behavior:none}
 #body{position:relative}
 #bar{position:relative;z-index:80;pointer-events:auto;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(26px);backdrop-filter:saturate(180%) blur(26px)}
 #bar button{position:relative;z-index:1;pointer-events:auto}
-#prog{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;pointer-events:none}
+#prog{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;pointer-events:none}
 .brand{font-family:var(--serif);font-weight:600;letter-spacing:.2em;font-size:13px;color:var(--ink);cursor:pointer}
 .titlebtn{font-family:var(--serif);font-size:18px;font-weight:600}
 .seg{background:var(--gfill);box-shadow:0 0 0 1px var(--gline) inset}
@@ -1915,6 +1915,7 @@ body.home-on #navpill{visibility:hidden}
 <script>/* colore della barra della finestra: segue subito il tema, e viene rimesso quando si torna su una pagina rimasta in memoria */
 (()=>{const agg=()=>{const m=document.getElementById('tc'),c=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();if(!m||!c)return;m.content=c;m.remove();document.head.append(m);};
 agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventListener('focus',agg);document.addEventListener('visibilitychange',()=>{if(!document.hidden)agg();});})();</script>
+<script src="scorri.js?v=193"></script>
 </head>
 <body>
 <style>@media (max-width:760px){#insp:not(.open){visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),height .25s,visibility 0s .32s}}</style>
@@ -2207,11 +2208,10 @@ function apriRichiesta(){if(soloCerca)return;let v=null;try{v=sessionStorage.get
     await go(r.bi,r.c,r.v,{noHash:!location.hash,quiet:true,keepHome:subito});const chiesta=vaiHome(),torna=daStoria(),vista=vistaLasciata();
     if(chiesta||(vista?vista.home:(!torna&&!hadHash)))showHome();else if(S.home)hideHome();
     if(S.home)await window.homeGPronta;
-    /* la Home va portata alla sua altezza PRIMA di mostrarla: dopo si vedrebbe il salto */
     let alta=vista&&vista.home?vista:null;
     if(chiesta)try{const v=JSON.parse(sessionStorage.getItem('bibbia:vista'));if(v&&v.home&&v.top)alta=v;}catch(e){}
-    if(alta&&S.home){const el=$('#home');for(let n=0;n<10;n++){el.scrollTo({top:alta.top,behavior:'instant'});if(Math.abs(el.scrollTop-alta.top)<=2)break;await new Promise(r=>setTimeout(r,50));}}
     apriRichiesta();mostraArrivo();if(soloCerca)window.cercaPronta=true;
+    if(alta&&S.home)scorri($('#home'),alta.top);
     if(vista&&!vista.home&&!chiesta)riprendiPosizione(vista);
     clearTimeout(guardia);if(avviso)avviso.remove();try{sessionStorage.removeItem('bibbia:riprova');}catch(e){}
     if(!S.home&&(torna||!hadHash))riprendiPunto();
@@ -2226,10 +2226,10 @@ function apriRichiesta(){if(soloCerca)return;let v=null;try{v=sessionStorage.get
 addEventListener('pagehide',()=>{if(soloCerca)return;try{sessionStorage.setItem('bibbia:vista',JSON.stringify({home:!!S.home,bi:S.bi,c:S.c,top:S.home?document.getElementById('home').scrollTop:scrEl().scrollTop}));}catch(e){}});
 function vistaLasciata(){try{const n=performance.getEntriesByType('navigation')[0];if(!n||n.type!=='back_forward')return null;const v=JSON.parse(sessionStorage.getItem('bibbia:vista'));return v&&(v.home||(v.bi===S.bi&&v.c===S.c))?v:null;}catch(e){return null;}}
 /* il contenuto arriva a pezzi: si riprova finche' la pagina e' abbastanza lunga */
-function riprendiPosizione(v){let n=0;const prova=()=>{const el=v.home?document.getElementById('home'):scrEl();el.scrollTop=v.top;if(Math.abs(el.scrollTop-v.top)>2&&++n<20)setTimeout(prova,100);};setTimeout(prova,50);}
+function riprendiPosizione(v){scorri(v.home?document.getElementById('home'):scrEl(),v.top);}
 /* il punto di lettura: si salva uscendo dal capitolo e si riprende tornandoci */
 function salvaPunto(){if(S.home||soloCerca)return;try{sessionStorage.setItem('bibbia:punto',JSON.stringify([S.bi,S.c,scrEl().scrollTop]));}catch(e){}}
-function riprendiPunto(){try{const p=JSON.parse(sessionStorage.getItem('bibbia:punto'));if(p&&p[0]===S.bi&&p[1]===S.c)requestAnimationFrame(()=>{scrEl().scrollTop=p[2];});}catch(e){}}
+function riprendiPunto(){try{const p=JSON.parse(sessionStorage.getItem('bibbia:punto'));if(p&&p[0]===S.bi&&p[1]===S.c)scorri(scrEl(),p[2]);}catch(e){}}
 addEventListener('pagehide',salvaPunto);
 /* Storia lascia questo segno quando si tocca "Bibbia": vale una volta sola */
 function daStoria(){if(soloCerca)return false;try{const v=sessionStorage.getItem('bibbia:lettura');sessionStorage.removeItem('bibbia:lettura');return !!v;}catch(e){return false;}}
@@ -2358,6 +2358,9 @@ function setVersion(code){
 }
 
 /* ---------- navigation panel ---------- */
+/* porta un elemento al centro del suo elenco senza scrollIntoView, che su iPhone sposta anche le pagine che lo contengono */
+function centra(el){let box=el.parentElement;while(box&&box!==document.body&&!(box.scrollHeight>box.clientHeight+1&&/auto|scroll/.test(getComputedStyle(box).overflowY)))box=box.parentElement;
+  if(!box||box===document.body)return;const r=el.getBoundingClientRect(),b=box.getBoundingClientRect();box.scrollTop+=r.top+r.height/2-(b.top+b.height/2);}
 function buildNav(){
   const list=$('#navlist');list.replaceChildren();
   if(S.navView==='saved'){return buildSaved(list);}
@@ -2373,7 +2376,7 @@ function buildNav(){
     });
     list.append(ul);
   });
-  const open=$('.book.on',list);if(open&&!S.navScrolled){S.navScrolled=1;requestAnimationFrame(()=>open.scrollIntoView({block:'center'}));}
+  const open=$('.book.on',list);if(open&&!S.navScrolled){S.navScrolled=1;requestAnimationFrame(()=>centra(open));}
 }
 function chipsFor(i){
   const b=B[i],on=i===S.bi,wrap=h('div',{class:'chipswrap'});
@@ -2453,7 +2456,8 @@ async function go(bi,c,v,opt={}){
   const rd=$('#reader');rd.style.scrollBehavior='auto';
   const tv=S.v||fv;
   const se=scrEl();
-  if(tv){const el=$('#v'+tv);if(el){if(docMode())se.scrollTop=Math.max(0,el.getBoundingClientRect().top+se.scrollTop-viewTop()-120);else rd.scrollTop=Math.max(0,el.offsetTop-120);}}else se.scrollTop=0;
+  se.scrollTop=0;rd.scrollTop=0;
+  if(tv&&$('#v'+tv))scorri(docMode()?se:rd,()=>{const el=$('#v'+tv);return !el?0:docMode()?el.getBoundingClientRect().top+se.scrollTop-viewTop()-120:el.offsetTop-120;});
   rd.style.scrollBehavior='';
   if(fv){const fe=$('#v'+fv);if(fe){
     const end=()=>{fe.classList.remove('flash','sel');};
@@ -2690,7 +2694,7 @@ async function renderInspector(){
   translateHeader.title=onCom?'Traduci il testo completo dei commenti':'';
   translateHeader.onclick=()=>{if(onCom){S.comFull=!comOn();store.set.comTr=S.comFull;save();}else lexItalianMode=!lexItalianMode;translateHeader.textContent=trOn()?'Italiano attivo':'Traduci';renderInspector();};
   $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));
-  const at=$('#tabs [aria-selected="true"]');if(at&&at.scrollIntoView)at.scrollIntoView({inline:'center',block:'nearest'});
+  const at=$('#tabs [aria-selected="true"]');if(at){const box=$('#tabs'),r=at.getBoundingClientRect(),b=box.getBoundingClientRect();box.scrollLeft+=r.left+r.width/2-(b.left+b.width/2);}
   if(S.tab==='lex'&&S.word){$('#irf').textContent=S.word.standalone?'Lessico':B[S.bi].n+' '+S.c+':'+S.v;$('#isb').textContent=S.word.standalone?'Numero Strong '+sdisp(S.word.s):'Parola selezionata';return paneLex();}
   if(!S.v){
     if(S.tab==='note'){$('#irf').textContent='Note';$('#isb').textContent='Libreria personale';return paneNotesLibrary();}
@@ -3504,7 +3508,7 @@ async function loadText(onprog){
   textLoading.ver=ver;
   return textLoading;
 }
-function openSearch(){document.body.classList.add('search-open');$('#smodal').classList.add('on');$('#scrim').classList.add('on');S.scrimFor='search';const q=$('#q');q.focus();q.select();runSearch();}
+function openSearch(){document.body.classList.add('search-open');$('#smodal').classList.add('on');$('#scrim').classList.add('on');S.scrimFor='search';const q=$('#q');q.focus({preventScroll:true});q.select();runSearch();}
 function closeSearch(){$('#q').blur();if(soloCerca&&window.parent.chiudiCerca)parent.chiudiCerca();document.body.classList.remove('search-open');$('#smodal').classList.remove('on');if(S.scrimFor==='search')$('#scrim').classList.remove('on');}
 let sTimer,sScope='text',sSeq=0;
 /* computer (mouse e finestra larga): cercando dalla home, il passo si apre nella home; altrove come sempre */
@@ -3608,7 +3612,7 @@ async function openStrong(s){if(soloCerca){parent.apriDaCerca('','strong:'+s);re
 /* ---------- UI bindings ---------- */
 function bindUI(){
   setBarB();addEventListener('resize',setBarB);addEventListener('orientationchange',()=>setTimeout(setBarB,250));
-  $('#titlebtn').onclick=()=>{if(matchMedia('(max-width:1180px)').matches){$('#nav').classList.contains('open')?closeNav():openNav();}else{S.navOpenBook=S.bi;buildNav();const on=$('.book.on');on&&on.scrollIntoView({block:'center'});}};
+  $('#titlebtn').onclick=()=>{if(matchMedia('(max-width:1180px)').matches){$('#nav').classList.contains('open')?closeNav():openNav();}else{S.navOpenBook=S.bi;buildNav();const on=$('.book.on');on&&centra(on);}};
   $('#prev').onclick=()=>{const p=prevCh();p&&go(p.bi,p.c,null);};
   $('#next').onclick=()=>{const p=nextCh();p&&go(p.bi,p.c,null);};
   $('#searchbtn').onclick=openSearch;$('#sclose').onclick=()=>{let torna=false;try{torna=!!sessionStorage.getItem('bibbia:ritorno');sessionStorage.removeItem('bibbia:ritorno');}catch(e){}closeSearch();if(torna)history.back();};
@@ -4084,7 +4088,7 @@ if(SW_OK){
    toglie la copia dell'app salvata sul dispositivo e la riscarica, cosi' alla riapertura parte la versione nuova.
    I dati scaricati per l'uso offline (cache "data") restano. */
 (function(){
-  const APP_BUILD='2026-12-25T20:00:00+01:00';
+  const APP_BUILD='2026-12-25T23:00:00+01:00';
   const btn=document.getElementById('appupdatebtn'),hint=document.getElementById('appupdatehint');if(!btn)return;
   const say=t=>{hint.textContent=t;};
   /* impronta (ETag o data di modifica) della pagina online: letta all'apertura e riletta al tocco su Aggiorna.
@@ -5300,7 +5304,7 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 }
 </style>
 <script src="barre.js?v=159"></script>
-<script src="sfuma.js?v=176"></script>
+<script src="sfuma.js?v=195"></script>
 <script src="home-g.js?v=187"></script>
 <style>
 /* Piani di lettura: si aprono dal pulsante nella barra, non stanno piu' nella Home */
