@@ -1719,7 +1719,7 @@ document.getElementById('mbar').addEventListener('click',e=>{
 })();
 </script>
 <script src="../tabbar.js?v=170"></script>
-<script src="../sfuma.js"></script>
+<script src="../sfuma.js?v=176"></script>
 <style>
 /* scheda di dettaglio: il tipo (Evento, Personaggio...) fa da intestazione, con aria sopra; la riga sotto e' secondaria */
 #panel#panel .ph{box-sizing:border-box;min-height:64px;padding:18px 14px 6px 20px}
@@ -1766,11 +1766,20 @@ document.getElementById('mbar').addEventListener('click',e=>{
 #panel#panel #pb:has(.cta)>*{flex:none}
 #panel#panel #pb:has(.cta)>.more{flex:1 0 auto}
 /* il piede ha lo stesso fondo della scheda e la occupa da bordo a bordo: niente riquadro */
-#panel#panel #pb .cta{margin:auto calc(-1 * var(--px,18px)) 0;gap:8px;padding:12px var(--px,18px) max(16px,env(safe-area-inset-bottom,0px));background:inherit}
+#panel#panel #pb .cta{margin:auto calc(-1 * var(--px,18px)) 0;gap:8px;padding:12px var(--px,18px) max(16px,env(safe-area-inset-bottom,0px));background:inherit;box-shadow:0 48px 0 0 var(--bg)}
 #panel#panel #pb,#panel#panel #pb:has(.cta)>.more{background:inherit}
 /* chiudi e traduci: stessa misura delle X delle altre finestre */
 #panel#panel #px,#panel#panel #ptr{flex:none;width:44px;height:44px}
 #panel#panel #px svg,#panel#panel #ptr svg{width:20px;height:20px}
+/* telefono: niente tagli netti, il contenuto si dissolve come nel resto dell'app */
+@media(max-width:760px){
+  body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(104px + env(safe-area-inset-bottom,0px));z-index:8;pointer-events:none;background:linear-gradient(transparent,var(--bg) 80%)}
+  #panel#panel .ph{position:relative;z-index:3}
+  #panel#panel .ph::after,#panel#panel #pb .cta::before{content:"";position:absolute;left:0;right:0;height:32px;pointer-events:none}
+  #panel#panel .ph::after{top:100%;height:20px;background:linear-gradient(var(--bg),transparent)}
+  #panel#panel #pb .cta{border-top:0}
+  #panel#panel #pb .cta::before{bottom:100%;background:linear-gradient(transparent,var(--bg))}
+}
 </style>
 
 </body>

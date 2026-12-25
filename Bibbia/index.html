@@ -2196,10 +2196,12 @@ function apriRichiesta(){let v=null;try{v=sessionStorage.getItem('bibbia:apri');
     await go(r.bi,r.c,r.v,{noHash:!location.hash,quiet:true,keepHome:subito});const chiesta=vaiHome(),torna=daStoria(),vista=vistaLasciata();
     if(chiesta||(vista?vista.home:(!torna&&!hadHash)))showHome();else if(S.home)hideHome();
     if(S.home)await window.homeGPronta;
+    /* la Home va portata alla sua altezza PRIMA di mostrarla: dopo si vedrebbe il salto */
+    let alta=vista&&vista.home?vista:null;
+    if(chiesta)try{const v=JSON.parse(sessionStorage.getItem('bibbia:vista'));if(v&&v.home&&v.top)alta=v;}catch(e){}
+    if(alta&&S.home){const el=$('#home');for(let n=0;n<10;n++){el.scrollTo({top:alta.top,behavior:'instant'});if(Math.abs(el.scrollTop-alta.top)<=2)break;await new Promise(r=>setTimeout(r,50));}}
     apriRichiesta();mostraArrivo();
-    if(vista&&!chiesta)riprendiPosizione(vista);
-    /* tornando alla Home da un'altra sezione si riprende alla stessa altezza */
-    if(chiesta)try{const v=JSON.parse(sessionStorage.getItem('bibbia:vista'));if(v&&v.home&&v.top)riprendiPosizione(v);}catch(e){}
+    if(vista&&!vista.home&&!chiesta)riprendiPosizione(vista);
     clearTimeout(guardia);if(avviso)avviso.remove();try{sessionStorage.removeItem('bibbia:riprova');}catch(e){}
     if(!S.home&&(torna||!hadHash))riprendiPunto();
     if(!sheetMode()&&S.v)renderInspector();
@@ -5229,7 +5231,7 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 }
 </style>
 <script src="barre.js?v=158"></script>
-<script src="sfuma.js"></script>
+<script src="sfuma.js?v=176"></script>
 <script src="home-g.js?v=168"></script>
 <style>
 /* Piani di lettura: si aprono dal pulsante nella barra, non stanno piu' nella Home */
