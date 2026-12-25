@@ -1706,7 +1706,7 @@ q.addEventListener('input',()=>{if(tel.matches&&q.value)scrollTo({top:0});});
 const segno=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
 document.getElementById('mbar').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const g=b.dataset.go;
-  if(g==='home'){segno('bibbia:home','1');location.href='../index.html';}
+  if(g==='home'){segno('bibbia:home','1');(window.vaiA||(u=>{location.href=u}))('../index.html');}
   else if(g==='books'){segno('bibbia:lettura','1');segno('bibbia:apri','books');vaiA('../index.html');}
   else if(g==='search'){segno('bibbia:lettura','1');segno('bibbia:apri','search');vaiA('../index.html');}
   else if(g==='map'){location.href='../mappa/index.html?back=storia';}
