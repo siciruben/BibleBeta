@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v183';
+const CACHE_NAME = 'bibbia-shell-v185';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
@@ -29,6 +29,7 @@ const FILES_TO_CACHE = [
   './fonts/inter-latin-ext-wght-normal.woff2',
   './fonts/inter-latin-ext-wght-italic.woff2',
   './storia/index.html',
+  './fonts/web.css',
   './storia/data/people.json',
   './storia/data/events.json',
   './storia/data/events_it.json',
@@ -94,6 +95,9 @@ self.addEventListener('fetch', event => {
 
   // Non intercettare richieste verso altri siti.
   if (url.origin !== self.location.origin) return;
+
+  // I contenuti scaricabili li salva l'app stessa: qui non si tiene una seconda copia.
+  if (url.pathname.includes('/contenuti/')) return;
 
   /* PAGINA PRINCIPALE */
 
