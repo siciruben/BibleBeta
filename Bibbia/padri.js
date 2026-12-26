@@ -82,6 +82,27 @@ css.textContent+=`
 body.pa-aperto #scrim{z-index:1001}body.pa-aperto #pop{z-index:1002}
 #padri .pa-w.pa-leggi.pa-lib{max-width:1100px;padding-left:18px;padding-right:18px}
 #padri .pa-cv{position:relative}#padri .pa-perc{position:absolute;right:6cqw;bottom:8cqw;font-style:normal;font-weight:700;font-size:max(9px,8cqw);line-height:1;padding:4px 5px;border-radius:99px;background:rgba(255,255,255,.22)}
+#padri{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}body.pa-aperto{overflow:hidden;overscroll-behavior:none}
+#padri .pa-bar{z-index:2}#padri .pa-lib h1{margin-top:22px}
+#padri .pa-fila{padding:14px 10px;margin:-14px -10px}
+@media(min-width:761px){
+#padri{z-index:79}
+#padri .pa-sopra{position:fixed;top:0;left:0;right:0;height:84px;z-index:2;background:linear-gradient(var(--bg) 62%,transparent);pointer-events:none}
+body.pa-aperto .pop{z-index:1002}
+body.pa-aperto #bar#bar #pl{visibility:visible}
+body.pa-aperto #bar#bar #navpill,body.pa-aperto #bar#bar>#gbrand#gbrand#gbrand#gbrand#gbrand#gbrand{display:none!important}
+body.pa-aperto #psw#psw::before{opacity:0!important}
+body.pa-aperto #psw#psw>button{color:var(--ink2)!important;font-weight:600!important}
+body.pa-aperto #bar#bar #pcap>#padribtn{color:var(--accent)!important}
+#pa-sin .pa-fila{display:flex;gap:8px;align-items:center}
+body #bar#bar #pa-sin button{display:inline-flex!important;align-items:center;justify-content:center;width:auto;min-width:40px;height:40px!important;margin:0;padding:0;border:0!important;border-radius:999px;background:var(--card)!important;box-shadow:0 0 0 1px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.07)!important;color:var(--ink2);font:600 13.5px var(--ui)!important;white-space:nowrap;cursor:pointer}
+body #bar#bar #pa-sin .pa-pl{padding:0 16px}
+body #bar#bar #pa-sin .pa-icona{width:40px}
+body #bar#bar #pa-sin svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pa-sin .pa-nav{display:flex;align-items:center;height:40px;border-radius:999px;background:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.07)}
+body #bar#bar #pa-sin .pa-nav button{background:transparent!important;box-shadow:none!important}
+body #bar#bar #pa-sin .pa-tit{color:var(--ink);padding:0 6px}
+body #bar#bar #pa-sin button:disabled{opacity:.35}}
 #padri .pa-velo,#padri .pa-foglio{overscroll-behavior:contain}#padri:has(.pa-velo){overflow:hidden}
 @media(min-width:761px){
 #padri .pa-w.pa-leggi.pa-lib{max-width:1160px;padding-left:40px;padding-right:40px}
@@ -95,13 +116,13 @@ function dito(el){let x=null,y=0,t=0;
  el.addEventListener('touchend',e=>{if(x==null)return;const p=e.changedTouches[0],dx=p.clientX-x,dy=p.clientY-y;x=null;
   if(salta&&Date.now()-t<600&&Math.abs(dx)>85&&Math.abs(dy)<45&&!String(getSelection()).length)salta(dx<0?1:-1)},{passive:true})}
 function apri(){if(!box){box=$('div');dito(box);box.addEventListener('scroll',()=>{clearTimeout(pausa);pausa=setTimeout(annota,250)},{passive:true});box.id='padri';box.setAttribute('role','dialog');box.setAttribute('aria-label','Padri apostolici');document.body.append(box)}box.hidden=false;box.style.display='';document.body.classList.add('pa-aperto');firma=aspetto();libreria()}
-const chiudi=()=>{annota();lettura=null;giro++;box.style.display='none';document.body.classList.remove('pa-aperto');chiudiPannelli()};
-function pagina(){annota();lettura=null;salta=null;vista=null;box.textContent='';box.scrollTop=0;const w=$('div','pa-w'),top=$('div','pa-top');w.append(top);box.append(w);return [w,top]}
-async function libreria(){const mio=++giro;const[w]=pagina();const top=barra();top.classList.add('pa-libbar');w.classList.add('pa-leggi','pa-lib');const fila=$('div','pa-fila');fila.append(tastoSegni(),tastoAspetto());top.append(fila,chiusura());box.append(top,$('div','pa-sotto'));vista=()=>libreria();misura(w);w.style.paddingTop=top.offsetHeight+'px';
+const chiudi=()=>{annota();lettura=null;svuota();giro++;box.style.display='none';document.body.classList.remove('pa-aperto');chiudiPannelli()};
+function pagina(){annota();lettura=null;svuota();salta=null;vista=null;box.textContent='';box.scrollTop=0;const w=$('div','pa-w'),top=$('div','pa-top');w.append(top);box.append(w);return [w,top]}
+async function libreria(){const mio=++giro;const[w]=pagina();w.textContent='';const top=barra();top.classList.add('pa-libbar');w.classList.add('pa-leggi','pa-lib');const fila=$('div','pa-fila');fila.append(tastoSegni(),tastoAspetto());top.append(fila,chiusura());inAlto(top);vista=()=>libreria();misura(w);
  w.append($('h1',null,'Padri apostolici'));
  try{indice=indice||Object.fromEntries((await json('indice.json')).opere.map(o=>[o.id,o]))}catch(e){w.append($('p',null,'Non riesco a caricare i libri. Controlla la connessione e riprova.'));return}
  if(mio!==giro)return;
- const u=ultimo();if(u&&indice[u.id]){const r=copia('#navpill',btn('pa-pl',`Riprendi: ${titolo(u.id)[0]}`,()=>leggi(u.id,u.i,null,true)),PILLOLA);r.style.padding='0 16px';fila.prepend(r)}
+ const u=ultimo();if(u&&indice[u.id]){const r=copia('#navpill',btn('pa-pl',`Riprendi: ${titolo(u.id)[0]}`,()=>leggi(u.id,u.i,null,true)),PILLOLA);r.style.padding='0 16px';if(sinistra())r.removeAttribute('style');fila.prepend(r)}
  const chips=$('div','pa-chips'),g=$('div','pa-g');
  [['Tutti'],...G].forEach(([n])=>{const k=n==='Tutti'?null:n,b=btn('pa-pl',n,()=>{filtro=k;libreria()});b.setAttribute('aria-pressed',filtro===k);chips.append(b)});
  G.filter(x=>!filtro||x[0]===filtro).forEach(([,col,ids])=>ids.filter(id=>indice[id]).forEach(id=>{const t=titolo(id),pos=punto(id),b=btn('pa-cv','',()=>leggi(id,pos?pos.i:0,null,true)),s=$('span'),m=$('small');b.style.background=col;
@@ -154,11 +175,11 @@ async function leggi(id,i,al,riprendi){const mio=++giro;let o=letti[id];const[w,
   riga.append(copia('#chapter sup.vn',$('sup',null,v.n),['fontFamily','fontSize','fontWeight','color','marginRight','verticalAlign']),v.testo);segna(riga);
   riga.onclick=()=>{if(getSelection().isCollapsed)versetto(riga,{k,id,i,r:`${t[0]} ${c.n??i+1},${v.n}`,n:v.n,testo:v.testo})};
   p.append(riga,' ')});
- box.append(bar,$('div','pa-sotto'));w.append(a);
+ inAlto(bar);w.append(a);
  /* la barra ha già il margine della tacca: lo spazio sopra il testo si misura su di lei */
  misura(w);
  /* se la barra è troppo stretta, il pulsante della libreria resta con la sola icona */
- const ft=bar.querySelector('.pa-fila');if(ft.scrollWidth>ft.clientWidth+1)lib.classList.add('pa-solo');
+ const ft=bar.querySelector('.pa-fila');if(ft&&ft.scrollWidth>ft.clientWidth+1)lib.classList.add('pa-solo');
  vista=()=>leggi(id,i);
  const dopo=vicino(id,i,n,1),prima=vicino(id,i,n,-1),pg=$('div','pager');
  if(dopo){const b=btn('pg-next','',()=>leggi(dopo.id,dopo.i)),sp=$('span');sp.append($('small',null,'Continua con'),$('b',null,nome(dopo)));b.append(sp,svg('pg-arr','M5 12h14M13 6l6 6-6 6'));pg.append(b)}
@@ -235,11 +256,23 @@ const punti=()=>store.padripos||(store.padripos={});
 function punto(id){const u=ultimo();return punti()[id]||(u&&u.id===id?{i:u.i}:null)}
 function annota(){clearTimeout(pausa);if(!lettura||!box||box.style.display==='none')return;
  const{id,i,n,p}=lettura,max=box.scrollHeight-box.clientHeight,letto=max>4?Math.min(1,Math.max(0,box.scrollTop/(max-4))):1;
- const bar=box.querySelector('.pa-bar'),sotto=bar?bar.getBoundingClientRect().bottom:0;
+ const bar=box.querySelector('.pa-bar'),sotto=bar?bar.getBoundingClientRect().bottom:64;
  const el=box.scrollTop>8&&[...p.children].find(x=>x.getBoundingClientRect().bottom>sotto+8);
  punti()[id]={i,p:(i+letto)/n,...(el?{v:+el.dataset.k.split(':')[2],o:Math.round(el.getClientRects()[0].top)}:{})};
  ricorda({id,i});save()}
 addEventListener('pagehide',annota);document.addEventListener('visibilitychange',()=>{if(document.hidden)annota()});
+/* tablet e computer: resta la barra dell'app; i comandi dei Padri stanno a sinistra, al posto del riferimento biblico */
+const sinistra=()=>q('#pl');
+function svuota(){const x=q('#pa-sin');if(x)x.remove()}
+function inAlto(bar){const pl=sinistra();if(!pl){box.append(bar,$('div','pa-sotto'));return}
+ const sin=$('div'),fila=bar.querySelector('.pa-fila');sin.id='pa-sin';
+ fila.querySelectorAll('[data-pop],[aria-label="Libreria"]').forEach(x=>x.remove());
+ fila.querySelectorAll('button,.pa-nav').forEach(x=>x.removeAttribute('style'));
+ sin.append(fila);pl.prepend(sin);box.append($('div','pa-sopra'),$('div','pa-sotto'))}
+/* toccando una voce della barra (Home, Bibbia, Cerca, Note…) si esce dalla libreria */
+const barraApp=q('#bar');
+if(barraApp)barraApp.addEventListener('click',e=>{const b=e.target.closest('button');
+ if(!sinistra()||!document.body.classList.contains('pa-aperto')||!b||b.closest('#pa-sin')||['padribtn','pmore','setbtn','offtop'].includes(b.id))return;chiudi()},true);
 const tutto=document.getElementById('offall'),base=document.getElementById('offbtn');
 if(base){const b=btn('btn rowbtn','Padri apostolici (circa 1 MB)',()=>scarica(b));b.id='offpadri';base.after(b);
  b.style.setProperty('--mi',getComputedStyle(base).getPropertyValue('--mi'));
