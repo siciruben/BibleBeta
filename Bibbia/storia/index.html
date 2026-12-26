@@ -14,6 +14,12 @@ html.solo body #panel#panel #pb:has(.cta){margin-bottom:calc(52px + max(16px,var
 </style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+/* app salvata su iPhone con la barretta Home: la distanza della barra dal fondo e' fissa (34-14+6).
+   All'avvio iOS a volte dice che il margine e' zero, e la barra partiva 20 punti piu' in basso finche' non si toccava. */
+@media (max-width:760px) and (orientation:portrait){html.ios-casa nav#mbar#mbar{bottom:26px}}
+</style>
+<script>try{if(/iPhone/.test(navigator.userAgent)&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)&&Math.max(screen.width,screen.height)>=812)document.documentElement.classList.add('ios-casa')}catch(e){}</script>
 <title>Storia biblica</title>
 <meta name="theme-color" id="tc" content="#f7f7f8">
 <script>(function(){var d=document.documentElement,t,s={};try{s=JSON.parse(localStorage.getItem('godeep:v1')||'{}').set||{};t=s.th}catch(e){}
@@ -1809,7 +1815,7 @@ document.getElementById('mbar').addEventListener('click',e=>{
 });
 })();
 </script>
-<script src="../tabbar.js?v=192"></script>
+<script src="../tabbar.js?v=199"></script>
 <script src="../sfuma.js?v=195"></script>
 
 <script>

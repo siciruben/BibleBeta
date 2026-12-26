@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+/* app salvata su iPhone con la barretta Home: la distanza della barra dal fondo e' fissa (34-14+6).
+   All'avvio iOS a volte dice che il margine e' zero, e la barra partiva 20 punti piu' in basso finche' non si toccava. */
+@media (max-width:760px) and (orientation:portrait){html.ios-casa #tabbar#tabbar{bottom:26px}}
+</style>
+<script>try{if(/iPhone/.test(navigator.userAgent)&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)&&Math.max(screen.width,screen.height)>=812)document.documentElement.classList.add('ios-casa')}catch(e){}</script>
 <title>Bibbia</title>
 <meta name="theme-color" id="tc" content="#f7f7f8">
 <script>(function(){var d=document.documentElement,t,s={};try{s=JSON.parse(localStorage.getItem('godeep:v1')||'{}').set||{};t=s.th}catch(e){}
@@ -2185,7 +2191,10 @@ function apriRichiesta(){if(soloCerca)return;let v=null;try{v=sessionStorage.get
   if(v==='search'){openSearch();return;}
   if(v&&v.startsWith('strong:')){openStrong(v.slice(7));return;}
   if(v!=='books')return;
-  if(S.home)hideHome();setNavView('books');openNav();}
+  if(S.home)hideHome();setNavView('books');
+  /* subito, mentre la pagina compare, il movimento si perdeva nel caricamento e la tendina saltava su */
+  const parti=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(openNav,120)));
+  if(document.readyState==='complete')parti();else addEventListener('load',parti,{once:true});}
 (async function boot(){
   /* se si apre sulla Home (su tablet e computer anche al primo avvio), la si mostra subito, senza passare dalla lettura */
   let subito=false;
@@ -3898,7 +3907,7 @@ function bindHeal(){
   const veil=document.createElement('div');
   veil.style.cssText='position:fixed;inset:0;z-index:998;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .14s ease-out';
   document.body.append(veil);
-  function stuck(){return stand()&&isPhone()&&!document.body.classList.contains('kb')&&(maxVH-innerHeight>4||screen.height-innerHeight>4);}
+  function stuck(){return stand()&&isPhone()&&!document.body.classList.contains('kb')&&!document.body.classList.contains('nav-open')&&(maxVH-innerHeight>4||screen.height-innerHeight>4);}
   function heal(){
     if(busy||!stuck())return;const sl=getSelection();if(sl&&!sl.isCollapsed)return;busy=true;
     const app=$('#app'),se=scrEl(),st=se?se.scrollTop:0;
@@ -5223,7 +5232,7 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 }
 </style>
 <script src="segpill.js?v=187"></script>
-<script src="tabbar.js?v=192"></script>
+<script src="tabbar.js?v=199"></script>
 <style>
 .words .w,.lemma-row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media (pointer:coarse){.words .w .o{padding:4px 8px;margin:-4px -8px}}
