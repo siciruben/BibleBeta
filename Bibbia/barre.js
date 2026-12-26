@@ -80,7 +80,8 @@ const arriva=()=>{let v=null,l=null;try{v=sessionStorage.getItem('bibbia:pill');
  requestAnimationFrame(()=>requestAnimationFrame(()=>{sw.classList.add('sp-move');da=null;mark()}))};
 addEventListener('pageshow',arriva);
 if(!storia)new MutationObserver(mark).observe(document.body,{attributes:true,attributeFilter:['class']});
-let c=`#psw{overflow:hidden;box-sizing:border-box;height:40px;pointer-events:auto;width:max-content;max-width:none!important}
+let c=`body.pa-aperto #psw#psw.esce::before{opacity:.17!important}
+#psw{overflow:hidden;box-sizing:border-box;height:40px;pointer-events:auto;width:max-content;max-width:none!important}
 #psw#psw>button{width:clamp(68px,9vw,82px);flex:none;height:32px;min-height:0;padding:0;font:600 13.5px var(--ui);cursor:pointer}`;
 const isle='0 0 0 1px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.07)';
 if(!storia){
