@@ -93,7 +93,7 @@ body.pa-aperto #scrim{z-index:1001}body.pa-aperto #pop{z-index:1002}
 body.pa-aperto .pop{z-index:1002}
 body.pa-aperto #bar#bar #pl{visibility:visible}
 body.pa-aperto #bar#bar #navpill,body.pa-aperto #bar#bar>#gbrand#gbrand#gbrand#gbrand#gbrand#gbrand{display:none!important}
-body.pa-aperto #psw#psw::before{opacity:0!important}
+body.pa-aperto #psw#psw:not(.esce)::before{opacity:0!important}
 body.pa-aperto #psw#psw>button{color:var(--ink2)!important;font-weight:600!important}
 body.pa-aperto #bar#bar #pcap>#padribtn{color:var(--accent)!important}
 #pa-sin .pa-fila{display:flex;gap:8px;align-items:center}

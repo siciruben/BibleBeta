@@ -17,15 +17,26 @@ const cur=()=>storia?2:(document.body.classList.contains('home-on')?0:1);
 let lib=false;
 const calma=matchMedia('(prefers-reduced-motion:reduce)');
 document.addEventListener('click',e=>{lib=false;
- if(!e.target.closest||!e.target.closest('#psw>button')||!document.body.classList.contains('pa-aperto'))return;
- lib=!calma.matches},true);
+ if(!e.target.closest||calma.matches)return;
+ if(document.body.classList.contains('pa-aperto'))lib=!!e.target.closest('#psw>button');
+ else if(e.target.closest('#padribtn'))esci()},true);
+const posto=(b,x,w)=>({transform:`translate(${x}px,${b.offsetTop}px)`,width:w+'px',height:b.offsetHeight+'px'});
+const moto={duration:420,easing:'cubic-bezier(.3,.8,.25,1)',pseudoElement:'::before'};
+let uscita=null;
+/* al contrario: aprendo la libreria la bolla scorre dalla voce attiva verso destra, fino a uscire dall'isola.
+   La classe «esce» la tiene visibile finche' si muove (poi la libreria la nasconde) */
+function esci(){const b=sw.querySelector(':scope>.on');if(!b||!b.offsetWidth||!sw.animate)return;
+ ferma();sw.classList.add('esce');
+ const a=uscita=sw.animate([posto(b,b.offsetLeft,b.offsetWidth),posto(b,sw.clientWidth,b.offsetWidth)],{...moto,fill:'forwards'});
+ a.onfinish=()=>{if(uscita===a)ferma()}}
+function ferma(){sw.classList.remove('esce');if(uscita)uscita.cancel();uscita=null}
 function vola(i){const b=sw.children[i];if(!b||!b.offsetWidth||!sw.animate)return null;
- const posto=(x,w)=>({transform:`translate(${x}px,${b.offsetTop}px)`,width:w+'px',height:b.offsetHeight+'px'});
+ ferma();
  /* la pillola e' gia' al suo posto finale: si muove solo l'animazione */
  sw.classList.remove('sp-move');
  [['--px',b.offsetLeft],['--py',b.offsetTop],['--pw',b.offsetWidth],['--ph',b.offsetHeight]].forEach(([n,p])=>sw.style.setProperty(n,p+'px'));
  void sw.offsetWidth;sw.classList.add('sp-move');
- return sw.animate([posto(sw.clientWidth,b.offsetWidth),posto(b.offsetLeft,b.offsetWidth)],{duration:420,easing:'cubic-bezier(.3,.8,.25,1)',fill:'backwards',pseudoElement:'::before'})}
+ return sw.animate([posto(b,sw.clientWidth,b.offsetWidth),posto(b,b.offsetLeft,b.offsetWidth)],{...moto,fill:'backwards'})}
 [['Home',up+'index.html'],['Bibbia',up+'index.html'],['Storia',up+'storia/index.html'],['Mappa',up+'mappa/index.html']].forEach(([t,h],i)=>{
  const x=document.createElement('button');x.type='button';x.textContent=t;
  x.onclick=()=>{
