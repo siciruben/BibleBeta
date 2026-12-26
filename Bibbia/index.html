@@ -3988,7 +3988,7 @@ function bindDiag(){
 /* Preferenze: scarica tutto cio' che l'app salva (temi, evidenziazioni, note, segnalibri, impostazioni, recenti) e ricaricalo da file. */
 (function(){
   const ex=document.getElementById('bkexp'),im=document.getElementById('bkimp'),fi=document.getElementById('bkfile'),hint=document.getElementById('bkhint');if(!ex)return;
-  const KEYS=['hl','nt','ntm','notes','bm','set','recent','last'];
+  const KEYS=['hl','nt','ntm','notes','bm','set','recent','last','padri','padripos'];
   const say=t=>{hint.textContent=t;};
   const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
   ex.onclick=async()=>{
