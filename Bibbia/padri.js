@@ -149,6 +149,13 @@ css.textContent+=`
 #padri .pa-vai b{font:650 13px/16px var(--ui)}#padri .pa-vai small{font:500 11px/13px var(--ui);color:var(--ink2)}
 #padri .pa-bar .pa-tondo.pa-segni{gap:7px;padding:0 14px;border-radius:999px}
 @media(max-width:379px){#padri .pa-libbar .pa-tondino{display:none}#padri .pa-fila .pa-vai{padding:0 12px}#padri .pa-bar .pa-tondo.pa-segni{padding:0 10px}}`;
+/* sfumature: l'opacità cala lungo una curva morbida, così non si vede dove finiscono */
+const velatura=verso=>`linear-gradient(${verso},${[[100,0],[95,10],[84,22],[68,35],[50,48],[32,62],[17,75],[6,88]].map(([a,p])=>`color-mix(in srgb,var(--bg) ${a}%,transparent) ${p}%`).join(',')},transparent)`;
+css.textContent+=`
+#padri .pa-bar::after{height:48px;background:${velatura('to bottom')}}
+#padri .pa-sotto{height:calc(env(safe-area-inset-bottom) + 48px);background:${velatura('to top')}}
+/* sul telefono la riga che scorre si ferma prima della X e si dissolve ai lati, invece di essere tagliata */
+@media(max-width:760px){#padri .pa-bar .pa-fila{margin-right:-4px;padding-right:4px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--sx,0px),#000 calc(100% - var(--dx,0px)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--sx,0px),#000 calc(100% - var(--dx,0px)),transparent)}}`;
 document.head.append(css);
 /* scorrimento col dito, con le stesse soglie della Bibbia */
 function dito(el){let x=null,y=0,t=0;
@@ -170,6 +177,7 @@ async function libreria(){const mio=++giro;const[w]=pagina();w.textContent='';co
   d.append($('b',null,t),$('small',null,p&&p.p!=null?`Riprendi · ${percento(p.p)}%`:'Riprendi'));b.append(c,d);
   if(sinistra()){const isola=q('#pa-sin .pa-fila');isola.classList.add('pa-isola');isola.prepend(b,$('i','pa-sep'))}
   else fila.prepend(copia('#navpill',b,['backgroundColor','boxShadow']))}
+ if(!sinistra())sfumaFila(fila);
  const chips=$('div','pa-chips'),g=$('div','pa-g');
  [['Tutti'],...G].forEach(([n])=>{const k=n==='Tutti'?null:n,b=btn('pa-pl',n,()=>{filtro=k;libreria()});b.setAttribute('aria-pressed',filtro===k);chips.append(b)});
  G.filter(x=>!filtro||x[0]===filtro).forEach(([,col,ids])=>ids.filter(id=>indice[id]).forEach(id=>{const t=titolo(id),pos=punto(id),b=btn('pa-cv','',()=>leggi(id,pos?pos.i:0,null,true)),s=$('span'),m=$('small');b.style.background=col;
@@ -192,6 +200,10 @@ function tendina(o,i,id){const[,f]=foglio(titolo(id)[0]),w=$('div');f.append(w);
   o.capitoli.forEach((c,k)=>g.append(btn(k===i?'on':'',c.n??k+1,()=>{w.replaceChildren(...sceltaVersetto(id,k,o,capitoli));f.scrollTop=0},`${titolo(id)[0]} capitolo ${k+1}`)));
   w.replaceChildren(g)};
  capitoli()}
+/* la sfumatura ai lati compare solo dove c'è altro da scorrere */
+function sfumaFila(f){const agg=()=>{const resto=f.scrollWidth-f.clientWidth-f.scrollLeft;
+  f.style.setProperty('--sx',Math.min(32,Math.max(0,f.scrollLeft))+'px');f.style.setProperty('--dx',Math.min(48,Math.max(0,resto))+'px')};
+ f.addEventListener('scroll',agg,{passive:true});agg();document.fonts&&document.fonts.ready.then(agg)}
 /* barra: stessi margini di quella della Bibbia, compreso il comando «Abbassa la barra» */
 function barra(){const bar=$('div','pa-bar');copia('#bar',bar,['paddingTop','paddingBottom','height','boxSizing','alignItems']);return bar}
 /* il testo parte dove parte in Bibbia: 66px più il margine alto di #chapter, che comprende già la tacca */
@@ -232,6 +244,7 @@ async function leggi(id,i,al,riprendi){const mio=++giro;let o=letti[id];const[w,
  inAlto(bar);w.append(a);
  /* la barra ha già il margine della tacca: lo spazio sopra il testo si misura su di lei */
  misura(w);
+ if(!sinistra())sfumaFila(fila);
  vista=()=>leggi(id,i);
  const dopo=vicino(id,i,n,1),prima=vicino(id,i,n,-1),pg=$('div','pager');
  if(dopo){const b=btn('pg-next','',()=>leggi(dopo.id,dopo.i)),sp=$('span');sp.append($('small',null,'Continua con'),$('b',null,nome(dopo)));b.append(sp,svg('pg-arr','M5 12h14M13 6l6 6-6 6'));pg.append(b)}
