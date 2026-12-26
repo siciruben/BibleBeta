@@ -33,7 +33,7 @@ const coperta=()=>R.classList.contains('arrivo')||R.classList.contains('riprendo
 function scivola(da,i){
  if(calma.matches||!bolla.animate)return;
  const x=k=>'translate3d('+tasti[k].offsetLeft+'px,0,0)';
- const moto=bolla.animate([{transform:x(da)},{transform:x(i)}],{duration:280,easing:'cubic-bezier(.32,.72,0,1)',fill:'backwards'});
+ const moto=bolla.animate([{transform:x(da)},{transform:x(i)}],{duration:380,easing:'cubic-bezier(.3,.8,.25,1)',fill:'backwards'});
  /* si parte solo dopo che la schermata e' stata disegnata: altrimenti il movimento si perde nel caricamento */
  moto.pause();
  /* finche' la bolla e' ferma, il colore resta sulla voce di partenza: cambiano insieme */
