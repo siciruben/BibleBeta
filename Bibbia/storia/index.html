@@ -700,6 +700,8 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 <style>
 #main .mseg.mseg button{background:transparent;box-shadow:none}
 @media(max-width:760px){
+  /* con la tendina dei Libri aperta la barra scende, come sulla Home */
+  html.libri-su nav#mbar#mbar{opacity:0;transform:translateY(120%);pointer-events:none}
   /* stesse misure che poi mette tabbar.js */
   nav#mbar{width:calc(100vw - 28px);max-width:370px;height:64px;padding:0 6px;gap:0}
   nav#mbar button,nav#mbar button.on{position:relative;z-index:1;flex:1 1 0;flex-direction:column;justify-content:center;gap:3px;min-width:0;height:52px;padding:0}
@@ -1792,14 +1794,23 @@ const segno=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
 let cr=null;
 const prepara=()=>{if(cr||!tel.matches||window.soloScheda)return;cr=document.createElement('iframe');cr.title='Cerca';cr.src='../index.html#cerca';
   cr.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;visibility:hidden;background:var(--bg)';document.body.append(cr);};
-const togli=()=>{if(cr){const f=cr;cr=null;f.remove();}};
+const togli=()=>{R.classList.remove('libri-su');if(cr){const f=cr;cr=null;f.remove();}};
 window.chiudiCerca=()=>{if(cr)cr.style.visibility='hidden';};
+/* Libri: la tendina sale sopra Storia, subito, come sulla Home. Finita la discesa la pagina nascosta torna com'era. */
+let via=0;
+const riponi=()=>{clearTimeout(via);R.classList.remove('libri-su');if(!cr)return;cr.style.visibility='hidden';cr.style.background='var(--bg)';
+  try{cr.contentDocument.documentElement.classList.remove('solo-libri');}catch(e){}};
+window.chiudiLibri=()=>{R.classList.remove('libri-su');clearTimeout(via);via=setTimeout(riponi,520);};
+function libri(){const w=cr&&cr.contentWindow;
+  if(w&&w.cercaPronta&&w.apriLibri){clearTimeout(via);cr.style.background='transparent';cr.style.visibility='visible';R.classList.add('libri-su');w.apriLibri();return;}
+  /* non ancora pronta: si apre la pagina */
+  segno('bibbia:lettura','1');segno('bibbia:apri','books');vaiA('../index.html');}
 window.apriDaCerca=(hash,apri)=>{segno('bibbia:lettura','1');if(apri)segno('bibbia:apri',apri);location.href='../index.html'+hash;};
 function cerca(){const w=cr&&cr.contentWindow;
-  if(w&&w.cercaPronta){cr.style.visibility='visible';w.openSearch();return;}
+  if(w&&w.cercaPronta){riponi();cr.style.visibility='visible';w.openSearch();return;}
   /* non ancora pronta: si apre la pagina, e Chiudi riporta qui */
   segno('bibbia:ritorno','1');segno('bibbia:lettura','1');segno('bibbia:apri','search');location.href='../index.html';}
-addEventListener('pageshow',()=>{togli();setTimeout(prepara,600);});
+addEventListener('pageshow',()=>{togli();setTimeout(prepara,200);});
 /* vero solo se la pagina precedente e' la Bibbia ed e' stata lasciata sulla Home */
 function daHome(){try{const casa=new URL('../',location.href).pathname,da=new URL(document.referrer).pathname;
   return history.length>1&&(da===casa||da===casa+'index.html')&&JSON.parse(sessionStorage.getItem('bibbia:vista')).home===true}catch(e){return false}}
@@ -1808,7 +1819,7 @@ document.getElementById('mbar').addEventListener('click',e=>{
   if(g==='home'){segno('bibbia:home','1');
     /* venendo dalla Home la pagina e' ancora in memoria: si torna li' senza ricaricarla */
     if(daHome())history.back();else (window.vaiA||(u=>{location.href=u}))('../index.html');}
-  else if(g==='books'){segno('bibbia:lettura','1');segno('bibbia:apri','books');vaiA('../index.html');}
+  else if(g==='books')libri();
   else if(g==='search')cerca();
   else if(g==='map'){location.href='../mappa/index.html?back=storia';}
   /* gia' in Storia: non succede nulla */
