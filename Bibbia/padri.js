@@ -10,9 +10,21 @@ const T={'didache':['Didaché','Dottrina dei dodici apostoli','Anonimo'],'barnab
 const titolo=id=>T[id]||[id.slice(8).replace(/^./,c=>c.toUpperCase()).replace('Policarpo','A Policarpo'),'Lettera','Ignazio'];
 const $=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const btn=(c,x,f,l)=>{const b=$('button',c,x);b.type='button';b.onclick=f;if(l)b.setAttribute('aria-label',l);return b};
-async function json(p){let c,r;try{c=await caches.open(CASSA)}catch(e){}
- try{r=await fetch(BASE+p);if(r.ok){if(c)await c.put(BASE+p,r.clone())}else r=null}catch(e){r=null}
- r=r||(c&&await c.match(BASE+p));if(!r)throw Error(p);return r.json()}
+/* prima la copia salvata (subito, anche senza rete); intanto la si aggiorna in sottofondo */
+const cassa=async()=>{try{return await caches.open(CASSA)}catch(e){return null}};
+async function rete(p,c){const stop=new AbortController(),t=setTimeout(()=>stop.abort(),12000);
+ try{const r=await fetch(BASE+p,{signal:stop.signal});if(!r.ok)throw Error(p);const copia=r.clone(),dati=await r.json();
+  if(c)try{await c.put(BASE+p,copia)}catch(e){}return dati}finally{clearTimeout(t)}}
+async function json(p){const c=await cassa(),m=c&&await c.match(BASE+p);
+ if(m){rete(p,c).catch(()=>{});return m.json()}return rete(p,c)}
+const percorsi=()=>['indice.json',...G.flatMap(x=>x[2]).map(id=>`opere/${id}.json`)];
+async function salvati(){const c=await cassa();if(!c)return 0;let n=0;for(const p of percorsi())if(await c.match(BASE+p))n++;return n}
+async function scarica(b){b.disabled=true;const P=percorsi(),c=await cassa();let n=0,errori=0;
+ if(!c){b.textContent='Non disponibile qui';return}
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ for(const p of P){try{if(!await c.match(BASE+p)){await rete(p,c);if(!await c.match(BASE+p))throw Error(p)}}catch(e){errori++}b.textContent=`Scarico ${++n}/${P.length}`}
+ if(errori){b.textContent='Riprova a scaricare';b.disabled=false}else b.textContent='✓ Scaricati'}
+let giro=0;
 const ricorda=v=>{try{localStorage.setItem('padri-pos',JSON.stringify(v))}catch(e){}};
 const ultimo=()=>{try{return JSON.parse(localStorage.getItem('padri-pos'))}catch(e){return null}};
 let box,indice,filtro=null;
@@ -29,7 +41,7 @@ const css=$('style');css.textContent=`
 #padri article{max-width:680px;margin:auto;font-family:var(--serif)}#padri article h2{font-size:36px;margin:20px 0 2px}#padri article h3{font-size:20px}
 #padri article p{font-size:19px;line-height:1.85}#padri sup{color:var(--accent);font:700 11px var(--ui);margin-right:4px}`;
 css.textContent+=`
-#padri .pa-bar{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;align-items:center;background:var(--bg);box-sizing:border-box;min-height:66px}
+#padri .pa-bar{padding-left:10px;padding-right:10px;position:fixed;top:0;left:0;right:0;display:flex;gap:6px;align-items:center;background:var(--bg);box-sizing:border-box;min-height:66px}
 #padri .pa-bar::after{content:"";position:absolute;top:100%;left:0;right:0;height:36px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
 #padri .pa-sotto{position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom) + 72px);background:linear-gradient(transparent,var(--bg));pointer-events:none}
 #padri .pa-nav{display:flex;align-items:center;box-sizing:border-box}#padri .pa-fr{display:grid;place-items:center;padding:0;min-width:34px}#padri .pa-fr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}#padri button:disabled{opacity:.35}
@@ -43,11 +55,14 @@ css.textContent+=`
 @keyframes pa-su{from{transform:translateY(100%)}}`;
 document.head.append(css);
 function apri(){if(!box){box=$('div');box.id='padri';box.setAttribute('role','dialog');box.setAttribute('aria-label','Padri apostolici');document.body.append(box)}box.hidden=false;box.style.display='';libreria()}
-const chiudi=()=>{box.style.display='none'};
+const chiudi=()=>{giro++;box.style.display='none'};
 function pagina(){box.textContent='';box.scrollTop=0;const w=$('div','pa-w'),top=$('div','pa-top');w.append(top);box.append(w);return [w,top]}
-async function libreria(){const[w,top]=pagina();top.append(btn('pa-pl pa-x','Chiudi',chiudi));
+async function libreria(){const mio=++giro;const[w,top]=pagina();top.append(btn('pa-pl pa-x','Chiudi',chiudi));
  w.append($('h1',null,'Padri apostolici'));
  try{indice=indice||Object.fromEntries((await json('indice.json')).opere.map(o=>[o.id,o]))}catch(e){w.append($('p',null,'Non riesco a caricare i libri. Controlla la connessione e riprova.'));return}
+ if(mio!==giro)return;
+ const giu=btn('pa-pl','Scarica tutti',()=>scarica(giu));top.prepend(giu);
+ salvati().then(n=>{if(n===percorsi().length){giu.textContent='✓ Scaricati';giu.disabled=true}});
  const u=ultimo();if(u&&indice[u.id])top.prepend(btn('pa-pl',`Riprendi: ${titolo(u.id)[0]}`,()=>leggi(u.id,u.i)));
  const chips=$('div','pa-chips'),g=$('div','pa-g');
  [['Tutti'],...G].forEach(([n])=>{const k=n==='Tutti'?null:n,b=btn('pa-pl',n,()=>{filtro=k;libreria()});b.setAttribute('aria-pressed',filtro===k);chips.append(b)});
@@ -64,11 +79,13 @@ function freccia(id,segno,f,l){const b=btn('pa-fr','',f,l),o=q('#'+id);if(o&&o.q
 function tendina(o,i,id){const velo=$('div','pa-velo'),f=$('div','pa-foglio'),g=$('div','pa-num');velo.onclick=e=>{if(e.target===velo)velo.remove()};
  o.capitoli.forEach((c,k)=>{const b=btn(k===i?'pa-sel':'',c.n??k+1,()=>leggi(id,k));g.append(b)});
  f.append($('div','pa-maniglia'),$('h4',null,titolo(id)[0]),g);velo.append(f);box.append(velo)}
-async function leggi(id,i){let o;const[w,top]=pagina();
- try{o=await json(`opere/${id}.json`)}catch(e){top.append(btn('pa-pl','Libreria',libreria));w.append($('p',null,'Non riesco a caricare questo libro. Controlla la connessione e riprova.'));return}
+async function leggi(id,i){const mio=++giro;let o;const[w,top]=pagina();w.append($('p',null,'Caricamento…'));
+ top.append(btn('pa-pl','Libreria',libreria),btn('pa-pl pa-x','Chiudi',chiudi));
+ try{o=await json(`opere/${id}.json`)}catch(e){if(mio!==giro)return;w.lastChild.remove();w.append($('p',null,'Non riesco a caricare questo libro. Controlla la connessione e riprova.'));return}
+ if(mio!==giro)return;
  const n=o.capitoli.length;i=Math.max(0,Math.min(n-1,i));const c=o.capitoli[i],t=titolo(id);ricorda({id,i});
  w.textContent='';w.classList.add('pa-leggi');
- const bar=$('div','pa-bar');copia('#bar',bar,['paddingTop','paddingBottom','paddingLeft','paddingRight']);
+ const bar=$('div','pa-bar');copia('#bar',bar,['paddingTop','paddingBottom']);
  const pill=copia('#navpill',$('div','pa-nav'),PILLOLA);
  const prev=freccia('prev','‹',()=>leggi(id,i-1),'Capitolo precedente'),next=freccia('next','›',()=>leggi(id,i+1),'Capitolo successivo');prev.disabled=!i;next.disabled=i===n-1;
  const tit=copia('#titlebtn',btn('pa-tit',`${t[0]} ${c.n??i+1}`,()=>tendina(o,i,id),'Scegli il capitolo'),['fontFamily','fontSize','fontWeight','color']);
@@ -83,7 +100,9 @@ async function leggi(id,i){let o;const[w,top]=pagina();
  if(c.titolo)metti($('h3',null,c.titolo),'#chapter h2.sec');
  const p=metti($('p'),'#chapter .para');
  c.versetti.forEach(v=>p.append(copia('#chapter sup.vn',$('sup',null,v.n),['fontFamily','fontSize','fontWeight','color','marginRight','verticalAlign']),v.testo+' '));
- box.append(bar,$('div','pa-sotto'));w.append(a)}
+ box.append(bar,$('div','pa-sotto'));w.append(a);
+ /* la barra ha già il margine della tacca: lo spazio sopra il testo si misura su di lei */
+ a.style.paddingTop='20px';w.style.paddingTop=bar.offsetHeight+'px'}
 const ver=document.getElementById('verbtn');
 if(ver){const b=btn('ibtn pillb','',apri,'Padri apostolici');b.id='padribtn';
  b.innerHTML='<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round"><path d="M4 4h3v16H4zM9.5 6h3v14h-3zM15 6.8l3-.8 3.2 13.2-3 .8z"/></svg>';const cerca=document.getElementById('searchbtn');
