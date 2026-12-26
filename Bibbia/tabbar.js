@@ -27,7 +27,7 @@ const bolla=document.createElement('span');bolla.id='tbb';bolla.setAttribute('ar
 
 /* Il tasto agisce appena il dito tocca, non quando si alza, anche mentre la pagina sta ancora scorrendo */
 /* lo scorrimento in corso si ferma: altrimenti il tocco serviva solo a fermarlo, o il cambio arrivava a scatto */
-const ferma=()=>[document.getElementById('home'),document.getElementById('reader'),R].forEach(el=>{
+const ferma=()=>[document.getElementById('home'),document.getElementById('reader'),document.getElementById('scorre'),R].forEach(el=>{
  if(!el||el.scrollHeight<=el.clientHeight)return;
  const prima=el.style.overflowY;if(prima==='hidden')return;
  el.style.overflowY='hidden';void el.offsetHeight;requestAnimationFrame(()=>{el.style.overflowY=prima});
