@@ -703,7 +703,9 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 @media(max-width:760px){
   /* con la tendina dei Libri aperta la barra scende, come sulla Home */
   html.libri-su nav#mbar#mbar{opacity:0;transform:translateY(120%);pointer-events:none}
-  html:not(.solo) body{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+  /* stessa impaginazione della Home, cosi' la barra in basso sta nello stesso punto */
+  html:not(.solo),html:not(.solo) body{height:100%;margin:0;overflow:hidden}
+  html:not(.solo) body{display:flex;flex-direction:column;box-sizing:border-box;padding-bottom:0}
   html:not(.solo) header{flex:none}
   html:not(.solo) #scorre{display:block;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
   /* stesse misure che poi mette tabbar.js */
