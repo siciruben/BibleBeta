@@ -18,8 +18,29 @@ html.solo body #panel#panel #pb:has(.cta){margin-bottom:calc(52px + max(16px,var
 /* app salvata su iPhone con la barretta Home: la distanza della barra dal fondo e' fissa (34-14+6).
    All'avvio iOS a volte dice che il margine e' zero, e la barra partiva 20 punti piu' in basso finche' non si toccava. */
 @media (max-width:760px) and (orientation:portrait){html.ios-casa nav#mbar#mbar{bottom:26px}}
+/* FIX iOS 26, lo stesso della Home: nell'app salvata il viewport e' piu' corto dello schermo di quanto e' alta la barra di stato,
+   finche' il documento non e' alto almeno quanto lo schermo */
+html.ios-sa:not(.solo),html.ios-sa:not(.solo) body{min-height:var(--sh)}
+/* al primo disegno iOS puo' dire che il margine in alto e' zero: si usa l'ultimo misurato */
+@media (max-width:760px) and (orientation:portrait){html.ios-casa:not(.solo) body header{padding-top:calc(max(env(safe-area-inset-top),var(--sat0,0px)) + 16px + var(--topx,0px))!important}}
 </style>
 <script>try{if(/iPhone/.test(navigator.userAgent)&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)&&Math.max(screen.width,screen.height)>=812)document.documentElement.classList.add('ios-casa')}catch(e){}</script>
+<script>(()=>{
+if(window.soloScheda||!/iPhone|iPod/.test(navigator.userAgent)||!(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches))return;
+const de=document.documentElement,K='bibbia:sat';
+try{const v=+localStorage.getItem(K);if(v>0)de.style.setProperty('--sat0',v+'px')}catch(e){}
+function apply(){
+  if(innerHeight<=innerWidth){de.classList.remove('ios-sa');de.style.removeProperty('--sh');return}
+  de.style.setProperty('--sh',Math.max(screen.width,screen.height)+'px');de.classList.add('ios-sa');
+  if(!document.body)return;
+  const s=document.createElement('div');s.style.cssText='position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top)';document.body.append(s);
+  const v=s.offsetHeight;s.remove();
+  if(v>0){de.style.setProperty('--sat0',v+'px');try{localStorage.setItem(K,v)}catch(e){}}
+}
+const run=()=>setTimeout(apply,100);
+apply();
+['DOMContentLoaded','orientationchange','pageshow','resize'].forEach(ev=>addEventListener(ev,run));
+})()</script>
 <title>Storia biblica</title>
 <meta name="theme-color" id="tc" content="#f7f7f8">
 <script>(function(){var d=document.documentElement,t,s={};try{s=JSON.parse(localStorage.getItem('godeep:v1')||'{}').set||{};t=s.th}catch(e){}
