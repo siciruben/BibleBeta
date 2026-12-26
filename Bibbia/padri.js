@@ -69,7 +69,6 @@ css.textContent+=`
 #padri .pa-v[data-bm] sup{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 #padri .pa-fila{display:flex;gap:6px;align-items:center;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}#padri .pa-fila>*{flex:none}#padri .pa-fila .pa-pl{height:40px}
 #padri .pa-bar .pa-tondo.pa-icona{min-width:0;border-radius:50%}#padri .pa-icona svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
-#padri .pa-bar .pa-tondo.pa-solo{padding:0 10px!important}#padri .pa-solo .pa-nome{display:none}
 #padri .pa-velo.pa-chiaro{background:transparent}
 #padri .pa-azioni{display:flex;gap:8px;margin-bottom:14px}#padri .pa-azioni button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
 #padri .pa-azioni svg,#padri .pa-etichetta svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
@@ -171,8 +170,6 @@ async function libreria(){const mio=++giro;const[w]=pagina();w.textContent='';co
   d.append($('b',null,t),$('small',null,p&&p.p!=null?`Riprendi · ${percento(p.p)}%`:'Riprendi'));b.append(c,d);
   if(sinistra()){const isola=q('#pa-sin .pa-fila');isola.classList.add('pa-isola');isola.prepend(b,$('i','pa-sep'))}
   else fila.prepend(copia('#navpill',b,['backgroundColor','boxShadow']))}
- /* sul telefono il pulsante dei segnalibri porta anche la scritta */
- if(!sinistra()){const b=fila.querySelector('[aria-label="Segnalibri dei Padri"]');b.classList.add('pa-segni');b.style.width=b.style.padding='';b.append($('span',null,'Segnalibro'))}
  const chips=$('div','pa-chips'),g=$('div','pa-g');
  [['Tutti'],...G].forEach(([n])=>{const k=n==='Tutti'?null:n,b=btn('pa-pl',n,()=>{filtro=k;libreria()});b.setAttribute('aria-pressed',filtro===k);chips.append(b)});
  G.filter(x=>!filtro||x[0]===filtro).forEach(([,col,ids])=>ids.filter(id=>indice[id]).forEach(id=>{const t=titolo(id),pos=punto(id),b=btn('pa-cv','',()=>leggi(id,pos?pos.i:0,null,true)),s=$('span'),m=$('small');b.style.background=col;
@@ -219,7 +216,8 @@ async function leggi(id,i,al,riprendi){const mio=++giro;let o=letti[id];const[w,
  const tit=copia('#titlebtn',btn('pa-tit',`${t[0]} ${c.n??i+1}`,()=>sinistra()?lato('libri',id,i):tendina(o,i,id),'Scegli il capitolo'),['fontFamily','fontSize','fontWeight','color']);
  pill.append(prev,tit,next);
  const lib=copia('#navpill',btn('pa-tondo','',libreria,'Libreria'),PILLOLA);lib.innerHTML=ICONA+'<span class="pa-nome">Libreria</span>';lib.style.padding=innerWidth<761?'0 14px':'0 12px';if(q('#padribtn'))['fontSize','fontWeight','color','letterSpacing'].forEach(k=>lib.style[k]=getComputedStyle(q('#padribtn'))[k]);
- const fila=$('div','pa-fila');fila.append(pill,lib,tastoSegni(),tastoAspetto());bar.append(fila,chiusura());
+ const segni_=tastoSegni();if(!sinistra())['fontSize','fontWeight','color','letterSpacing'].forEach(k=>segni_.style[k]=lib.style[k]);
+ const fila=$('div','pa-fila');fila.append(pill,lib,segni_,tastoAspetto());bar.append(fila,chiusura());
  const a=copia('#chapter',$('article'),['paddingLeft','paddingRight','paddingTop','maxWidth']);
  const r=q('#chapter');const metti=(el,da)=>{a.append(copia(da,el,TESTO));return el};
  metti($('div',null,'Padri apostolici'),r&&r.firstElementChild);
@@ -234,8 +232,6 @@ async function leggi(id,i,al,riprendi){const mio=++giro;let o=letti[id];const[w,
  inAlto(bar);w.append(a);
  /* la barra ha già il margine della tacca: lo spazio sopra il testo si misura su di lei */
  misura(w);
- /* se la barra è troppo stretta, il pulsante della libreria resta con la sola icona */
- const ft=bar.querySelector('.pa-fila');if(ft&&ft.scrollWidth>ft.clientWidth+1)lib.classList.add('pa-solo');
  vista=()=>leggi(id,i);
  const dopo=vicino(id,i,n,1),prima=vicino(id,i,n,-1),pg=$('div','pager');
  if(dopo){const b=btn('pg-next','',()=>leggi(dopo.id,dopo.i)),sp=$('span');sp.append($('small',null,'Continua con'),$('b',null,nome(dopo)));b.append(sp,svg('pg-arr','M5 12h14M13 6l6 6-6 6'));pg.append(b)}
@@ -294,7 +290,10 @@ function elenco(){const[,f]=foglio('Segnalibri dei Padri'),ids=G.flatMap(x=>x[2]
   if(v.s.hl){const d=$('i','pa-punto');d.style.background=HLC[v.s.hl];r.append(d)}
   r.append(v.s.r);if(v.s.bm){const m=$('span','pa-etichetta');m.innerHTML=SEGNO;r.append(m)}
   b.append(r,$('span',null,v.s.t));f.append(b)})}
-function tastoSegni(){const b=copia('#navpill',btn('pa-tondo pa-icona','',()=>sinistra()?lato('salvati',lettura&&lettura.id,lettura&&lettura.i):elenco(),'Segnalibri dei Padri'),PILLOLA);b.innerHTML=SEGNO;return quadrato(b)}
+function tastoSegni(){const b=copia('#navpill',btn('pa-tondo pa-icona','',()=>sinistra()?lato('salvati',lettura&&lettura.id,lettura&&lettura.i):elenco(),'Segnalibri dei Padri'),PILLOLA);b.innerHTML=SEGNO;
+ if(sinistra())return quadrato(b);
+ /* sul telefono porta anche la scritta */
+ b.classList.add('pa-segni');b.style.padding='0 14px';b.append($('span',null,'Segnalibri'));return b}
 /* la rotellina apre lo stesso pannello «Aspetto» della Bibbia: le impostazioni sono una sola cosa */
 function tastoAspetto(){const b=copia('#navpill',btn('pa-tondo pa-icona','',null,'Impostazioni'),PILLOLA);b.dataset.pop='pop';b.onclick=e=>togglePop('pop',e);
  const g=q('#setbtn svg');if(g){const c=g.cloneNode(true);c.removeAttribute('class');b.append(c)}else b.textContent='Aa';return quadrato(b)}
