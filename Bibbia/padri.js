@@ -8,6 +8,7 @@ const T={'didache':['Didaché','Dottrina dei dodici apostoli','Anonimo'],'barnab
 '1-clemente':['1 Clemente','Ai Corinzi','Clemente'],'2-clemente':['2 Clemente','Omelia antica','Attribuita'],'policarpo-filippesi':['Filippesi','Lettera','Policarpo'],
 'martirio-policarpo':['Martirio','di Policarpo','Chiesa di Smirne'],'papia-frammenti':['Papia','Frammenti','Papia'],'erma-visioni':['Visioni','Il Pastore','Erma'],'erma-precetti':['Precetti','Il Pastore','Erma'],'erma-similitudini':['Similitudini','Il Pastore','Erma']};
 const titolo=id=>T[id]||[id.slice(8).replace(/^./,c=>c.toUpperCase()).replace('Policarpo','A Policarpo'),'Lettera','Ignazio'];
+const ICONA='<svg viewBox="0 0 24 24" style="width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round"><path d="M5 4v16M10.500 4v16M14.500 4.500l5 15"/></svg>';
 const $=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const btn=(c,x,f,l)=>{const b=$('button',c,x);b.type='button';b.onclick=f;if(l)b.setAttribute('aria-label',l);return b};
 /* prima la copia salvata (subito, anche senza rete); intanto la si aggiorna in sottofondo */
@@ -53,6 +54,11 @@ css.textContent+=`
 #padri .pa-maniglia{width:38px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}#padri .pa-foglio h4{margin:0 0 12px;font-size:17px}
 #padri .pa-num{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}#padri .pa-num button{aspect-ratio:1;border:1px solid var(--line);border-radius:12px}#padri .pa-num .pa-sel{background:var(--accent);color:var(--accent-ink)}
 @keyframes pa-su{from{transform:translateY(100%)}}`;
+css.textContent+=`
+#padribtn,#padri .pa-bar .pa-tondo:not(.pa-x){display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+#bar #padribtn{padding:0 14px}#padri .pa-bar .pa-tondo:not(.pa-x){padding:0 14px}
+#padri .pa-bar .pa-x{flex:none;min-width:0;border-radius:50%}
+@media(min-width:761px){.pa-nome{display:none}#bar #padribtn,#padri .pa-bar .pa-tondo:not(.pa-x){padding:0 10px}}`;
 document.head.append(css);
 function apri(){if(!box){box=$('div');box.id='padri';box.setAttribute('role','dialog');box.setAttribute('aria-label','Padri apostolici');document.body.append(box)}box.hidden=false;box.style.display='';libreria()}
 const chiudi=()=>{giro++;box.style.display='none'};
@@ -90,8 +96,9 @@ async function leggi(id,i){const mio=++giro;let o;const[w,top]=pagina();w.append
  const prev=freccia('prev','‹',()=>leggi(id,i-1),'Capitolo precedente'),next=freccia('next','›',()=>leggi(id,i+1),'Capitolo successivo');prev.disabled=!i;next.disabled=i===n-1;
  const tit=copia('#titlebtn',btn('pa-tit',`${t[0]} ${c.n??i+1}`,()=>tendina(o,i,id),'Scegli il capitolo'),['fontFamily','fontSize','fontWeight','color']);
  pill.append(prev,tit,next);
- const lib=copia('#navpill',btn('pa-tondo','',libreria,'Libreria'),PILLOLA);const ic=q('#padribtn svg');if(ic)lib.append(ic.cloneNode(true));
- const x=copia('#navpill',btn('pa-tondo pa-x','✕',chiudi,'Chiudi'),PILLOLA);bar.append(pill,lib,x);
+ const lib=copia('#navpill',btn('pa-tondo','',libreria,'Libreria'),PILLOLA);lib.innerHTML=ICONA+'<span class="pa-nome">Libreria</span>';lib.style.padding=innerWidth<761?'0 14px':'0 12px';if(q('#padribtn'))['fontSize','fontWeight','color','letterSpacing'].forEach(k=>lib.style[k]=getComputedStyle(q('#padribtn'))[k]);
+ const x=copia('#navpill',btn('pa-tondo pa-x','✕',chiudi,'Chiudi'),PILLOLA);x.style.width=x.style.height=pill.style.height||'40px';x.style.padding='0';
+ bar.append(pill,lib,x);
  const a=copia('#chapter',$('article'),['paddingLeft','paddingRight','paddingTop','maxWidth']);
  const r=q('#chapter');const metti=(el,da)=>{a.append(copia(da,el,TESTO));return el};
  metti($('div',null,'Padri apostolici'),r&&r.firstElementChild);
@@ -105,7 +112,7 @@ async function leggi(id,i){const mio=++giro;let o;const[w,top]=pagina();w.append
  a.style.paddingTop='20px';w.style.paddingTop=bar.offsetHeight+'px'}
 const ver=document.getElementById('verbtn');
 if(ver){const b=btn('ibtn pillb','',apri,'Padri apostolici');b.id='padribtn';
- b.innerHTML='<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round"><path d="M4 4h3v16H4zM9.5 6h3v14h-3zM15 6.8l3-.8 3.2 13.2-3 .8z"/></svg>';const cerca=document.getElementById('searchbtn');
+ b.innerHTML=ICONA+'<span class="pa-nome">Libreria</span>';const cerca=document.getElementById('searchbtn');
  if(cerca&&cerca.parentElement.id==='pcap')cerca.after(b);else ver.after(b);
  const o=$('style');o.textContent='#bar #padribtn{order:1;flex:none;min-width:40px;justify-content:center}@media(min-width:761px){#bar #padribtn{order:0}#pcap #padribtn{width:40px}}';document.head.append(o)}
 })();
