@@ -3522,7 +3522,7 @@ async function loadText(onprog){
   return textLoading;
 }
 function openSearch(){document.body.classList.add('search-open');$('#smodal').classList.add('on');$('#scrim').classList.add('on');S.scrimFor='search';const q=$('#q');q.focus({preventScroll:true});q.select();runSearch();}
-function closeSearch(){$('#q').blur();if(soloCerca&&window.parent.chiudiCerca)parent.chiudiCerca();document.body.classList.remove('search-open');$('#smodal').classList.remove('on');if(S.scrimFor==='search')$('#scrim').classList.remove('on');}
+function closeSearch(){$('#q').blur();if(soloCerca&&window.parent.chiudiCerca&&document.body.classList.contains('search-open'))parent.chiudiCerca();document.body.classList.remove('search-open');$('#smodal').classList.remove('on');if(S.scrimFor==='search')$('#scrim').classList.remove('on');}
 let sTimer,sScope='text',sSeq=0;
 /* computer (mouse e finestra larga): cercando dalla home, il passo si apre nella home; altrove come sempre */
 const PC_Q='(min-width:761px) and (hover:hover) and (pointer:fine)';

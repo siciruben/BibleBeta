@@ -1831,11 +1831,12 @@ const togli=()=>{R.classList.remove('libri-su');if(cr){const f=cr;cr=null;f.remo
 window.chiudiCerca=()=>{if(cr)cr.style.visibility='hidden';};
 /* Libri: la tendina sale sopra Storia, subito, come sulla Home. Finita la discesa la pagina nascosta torna com'era. */
 let via=0;
-const riponi=()=>{clearTimeout(via);R.classList.remove('libri-su');if(!cr)return;cr.style.visibility='hidden';cr.style.background='var(--bg)';
+const riponi=()=>{clearTimeout(via);R.classList.remove('libri-su');if(!cr)return;cr.style.visibility='hidden';cr.style.pointerEvents='';cr.style.background='var(--bg)';
   try{cr.contentDocument.documentElement.classList.remove('solo-libri');}catch(e){}};
-window.chiudiLibri=()=>{R.classList.remove('libri-su');clearTimeout(via);via=setTimeout(riponi,520);};
+/* mentre la tendina scende i tocchi passano gia' alla pagina e alla barra: il riquadro e' ancora li' ma non li prende */
+window.chiudiLibri=()=>{R.classList.remove('libri-su');if(cr)cr.style.pointerEvents='none';clearTimeout(via);via=setTimeout(riponi,520);};
 function libri(){const w=cr&&cr.contentWindow;
-  if(w&&w.cercaPronta&&w.apriLibri){clearTimeout(via);cr.style.background='transparent';cr.style.visibility='visible';R.classList.add('libri-su');w.apriLibri();return;}
+  if(w&&w.cercaPronta&&w.apriLibri){clearTimeout(via);cr.style.background='transparent';cr.style.pointerEvents='';cr.style.visibility='visible';R.classList.add('libri-su');w.apriLibri();return;}
   /* non ancora pronta: si apre la pagina */
   segno('bibbia:lettura','1');segno('bibbia:apri','books');vaiA('../index.html');}
 window.apriDaCerca=(hash,apri)=>{segno('bibbia:lettura','1');if(apri)segno('bibbia:apri',apri);location.href='../index.html'+hash;};
