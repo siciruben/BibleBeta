@@ -1,0 +1,84 @@
+name: Importa commentari dei Padri
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Estrai e valida l'archivio
+        id: extract
+        shell: bash
+        run: |
+          if [ ! -f "contenuti-commentari-padri.zip" ]; then
+            echo "Archivio non presente: nessuna operazione necessaria."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import zipfile
+
+          archive = pathlib.Path("contenuti-commentari-padri.zip")
+          expected = pathlib.PurePosixPath("contenuti/commentari/padri-apostolici")
+          root = pathlib.Path(".").resolve()
+          files = []
+
+          with zipfile.ZipFile(archive) as z:
+              for info in z.infolist():
+                  name = info.filename
+                  p = pathlib.PurePosixPath(name)
+                  if p.is_absolute() or ".." in p.parts:
+                      raise SystemExit(f"Percorso non sicuro nell'archivio: {name}")
+                  if info.is_dir():
+                      continue
+                  if not p.is_relative_to(expected) or len(p.parts) <= len(expected.parts):
+                      raise SystemExit(f"File fuori dalla cartella prevista: {name}")
+                  target = root.joinpath(*p.parts)
+                  if target.exists():
+                      raise SystemExit(f"Il file esiste già, non sovrascrivo: {name}")
+                  files.append((info, target))
+
+              if not files:
+                  raise SystemExit("Archivio vuoto.")
+              if len(files) != 21:
+                  raise SystemExit(f"Attesi 21 file, trovati {len(files)}.")
+              json_files = [item for item in files if item[0].filename.endswith(".json")]
+              if len(json_files) != 20 or sum(item[0].filename.endswith(".txt") for item in files) != 1:
+                  raise SystemExit("Estensioni inattese: attesi 20 JSON e un TXT.")
+
+              for info, target in files:
+                  data = z.read(info)
+                  if target.suffix == ".json":
+                      json.loads(data.decode("utf-8"))
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(data)
+
+          print(f"Importati e validati {len(files)} file.")
+          PY
+          echo "present=true" >> "$GITHUB_OUTPUT"
+
+      - name: Registra i file ed elimina lo ZIP
+        if: steps.extract.outputs.present == 'true'
+        shell: bash
+        run: |
+          rm "contenuti-commentari-padri.zip"
+          rm ".github/workflows/importa-padri-apostolici.yml"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add contenuti/commentari/padri-apostolici
+          git add -u -- contenuti-commentari-padri.zip .github/workflows/importa-padri-apostolici.yml
+          git commit -m "Importa commentari dei Padri apostolici"
+          git push
