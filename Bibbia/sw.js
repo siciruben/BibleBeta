@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v257';
+const CACHE_NAME = 'bibbia-shell-v258';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
@@ -22,7 +22,7 @@ const FILES_TO_CACHE = [
   './mappa/index.html',
   './mappa/stile.js?v=4',
   './mappa/3d.html',
-  './mappa/tre-lavoro.js?v=2',
+  './mappa/tre-lavoro.js?v=3',
   './segpill.js?v=187',
   './tabbar.js?v=203',
   './scorri.js?v=193',
@@ -114,7 +114,7 @@ self.addEventListener('fetch', event => {
     const key = url.pathname.endsWith('/mappa/3d.html') ? './mappa/3d.html' : url.pathname.includes('/mappa/') ? './mappa/index.html' : url.pathname.includes('/storia/') ? './storia/index.html' : './index.html';
     // Passaggi interni (verso Storia e Mappa, e ritorno): si mostra subito la copia
     // salvata e la si aggiorna in secondo piano. L'avvio dell'app resta "prima la rete".
-    if (key !== './index.html' || /\/(storia|mappa)\//.test(request.referrer)) {
+    if (key !== './mappa/3d.html' && (key !== './index.html' || /\/(storia|mappa)\//.test(request.referrer))) {
       event.respondWith(cachedFirst(event, key, request.url));
       return;
     }

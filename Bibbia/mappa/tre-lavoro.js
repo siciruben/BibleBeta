@@ -83,7 +83,7 @@ async function costruisci(t, img, sole) {
   const R = 256 / N, vy = (i, j) => { let low = Infinity;
     for (let b = -R; b <= R; b += 2) for (let a = -R; a <= R; a += 2) { const k = clamp(j + b, 0, 255) * 256 + clamp(i + a, 0, 255); if (mask[4 * k] < 128 && h[k] < low) low = h[k]; }
     return Math.min(low, at(i, j)); };
-  const W = N + 1, count = W * W + 4 * W, pos = new Float32Array(count * 3), uv = new Float32Array(count * 2);
+  const W = N + 1, count = W * W + 6 * W, pos = new Float32Array(count * 3), uv = new Float32Array(count * 2);
   let hi = 0;
   for (let j = 0; j < W; j++) {
     const v = tv + j / N * size, k = .001 * Math.cos(33 * Math.PI / 180) / Math.cos(Math.atan(Math.sinh(Math.PI * (1 - 2 * v))));
@@ -93,7 +93,7 @@ async function costruisci(t, img, sole) {
       uv[p * 2] = (i / N * 255 + .5) / 256; uv[p * 2 + 1] = (j / N * 255 + .5) / 256; if (y > hi) hi = y;
     }
   }
-  [i => i, i => N * W + i, i => i * W, i => i * W + N].forEach((e, s) => { for (let i = 0; i < W; i++) {
+  [i => i, i => N * W + i, i => i * W, i => i * W + N, i => N / 2 * W + i, i => i * W + N / 2].forEach((e, s) => { for (let i = 0; i < W; i++) {
     const a = e(i), c = W * W + s * W + i; pos.set([pos[a * 3], pos[a * 3 + 1] - size * M * .03, pos[a * 3 + 2]], c * 3); uv.set([uv[a * 2], uv[a * 2 + 1]], c * 2); } });
   return { h: Int16Array.from(h), data, mask, pos, uv, hi };
 }
