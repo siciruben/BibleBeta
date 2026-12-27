@@ -404,6 +404,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 
   <div id="layers" hidden role="dialog" aria-label="Livelli e legenda">
     <h4>Livelli</h4>
+    <a class="sw-row" href="3d.html" style="text-decoration:none;color:inherit"><span>Lago di Galilea in 3D<small>Vista a parte, richiede connessione</small></span></a>
     <button class="sw-row" role="switch" id="o-relief" aria-checked="true"><span>Rilievo del terreno<small>Richiede connessione</small></span><span class="tg"></span></button>
     <div class="seg" id="o-style" role="group" aria-label="Stile del rilievo"><button data-v="shade" aria-pressed="true">Ombreggiato</button><button data-v="atlas" aria-pressed="false">Atlante colorato</button></div>
     <label class="rng" id="r-int"><span>Intensità del rilievo<b id="v-int"></b></span><input type="range" id="o-int" min="0" max="100" step="5"></label>
@@ -444,7 +445,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
   <div id="boot"><div><div class="sp"></div>Carico la mappa…</div></div>
 </div>
 
-<script src="stile.js?v=1"></script>
+<script src="stile.js?v=2"></script>
 <script>
 'use strict';
 (() => {

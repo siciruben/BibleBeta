@@ -43,3 +43,5 @@ Ordine di rigenerazione: `build_map_data.py` (luoghi e `geo.json`), poi `build_b
 Le coste vengono da **GSHHG** (Wessel e Smith, licenza [LGPL](https://www.gnu.org/licenses/lgpl-3.0.html)), convertite con `gshhg_land.py`: la dicitura «GSHHG» va mantenuta nella mappa. Lago di Galilea, Mar Morto e fiumi biblici vengono da **OpenStreetMap**, licenza [ODbL](https://opendatacommons.org/licenses/odbl/): l'attribuzione «© OpenStreetMap» va mantenuta nella mappa. Sono coste e rive di oggi (salvo il Mar Morto, con l'estensione antica).
 
 `Bibbia/mappa/stile.js` contiene le regole grafiche della mappa da vicino (soglie di zoom, colori, onde, sabbia, grana). Sono effetti illustrativi, non dati. Se lo modifichi, alza il numero in `stile.js?v=` (in `mappa/index.html` e `sw.js`) e la versione della cache in `sw.js`.
+
+`Bibbia/mappa/3d.html`: vista 3D illustrativa del lago di Galilea (quote Terrarium, regole in `stile.js`, voce `tre`). Si apre dal pannello dei livelli della mappa. Per toglierla: rimuovere il file, il collegamento in `mappa/index.html` e la riga in `sw.js`.
