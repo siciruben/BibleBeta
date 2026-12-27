@@ -416,7 +416,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
     <h4>Legenda</h4>
     <div class="legend" id="legend"></div>
     <hr>
-    <div class="cr">Luoghi e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info Bible Geocoding Data</a> (CC BY 4.0). Coste, laghi e fiumi: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL); coste antiche: <a href="https://awmc.unc.edu" target="_blank" rel="noopener">Ancient World Mapping Center</a> (ODbL), tratteggiate perché ricostruite; confini moderni: Natural Earth. Rilievo: Esri. Quote e fondali: Terrain Tiles (Mapzen, AWS).</div>
+    <div class="cr">Luoghi e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info Bible Geocoding Data</a> (CC BY 4.0). Coste: <a href="https://www.soest.hawaii.edu/pwessel/gshhg/" target="_blank" rel="noopener">GSHHG</a> (LGPL). Laghi e fiumi: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL); coste antiche: <a href="https://awmc.unc.edu" target="_blank" rel="noopener">Ancient World Mapping Center</a> (ODbL), tratteggiate perché ricostruite; confini moderni: Natural Earth. Rilievo: Esri. Quote e fondali: Terrain Tiles (Mapzen, AWS).</div>
   </div>
 
   <aside id="panel" aria-label="Luoghi e itinerari">
@@ -439,7 +439,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
   </nav>
 
   <div id="scale"><span id="scaletx"></span><i id="scalebar"></i></div>
-  <div id="attr">© <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> CC BY 4.0 · © OpenStreetMap</div>
+  <div id="attr">© <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> CC BY 4.0 · © OpenStreetMap · GSHHG</div>
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="boot"><div><div class="sp"></div>Carico la mappa…</div></div>
 </div>
@@ -838,8 +838,8 @@ function tileRect(x, y, n) {
   const X0 = Math.floor(toX(x / n)), X1 = Math.floor(toX((x + 1) / n)), Y0 = Math.floor(toY(y / n)), Y1 = Math.floor(toY((y + 1) / n));
   return [X0, Y0, Math.max(1, X1 - X0), Math.max(1, Y1 - Y0)];
 }
-function eachTile(vb, tzMin, tzMax, fn) {
-  let tz = clamp(Math.round(S.z + .2), tzMin, tzMax), n, x0, x1, y0, y1;
+function eachTile(vb, tzMin, tzMax, fn, extra = 0) {
+  let tz = clamp(Math.round(S.z + .2 + extra), tzMin, tzMax), n, x0, x1, y0, y1;
   for (;;) {               // schermi grandi: se servono troppe tessere si sale di un livello (meno tessere, piu' grandi)
     n = Math.pow(2, tz);
     x0 = Math.floor(vb[0] * n); x1 = Math.floor(vb[2] * n); y0 = Math.floor(vb[1] * n); y1 = Math.floor(vb[3] * n);
@@ -893,7 +893,9 @@ const online = () => navigator.onLine !== false;
 function drawRelief(vb, src) {
   if (!prefs.relief || prefs.relief_failed || S.z < 4.2 || !online()) return;
   const peek = (z, x, y) => { const t = tiles.get(src + '/' + z + '/' + x + '/' + y); return t && t.ok ? t.img : null; };
-  eachTile(vb, 4, 11, (tz, x, y, r) => { tile(src, tz, x, y); paintTile(peek, tz, x, y, r); });
+  // fino a 13: oltre, i dati di partenza (circa 30 m) non aggiungono dettaglio;
+  // sugli schermi densi (telefoni) un livello in piu', cosi' l'ombra non sfoca
+  eachTile(vb, 4, 13, (tz, x, y, r) => { tile(src, tz, x, y); paintTile(peek, tz, x, y, r); }, S.dpr >= 1.5 ? 1 : 0);
 }
 
 /* --- altimetria (Terrarium: quota = R*256 + G + B/256 - 32768, in metri) --- */
@@ -966,7 +968,7 @@ function terrCanvases(t) {
 function drawTerr(vb, kind) {
   if (terrOff || !online()) return;
   const peek = (z, x, y) => { const t = terr.get(z + '/' + x + '/' + y); return t && t.ok ? terrCanvases(t)[kind] : null; };
-  eachTile(vb, 3, 11, (tz, x, y, r) => { terrTile(tz, x, y); paintTile(peek, tz, x, y, r); });
+  eachTile(vb, 3, 12, (tz, x, y, r) => { terrTile(tz, x, y); paintTile(peek, tz, x, y, r); });
 }
 
 /* =====================================================================
@@ -1097,7 +1099,7 @@ function paintGround(gc, vb, lod, rs, seaTerr, tintOn, shadeOn) {
     try {
       g.setTransform(low ? q : S.dpr, 0, 0, low ? q : S.dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       g.fillStyle = pal.land; g.fillRect(0, 0, W, H);
-      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium';
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       const tint = () => {
         // chiaro: moltiplica sotto l'ombreggiatura; scuro: sopra, con fusione "color" (tinta/saturazione dei colori, luminosita' del rilievo)
         g.globalCompositeOperation = pal.dark ? 'color' : 'multiply';

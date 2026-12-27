@@ -9,15 +9,15 @@ Sorgente: Natural Earth (pubblico dominio) - https://www.naturalearthdata.com
     git clone --depth 1 --filter=blob:none --sparse https://github.com/nvkelso/natural-earth-vector ne
     (cd ne && git sparse-checkout set geojson)
 
-Coste, laghi e fiumi biblici NON vengono da Natural Earth (troppo grossolano: Cafarnao finiva
-nel lago) ma da OpenStreetMap, licenza ODbL:
-  - coste: pacchetto npm @geo-maps/earth-lands-100m (precisione circa 100 m)
-        npm pack @geo-maps/earth-lands-100m && tar xzf geo-maps-earth-lands-100m-*.tgz
-  - lago di Galilea, Mar Morto e fiumi: Bible-Geocoding-Data di OpenBible (vedi build_map_data.py)
+Laghi e fiumi biblici, e le coste, NON vengono da Natural Earth (troppo grossolano: Cafarnao finiva
+nel lago) ma da:
+  - coste: GSHHG a piena risoluzione (LGPL), convertito con tools/gshhg_land.py
+  - lago di Galilea, Mar Morto e fiumi (OpenStreetMap, ODbL): Bible-Geocoding-Data di OpenBible
+    (vedi build_map_data.py)
 
 Uso (richiede shapely):
     python3 tools/build_basemap.py --ne /percorso/ne/geojson \\
-        --osm-land /percorso/package/map.geo.json --geo /percorso/Bible-Geocoding-Data
+        --osm-land /percorso/gshhg.geo.json --geo /percorso/Bible-Geocoding-Data
 """
 import argparse
 import json
@@ -34,7 +34,7 @@ BIBLE_RIVERS = [("ae686c9", "Giordano", 4), ("a012705", "Nilo", 2), ("a62dec4", 
 
 # area biblica: dalla Spagna (Tarsis) alla Persia, dall'Etiopia al Mar Nero
 BBOX = (-14.0, 4.0, 72.0, 52.0)
-LODS = [0.045, 0.012, 0.003]    # tolleranza in gradi dei tre livelli (0 = lontano, 2 = dettaglio)
+LODS = [0.045, 0.012, 0.0015]    # tolleranza in gradi dei tre livelli (0 = lontano, 2 = dettaglio)
 Q = 1000                        # quantizzazione: millesimi di grado
 
 
@@ -100,6 +100,11 @@ def simplify_ring(pts, tol):
     return r[:-1]
 
 
+def ring_area(pts):
+    q = [(round(x * Q), round(y * Q)) for x, y in pts]
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, q[1:] + q[:1])))
+
+
 def polys(geom):
     if geom["type"] == "Polygon":
         return [geom["coordinates"]]
@@ -139,7 +144,8 @@ def polygon_layer(features, min_area=0.0, drop_small=0.0):
             if max(b[2] - b[0], b[3] - b[1]) < (0.002 if fine else 0.004 if lod == 2 and not drop_small else max(tol * 2.2, drop_small)):
                 continue
             r = simplify_ring(pts, tol)
-            if r:
+            # scarta gli anelli che, arrotondati ai millesimi di grado, si riducono a una linea
+            if r and ring_area(r) > 2:
                 lvl.append(pack(r))
         out.append(lvl)
     return out
@@ -252,7 +258,7 @@ SEAS = [
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ne", required=True, help="cartella geojson di natural-earth-vector")
-    ap.add_argument("--osm-land", required=True, help="map.geo.json di @geo-maps/earth-lands-100m")
+    ap.add_argument("--osm-land", required=True, help="coste prodotte da gshhg_land.py")
     ap.add_argument("--geo", required=True, help="cartella con il clone di Bible-Geocoding-Data")
     ap.add_argument("--out", default=str(HERE.parent / "Bibbia" / "mappa" / "data" / "base.json"))
     args = ap.parse_args()

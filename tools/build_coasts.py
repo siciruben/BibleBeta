@@ -9,11 +9,11 @@ Fonti
     Lo strato "arcaico" (ca. 750-550 a.C.) e' il piu' antico disponibile e vale anche per le epoche
     precedenti, quando i golfi erano semmai ancora piu' ampi.
   - Tiro come isola (fino al 332 a.C.): RICOSTRUZIONE DI QUESTO PROGETTO. La costa dell'isola e' quella
-    OSM di oggi; il canale e la riva di terraferma sono disegnati a mano (vertici in TYRE_*), coerenti con
+    GSHHG di oggi; il canale e la riva di terraferma sono disegnati a mano (vertici in TYRE_*), coerenti con
     un terrapieno di circa 1 km (Marriner e altri, PNAS 2007). E' indicativa, non rilevata.
 
 Uso (richiede shapely e pyshp):
-    python3 tools/build_coasts.py --awmc /percorso/geodata --osm-land /percorso/package/map.geo.json
+    python3 tools/build_coasts.py --awmc /percorso/geodata --osm-land /percorso/gshhg.geo.json
 """
 import argparse
 import json

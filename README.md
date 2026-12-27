@@ -40,4 +40,4 @@ Ordine di rigenerazione: `build_map_data.py` (luoghi e `geo.json`), poi `build_b
 
 `build_coasts.py` genera `coasts.json`: coste antiche per epoca (golfo di Mileto, porto di Efeso, lago di Hula dall'Ancient World Mapping Center, ODbL; Tiro isola ricostruita a mano). Si vedono scegliendo un'epoca.
 
-Coste, lago di Galilea, Mar Morto e fiumi biblici vengono da **OpenStreetMap**, licenza [ODbL](https://opendatacommons.org/licenses/odbl/): l'attribuzione «© OpenStreetMap» va mantenuta nella mappa. Sono coste e rive di oggi (salvo il Mar Morto, con l'estensione antica).
+Le coste vengono da **GSHHG** (Wessel e Smith, licenza [LGPL](https://www.gnu.org/licenses/lgpl-3.0.html)), convertite con `gshhg_land.py`: la dicitura «GSHHG» va mantenuta nella mappa. Lago di Galilea, Mar Morto e fiumi biblici vengono da **OpenStreetMap**, licenza [ODbL](https://opendatacommons.org/licenses/odbl/): l'attribuzione «© OpenStreetMap» va mantenuta nella mappa. Sono coste e rive di oggi (salvo il Mar Morto, con l'estensione antica).
