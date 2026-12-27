@@ -24,13 +24,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 <body>
 <div id="sky"></div>
 <canvas id="c"></canvas>
-<div id="stat">v27 · prova: in attesa</div>
+<div id="stat">v28 · prova: in attesa</div>
 <div id="msg">Carico il terreno…</div>
 <a class="b" id="back" href="index.html">Torna alla mappa</a>
 <button class="b" id="north" type="button">Nord in alto</button>
 <div id="note">Disegno illustrativo sul terreno di oggi, rilievi accentuati: non è una foto. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Materiali: Poly Haven (CC0). Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
 <script src="stile.js?v=5"></script>
-<script src="tre-lavoro.js?v=6"></script>
+<script src="tre-lavoro.js?v=7"></script>
 <script>
 'use strict';
 (async () => {
@@ -131,7 +131,7 @@ void main(){
   float letto=clamp(valle*(1.3+n3*.6)-.15,0.,1.);
   col=mix(col,mix(${f3(C.bosco)},${f3(C.ghiaia)},smoothstep(.15,.7,arido)),letto*.8);
   // nelle terre secche i grandi fiumi hanno sponde verdi
-  float sponda=smoothstep(.01,.12,textureLod(W,vt,3.).g)*(1.-smoothstep(.04,.15,ripido));
+  float sponda=smoothstep(.04,.18,texture(W,vt).g+det(w,2.6)*.035+det(w,9.)*.02)*(1.-smoothstep(.04,.15,ripido));
   col=mix(col,mix(${f3(C.verde)},${f3(C.bosco)},clamp(n3+.4,0.,1.)),sponda*arido*.85);
   // solchi di erosione sui pendii e ciuffi sparsi
   float solco=1.-abs(det(wp+vec2(n2*.25),3.4)+det(wp,8.)*.35);
@@ -232,7 +232,7 @@ void main(){
   float bordo=max(fwidth(m.r),.02), acqua=1.-smoothstep(.5-bordo,.5+bordo,m.r), fiume=smoothstep(.25,.6,m.g)*(1.-clamp(finta*2.5,0.,1.));      // sui dati grossi il fiume sembrerebbe un lago
   float riva=textureLod(W,vt,2.5).b;
   col*=1.-.2*smoothstep(.22,.5,riva)*(1.-acqua);                             // terra bagnata
-  float sponde=smoothstep(.02,.22,textureLod(W,vt,3.).g)*(1.-fiume)*step(.5,m.r);
+  float sponde=smoothstep(.04,.18,m.g+det(w,3.)*.04+det(w,11.)*.025)*(1.-fiume)*step(.5,m.r);
   col=mix(col,col*vec3(.72,.9,.62),sponde*.7*(1.-clamp(finta*2.5,0.,1.)));
   if(fiume>0.){
     vec2 o2=vec2(nz(w*9.),nz(w*9.+31.))*.06*(1.-smoothstep(.03,.15,px));
@@ -352,7 +352,7 @@ const diretto = q => self.riquadro(q.t, T.sole, q.k, q.piano).then(o => arrivato
 if (window.Worker && window.OffscreenCanvas && window.createImageBitmap) {
   try {
     workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => {
-      const w = new Worker('tre-lavoro.js?v=6');
+      const w = new Worker('tre-lavoro.js?v=7');
       w.onmessage = e => arrivato(e.data.k, e.data.o, e.data.errore, e.data.annullato);
       w.onerror = () => { workers = []; [...pending.values()].forEach(diretto); };      // ripiego: si lavora nella pagina
       return w;
@@ -405,11 +405,11 @@ function vista() {
   const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
   // la camera non entra mai nelle montagne
   const sotto = ground(cam.u + sy * cp * dist / M, cam.v + cy * cp * dist / M) * ex + Math.max(.12, dist * .06);
-  ty += Math.max(0, sotto - (ty + sp * dist));
+  const serve = Math.max(0, sotto - (ty + sp * dist)); ty += cam.alza || 0;
   const eye = [sy * cp * dist, ty + sp * dist, cy * cp * dist];
   const X = [cy, 0, -sy], Y = [-sy * sp, cp, -cy * sp], Z = [sy * cp, sp, cy * cp];
   const W = cv.clientWidth, H = cv.clientHeight, f = 1.8, asp = W / H, fy = asp < 1 ? Math.max(f * asp, 1.55) : f, fx = fy / asp;   // in verticale circa 65 gradi, non 100
-  return { pitch, ex, ty, eye, X, Y, Z, W, H, fx, fy };
+  return { serve, pitch, ex, ty, eye, X, Y, Z, W, H, fx, fy };
 }
 function limita() {
   const o = [Math.floor(mondo.u0 * bb5) / bb5, Math.floor(mondo.v0 * bb5) / bb5, (Math.floor(mondo.u1 * bb5) + 1) / bb5, (Math.floor(mondo.v1 * bb5) + 1) / bb5];
@@ -439,7 +439,7 @@ function conta(manca) {
   else prima = 0;
   if (manca && !inizio) inizio = ora;
   if (!manca && inizio && !moving) { secondi = (ora - inizio) / 1000; inizio = 0; }
-  const txt = 'v27 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
+  const txt = 'v28 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
   if (stat.textContent !== txt) stat.textContent = txt;
 }
 let ultimoU = cam.u, ultimoV = cam.v, dirU = 0, dirV = 0;
@@ -451,6 +451,7 @@ function render() {
   const dpr = Math.min(devicePixelRatio || 1, moving ? 1.25 : 2.5);
   const { pitch, ex, ty, eye, X, Y, Z, W, H, fx, fy } = vista(), { dist } = cam;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  { const s = vista().serve, a = cam.alza || 0; cam.alza = a + (s - a) * (s > a ? .2 : .06); if (Math.abs(s - a) > .02) draw(); else cam.alza = s; }
   const dot = a => a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2];
   const near = dist * .03, far = dist * 9 + 100;
   const A = (far + near) / (near - far), B = 2 * far * near / (near - far);
@@ -611,7 +612,7 @@ function inchioda(p, x, y) {
 function riaggancia() {
   const V = vista(), c = sotto(V.W / 2, V.H / 2);
   const ex = (c.u - cam.u) * M - V.eye[0], ez = (c.v - cam.v) * M - V.eye[2], d = Math.hypot(ex, c.h * V.ex - V.eye[1], ez);
-  if (!(d > VICINO && d < LONTANO && Math.abs(d / cam.dist - 1) < .5) || c.u < area0.u0 || c.u > area0.u1 || c.v < area0.v0 || c.v > area0.v1) return;
+  if (!(d > VICINO && d < LONTANO && Math.abs(d / cam.dist - 1) < .12) || c.u < area0.u0 || c.u > area0.u1 || c.v < area0.v0 || c.v > area0.v1) return;
   cam.u = c.u; cam.v = c.v; cam.h = c.h; cam.dist = d;
 }
 const zoom = k => { cam.dist = clamp(cam.dist * k, VICINO, LONTANO); };
@@ -697,12 +698,14 @@ const up = e => {
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 /* zoom morbido verso il puntatore; avvicinandosi la vista si inclina verso l'orizzonte */
 function zoomVerso(x, y, k) {
-  const resto = vola ? vola.d0 * vola.k / cam.dist : 1;
-  slancio = vola = null; riaggancia();
-  if (cam.dist < 60) tilt(.18 * Math.log(k));
-  vola = { p: sotto(x, y), x, y, k: clamp(k * resto, .2, 5), d0: cam.dist, t0: performance.now() }; mosso();
+  const inCorso = !!vola, resto = inCorso ? vola.d0 * vola.k / cam.dist : 1, p0 = vola;
+  slancio = vola = null; if (!inCorso) riaggancia();      // durante lo zoom il perno non cambia
+  const tot = clamp(k * resto, .6, 1.7);
+  if (cam.dist < 60) tilt(.12 * Math.log(k));
+  const fermo = inCorso && Math.hypot(x - p0.x, y - p0.y) < 24;
+  vola = { p: fermo ? p0.p : sotto(x, y), x, y, k: tot, d0: cam.dist, t0: performance.now() }; mosso();
 }
-cv.addEventListener('wheel', e => { e.preventDefault(); zoomVerso(e.clientX, e.clientY, Math.exp(clamp(e.deltaY * (e.deltaMode ? 33 : 1), -240, 240) * .0022)); }, { passive: false });
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomVerso(e.clientX, e.clientY, Math.exp(clamp(e.deltaY * (e.deltaMode ? 33 : 1), -100, 100) * .0016)); }, { passive: false });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key, W = cv.clientWidth, H = cv.clientHeight, f = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
@@ -722,6 +725,15 @@ for (const [t, giu, az] of [['+', 190, () => zoomVerso(cv.clientWidth / 2, cv.cl
 }
 document.getElementById('north').onclick = () => { slancio = vola = null; cam.yaw = 0; draw(); };
 const qui = () => `${(cam.u * 360 - 180).toFixed(4)}_${(latOf(cam.v) * 180 / Math.PI).toFixed(4)}_${Math.round(cam.dist)}`;
+/* pulsante provvisorio: si sceglie un punto e si apre la vista a 360 gradi (360.html) */
+{ const b = document.createElement('button'), velo = document.createElement('div');
+  b.type = 'button'; b.className = 'b'; b.textContent = 'Clicca qui: vista 360°';
+  b.style.cssText = 'left:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:5';
+  velo.style.cssText = 'position:fixed;inset:0;z-index:4;display:none;cursor:crosshair';
+  b.onclick = () => { const on = velo.style.display === 'none'; velo.style.display = on ? 'block' : 'none'; b.textContent = on ? 'Tocca un punto (o annulla qui)' : 'Clicca qui: vista 360°'; };
+  velo.onclick = e => { slancio = vola = null; const p = sotto(e.clientX, e.clientY); history.replaceState(null, '', '#' + qui());
+    location.href = `360.html#${(p.u * 360 - 180).toFixed(5)}_${(latOf(p.v) * 180 / Math.PI).toFixed(5)}_${Math.round(cam.dist)}`; };
+  document.body.append(velo, b); }
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('La vista 3D si è interrotta. Ricarica la pagina oppure torna alla mappa.'); });
 addEventListener('resize', draw);
 window.__tre = { cam, sotto, vista, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };

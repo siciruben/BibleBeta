@@ -55,7 +55,9 @@ async function costruisci(t, img, sole) {
   wg.fillStyle = '#f00'; wg.fill(land, 'evenodd'); wg.fillStyle = '#000'; wg.fill(lakes, 'evenodd');
   wg.globalCompositeOperation = 'lighter'; wg.lineJoin = 'round'; wg.lineCap = 'round';
   for (const w of [22, 16, 11, 7, 4]) { wg.strokeStyle = 'rgb(0,0,46)'; wg.lineWidth = w; wg.stroke(land); wg.stroke(lakes); }
-  wg.strokeStyle = '#0f0'; wg.lineWidth = t.z < 10 ? 1.6 : 2.2; wg.stroke(path(D.rivers.filter(r => r.s <= t.z - 1), false));
+  const fiumi = path(D.rivers.filter(r => r.s <= t.z - 1), false), kmpx = size * 40075 * Math.cos(33 * Math.PI / 180) / 256;
+  wg.strokeStyle = 'rgb(0,12,0)'; for (const km of [1.3, .85, .45]) { wg.lineWidth = km / kmpx; wg.stroke(fiumi); }
+  wg.strokeStyle = '#0f0'; wg.lineWidth = Math.max(1.3, .09 / kmpx); wg.stroke(fiumi);
   const mask = new Uint8Array(wg.getImageData(0, 0, 256, 256).data);
   // oltre l'area dei dati terra e mare si decidono dalle quote: cosi' a nord dell'Europa non compare un mare inventato
   const I = D.dentro;
@@ -70,6 +72,10 @@ async function costruisci(t, img, sole) {
     const u = tu + (i % 256 + .5) / 256 * size, v = tv + ((i >> 8) + .5) / 256 * size;
     if (!D.lakes[lod].some(r => u >= r.b[0] && u <= r.b[2] && v >= r.b[1] && v <= r.b[3])) h[i] = 0;
   }
+  if (img) { const q0 = h.slice();
+    for (let k = 0; k < 65536; k++) if (mask[4 * k + 1] > 60 && mask[4 * k] > 127) { const x = k % 256, y = k >> 8; let low = q0[k];
+      for (let j = Math.max(0, y - 4); j <= Math.min(255, y + 4); j++) for (let i = Math.max(0, x - 4); i <= Math.min(255, x + 4); i++) if (q0[j * 256 + i] < low) low = q0[j * 256 + i];
+      h[k] = low; } }
   // pendenze (senza esagerazione), valli e creste, ombre portate
   const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (tv + size / 2))));
   const cell = size * 40075016 * Math.cos(lat) / 256;
@@ -93,7 +99,7 @@ async function costruisci(t, img, sole) {
   }
   // geometria: x e z in km dall'angolo del riquadro, y quota in km; vicino all'acqua scende al suo livello (niente dentellature)
   const R = 256 / N, vy = (i, j) => { let low = Infinity;
-    for (let b = -R; b <= R; b += 2) for (let a = -R; a <= R; a += 2) { const k = clamp(j + b, 0, 255) * 256 + clamp(i + a, 0, 255); if (mask[4 * k] < 128 && h[k] < low) low = h[k]; }
+    for (let b = -R; b <= R; b += 2) for (let a = -R; a <= R; a += 2) { const k = clamp(j + b, 0, 255) * 256 + clamp(i + a, 0, 255); if ((mask[4 * k] < 128 || mask[4 * k + 1] > 60) && h[k] < low) low = h[k]; }
     return Math.min(low, at(i, j)); };
   const W = N + 1, count = W * W + 6 * W, pos = new Float32Array(count * 3), uv = new Float32Array(count * 2);
   let hi = 0;
