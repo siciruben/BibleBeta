@@ -19,6 +19,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #msg[hidden]{display:none}
 .lb{position:fixed;z-index:1;pointer-events:none;left:0;top:0;white-space:nowrap;color:#2d2a26;font-weight:600;font-size:12px;text-shadow:0 0 3px #f5f0e1,0 0 3px #f5f0e1,0 0 3px #f5f0e1;text-align:center}
 .lb::after{content:"";display:block;width:6px;height:6px;margin:2px auto 0;border-radius:50%;background:#b8532f;box-shadow:0 0 0 1.5px #f5f0e1}
+.lb.reg{text-transform:uppercase;letter-spacing:.18em;font-size:11px;color:#6b5540}.lb.reg::after,.lb.acq::after{display:none}
+.lb.acq{font-style:italic;color:#1f5f7a}
+.lb.mon::after{width:0;height:0;border-radius:0;box-shadow:none;background:none;border:5px solid transparent;border-top:0;border-bottom:8px solid #7a5230}
 </style>
 </head>
 <body>
@@ -427,8 +430,20 @@ function limita() {
     return;
   }
 }
-const PL = places.places.filter(p => p.ll && p.c === 's').sort((a, b) => b.v.length - a.v.length).map(p => ({ n: p.n, u: mu(p.ll[0]), v: mv(p.ll[1]) }));
-const pool = Array.from({ length: 16 }, () => { const e = document.createElement('div'); e.className = 'lb'; e.style.display = 'none'; document.body.append(e); return e; });
+/* tutti i nomi della mappa normale: stessi luoghi, stessa soglia d'ingrandimento (z0) e stessi filtri di categoria */
+const filtri = (() => { try { return JSON.parse(localStorage.getItem('mappa:v1')) || {}; } catch (e) { return {}; } })();
+const punteggio = p => p.v.length * (p.k === 1 ? .7 : 1) * (p.c === 'r' ? 1.15 : 1) + (p.k === 3 ? 2 : 0);
+const ordinati = places.places.filter(p => p.ll).sort((a, b) => punteggio(b) - punteggio(a));
+const PL = ordinati.map((p, i) => {
+  let z0 = 4.3 + 7.4 * Math.pow(i / ordinati.length, .68);
+  if (p.c === 'r') z0 -= 1.4; else if (p.c === 'm') z0 += .15; else if (p.t === 'river' || p.t === 'body of water') z0 -= .5;
+  if (p.k === 1) z0 += .5;
+  const tipo = p.c === 'r' ? 'reg' : p.c === 'm' ? 'mon' : p.c === 'w' ? 'acq' : '';
+  return { n: p.n, tipo, z0, via: (filtri.sure && p.k < 3) || filtri.cats?.[p.c] === false || filtri.cats?.[p.c] === 0, u: mu(p.ll[0]), v: mv(p.ll[1]) };
+}).filter(p => !p.via);
+for (const s of base.seas) PL.unshift({ n: s[0], tipo: 'acq', z0: 3.7, zmax: s[4] === 3 ? 7.4 : 6.6, u: mu(s[1]), v: mv(s[2]) });
+for (const c of base.countries) PL.push({ n: c[0], tipo: 'reg', z0: 4.6, zmax: 8.2, u: mu(c[1]), v: mv(c[2]) });
+const pool = [];
 
 /* contatore provvisorio: secondi per affinare la vista e fotogrammi al secondo mentre ci si muove */
 const stat = document.getElementById('stat');
@@ -567,13 +582,19 @@ function render() {
   // nomi: prima i luoghi piu' citati, senza sovrapposizioni
   const used = []; let k = 0;
   for (const p of PL) {
-    if (k >= pool.length) break;
+    if (k >= 140) break;
     const x0 = (p.u - cam.u) * M, z0 = (p.v - cam.v) * M;
-    if (Math.hypot(x0, z0) > dist * 2.5 || used.some(q => q[2] === p.n)) continue;
+    if (Math.hypot(x0, z0) > dist * 6 + 20) continue;
     const y0 = ground(p.u, p.v) * ex, w = P[3] * x0 + P[7] * y0 + P[11] * z0 + P[15];
+    if (!(w > 0)) continue;
+    const zoom = Math.log2(W * M * fx / (512 * w)) + .4;      // ingrandimento equivalente della mappa normale
+    if (zoom < p.z0 || (p.zmax && zoom > p.zmax)) continue;
     const x = ((P[0] * x0 + P[4] * y0 + P[8] * z0 + P[12]) / w + 1) / 2 * W, y = (1 - (P[1] * x0 + P[5] * y0 + P[9] * z0 + P[13]) / w) / 2 * H;
-    if (!(w > 0 && x > 30 && x < W - 30 && y > 90 && y < H - 60) || used.some(q => Math.abs(q[0] - x) < 80 && Math.abs(q[1] - y) < 28)) continue;
-    const e = pool[k++]; used.push([x, y, p.n]); if (e.textContent !== p.n) e.textContent = p.n;
+    const l = p.n.length * (p.tipo === 'reg' ? 4.8 : 3.4) + 4;      // mezza larghezza stimata del nome
+    if (!(x > 10 && x < W - 10 && y > 60 && y < H - 30) || used.some(q => Math.abs(q[0] - x) < q[3] + l && Math.abs(q[1] - y) < 22)) continue;
+    let e = pool[k]; if (!e) { e = pool[k] = document.createElement('div'); document.body.append(e); }
+    k++; used.push([x, y, p.n, l]); if (e.textContent !== p.n) e.textContent = p.n;
+    e.className = 'lb ' + p.tipo;
     e.style.display = ''; e.style.transform = `translate3d(${x.toFixed(1)}px,${(y + 3).toFixed(1)}px,0) translate(-50%,-100%)`;
   }
   for (; k < pool.length; k++) pool[k].style.display = 'none';

@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v277';
+const CACHE_NAME = 'bibbia-shell-v280';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
@@ -23,7 +23,7 @@ const FILES_TO_CACHE = [
   './mappa/stile.js?v=5',
   './mappa/3d.html',
   './mappa/360.html',
-  './mappa/vita.js?v=6',
+  './mappa/vita.js?v=8',
   './mappa/vita/corteccia.jpg',
   './mappa/vita/modelli.json',
   './mappa/vita/modelli.bin',

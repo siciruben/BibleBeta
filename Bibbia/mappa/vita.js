@@ -36,13 +36,13 @@ out vec3 w; out vec3 nn; out vec3 col; out vec3 uvs;
 void main(){
   float c=cos(J.x), s=sin(J.x); mat3 R=mat3(c,0.,s, 0.,1.,0., -s,0.,c);
   vec3 p=R*(a*vec3(J.y,1.,J.y)*I.w);
-  if(at.z>=0.) p.x+=sin(ora*1.4+I.x*.3+a.y*4.)*.012*p.y;
+  if(at.z>=0.&&ombrando<.5) p.x+=sin(ora*1.4+I.x*.3+a.y*4.)*.012*p.y;
   w=I.xyz+p; nn=R*an; col=ac*J.z; uvs=at; gl_Position=ombrando>.5?luceP(w):proietta(w);
 }`, `
 precision highp sampler2DArray; uniform sampler2DArray Fg; uniform float limite, ombrando, legno; uniform sampler2D Co;
 in vec3 w; in vec3 nn; in vec3 col; in vec3 uvs; out vec4 o;
 void main(){
-  if(nz(gl_FragCoord.xy*.73) < smoothstep(limite-8.,limite+8.,length(w.xz-eye.xz))) discard;
+  if(ombrando<.5 && nz(gl_FragCoord.xy*.73) < smoothstep(limite-8.,limite+8.,length(w.xz-eye.xz))) discard;
   vec3 c=col, n=normalize(nn); if(dot(n,eye-w)<0.) n=-n;
   if(uvs.z>=0.){ vec4 t=texture(Fg,vec3(uvs.x,1.-uvs.y,uvs.z)); if(t.a<.45) discard; c*=t.rgb*.95;
     float v=fb(w.xz*1.7+w.y*2.3); c*=mix(vec3(.62,.72,.7),vec3(.95,1.02,.82),v); }
@@ -97,16 +97,16 @@ void main(){
   o=vec4(grado(aria(c,w)),1.);
 }`);
   const ombre = prog(`
-layout(location=4) in vec4 I; layout(location=5) in vec3 J; uniform float raggio; out vec2 q;
+layout(location=4) in vec4 I; layout(location=5) in vec3 J; uniform float raggio; out vec2 q; out vec2 suo;
 void main(){
   int v=gl_VertexID, c=v/6, k=v%6;
   q=(vec2(c%6,c/6)+vec2(k==1||k==4||k==5?1.:0., k==2||k==3||k==5?1.:0.))/3.-1.;
   vec2 dir=normalize(sole.xz), lato=vec2(-dir.y,dir.x);
   float r=I.w*raggio*J.y;
-  vec2 p=I.xz - dir*r*(.7-q.x*1.5) + lato*q.y*r;
+  vec2 p=I.xz + (dir*q.x+lato*q.y)*r; suo=p;
   gl_Position=proietta(vec3(p.x, alto(p,dati(p))+.06, p.y));
-}`, `in vec2 q; out vec4 o; void main(){
-  float n=nz(gl_FragCoord.xy*.09+q*23.);       // lettiera di foglie secche e terra sotto le chiome
+}`, `in vec2 q; in vec2 suo; out vec4 o; void main(){
+  float n=nz(suo*5.);       // lettiera di foglie secche e terra sotto le chiome
   o=vec4(mix(vec3(.05,.035,.02),vec3(.22,.14,.06),n),.62*(1.-smoothstep(.35,1.,length(q)+(n-.5)*.5))); }`);
   const uccelli = prog(`
 out vec3 w;
@@ -166,12 +166,14 @@ void main(){
         metti('palma', x, z, 5 + s * 8, 1, .85 + s * .3, rot);
       } else if (Z.c > 0 && y < 130 && r < Z.c) {                                   // paludi di Hula
         metti('cespuglio', x, z, 1 + s * 1.6, .7, 1.25, rot);
+      } else if (riva && y < -450) {                                                // Mar Morto: rive quasi spoglie
+        if (r < .03) metti('cespuglio', x, z, .4 + s * .8, 1.4, 1.3, rot);
       } else if (riva) {                // lungo l'acqua: canneti, oleandri, palme nelle valli calde
         if (r > (y < -150 ? .95 : .55)) continue;   // boscaglia fitta del Giordano
         if (y < 60 && fb(x / 55, z / 55) > .57 && r < .3) metti('palma', x + (s - .5) * 14, z + (r - .15) * 40, 5 + s * 7, 1, 1, rot); else metti('cespuglio', x, z, 1.2 + s * 2, 1.1, .8, rot);
       } else if (uliveto && pendio < 3.5) {   // uliveti: piante distanziate in file
-        if (i % 2 || j % 2) { if (r < .04) metti('cespuglio', x, z, .5 + s, 1.3, .9, rot); continue; }
-        metti('olivo', (i + s * .15) * P, (j + r * .15) * P, 3.2 + s * 1.8, 1.25, 1, rot);
+        if (caso(i, j, 8) > .22) { if (r < .04) metti('cespuglio', x, z, .5 + s, 1.3, .9, rot); continue; }
+        metti('olivo', x + (s - .5) * 5, z + (caso(i, j, 9) - .5) * 5, 3.2 + s * 1.8, 1.25, 1, rot);
       } else if (arido > .65 && Z.q < .2) {
         const wadi = (suolo(x + 25, z) + suolo(x - 25, z) + suolo(x, z + 25) + suolo(x, z - 25)) / 4 - y > 1.2;   // acacie nei letti dei torrenti
         if (r < (wadi ? .16 : .006)) metti('acacia', x, z, 3 + s * 2.5, 1.5, 1, rot); else if (r < .04) metti('cespuglio', x, z, .4 + s * .7, 1.5, 1.2, rot);
