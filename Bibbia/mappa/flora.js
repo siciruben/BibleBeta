@@ -70,12 +70,12 @@ const FLORA = (() => {
     }
     for (const q of punte) {
       const fuori = uno(giu(q, centro));
-      for (let k = 0; k < (lieve ? 5 : 20); k++) {
+      for (let k = 0; k < (lieve ? 6 : 28); k++) {
         const d = uno([R() - .5, R() - .5, R() - .5]), raggio = Math.cbrt(R()) * .115;
         const c = su(q, [d[0] * raggio * 1.15, d[1] * raggio * .75, d[2] * raggio * 1.15]);
         const verso = uno(su(su(fuori, [0, .35, 0]), per([R() - .5, R() - .5, R() - .5], 2.6)));
         const lato = uno(vett(verso, uno([R() - .5, R() - .5, R() - .5])));
-        const lun = (lieve ? .16 : .09) * (.8 + R() * .4), lar = lun * .42;
+        const lun = (lieve ? .15 : .075) * (.8 + R() * .4), lar = lun * .42;
         const n = uno(su(su(per(fuori, .9), [0, .45, 0]), per(d, .6)));
         const ombra = .7 + .45 * Math.min(1, Math.max(0, (c[1] - .42) * 1.6 + Math.hypot(c[0], c[2]) * .7));
         const col = [ombra * .62, ombra * .66, ombra * (.6 + R() * .1)];

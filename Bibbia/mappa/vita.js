@@ -48,7 +48,7 @@ in vec3 w; in vec3 nn; in vec3 col; in vec3 uvs; out vec4 o;
 void main(){
   if(ombrando<.5 && nz(gl_FragCoord.xy*.73) < smoothstep(limite-8.,limite+8.,length(w.xz-eye.xz))) discard;
   vec3 c=col, n=normalize(nn); if(dot(n,eye-w)<0. && uvs.z<3.5) n=-n;
-  if(uvs.z>=0.){ vec4 t=texture(Fg,vec3(uvs.x,1.-uvs.y,uvs.z)); if(t.a<(uvs.z>3.5?.3:.45)) discard; c*=t.rgb*(uvs.z>3.5?1.05:.95);
+  if(uvs.z>=0.){ vec4 t=texture(Fg,vec3(uvs.x,1.-uvs.y,uvs.z),uvs.z>3.5?-.9:0.); if(t.a<(uvs.z>3.5?.3:.45)) discard; c*=t.rgb*(uvs.z>3.5?1.05:.95);
     float v=fb(w.xz*1.7+w.y*2.3); c*=mix(vec3(.62,.72,.7),vec3(.95,1.02,.82),v); }
   if(ombrando>.5){ o=vec4(1.); return; }
   else if(uvs.z<-2.5){           // corteccia d'ulivo: grigia, a solchi profondi che si avvitano, con licheni
@@ -70,8 +70,10 @@ void main(){
     c=b*mix(vec3(.75),vec3(.9,.9,.82),step(.5,legno-1.));
   }
   else if(uvs.z<0.) c*=.8+fb(w.xz*9.+w.y*7.)*.45;
-  float contro=uvs.z>=0.? pow(max(dot(normalize(w-eye),sole),0.),4.)*.22 : 0.;
-  c*=vec3(.62,.72,.9)*(.6+.4*n.y)+vec3(2.1,1.55,.95)*(max((dot(n,sole)+.4)/1.4,0.)+contro)*mix(.12,1.,visibile(w+n*.15+sole*.25));
+  float contro=uvs.z>=0.? pow(max(dot(normalize(w-eye),sole),0.),3.) : 0.;
+  float vis=visibile(w+n*.15+sole*.25), foglia=step(-.5,uvs.z);
+  vec3 base=c; c*=vec3(.38,.44,.60)*(.6+.4*n.y)+mix(vec3(2.9,1.80,.74),vec3(2.0,1.45,.75),foglia)*(max((dot(n,sole)+.25)/1.25,0.))*mix(.08,1.,vis);
+  c+=base*vec3(1.7,1.35,.45)*contro*foglia*mix(.1,1.,vis)*smoothstep(.35,.75,fb(w.xz*4.3+w.y*6.1));            // foglie attraversate dal sole
   o=vec4(grado(aria(c,w)),1.);
 }`);
   const sagome = prog(`
@@ -104,7 +106,7 @@ void main(){
   if(!tronco && (length(q)+(fb(uv*5.+limite*9.)-.5)*.9>.85 || foglie<.34)) discard;
   vec3 c=(tipo>.5&&tipo<1.5?vec3(.17,.21,.13):vec3(.08,.13,.045))*tinta*(.6+foglie);
   if(tronco) c=vec3(.10,.07,.045);
-  c*=vec3(.62,.74,.9)*(.5+uv.y*.6)+vec3(2.2,1.65,.9)*clamp(uv.y-.25,0.,1.)*.8;
+  c*=vec3(.42,.48,.66)*(.5+uv.y*.6)+vec3(3.0,1.8,.68)*clamp(uv.y-.25,0.,1.)*.9;
   o=vec4(grado(aria(c,w)),1.);
 }`);
   const ombre = prog(`
@@ -264,9 +266,9 @@ void main(){
   float vis=mix(.12,1.,visibile(w+n*.09+sole*.12));
   float diretta=max((dot(n,sole)+.3)/1.3,0.);
   float basso=.62+.38*smoothstep(0.,.55,m.y);                                   // ombra sotto il ventre
-  c*=(vec3(.62,.72,.9)*(.6+.4*n.y)+vec3(2.1,1.55,.95)*diretta*vis)*basso;
+  c*=(vec3(.42,.46,.66)*(.6+.4*n.y)+vec3(2.9,1.75,.72)*diretta*vis)*basso;
   c+=vec3(1.,.78,.5)*orlo*pow(max(dot(-v,sole),0.),2.)*.55*(.25+pelo)*vis;      // pelo in controluce
-  if(col.r>1.) c=vec3(.95);
+  if(col.r>1.) c=vec3(.5);
   o=vec4(grado(aria(c,w)),1.);
 }`);
   const branchi = creaBranchi({ suolo, acqua, caso: (i, j, k) => caso(i, j, k) });
