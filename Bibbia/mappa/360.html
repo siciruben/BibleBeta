@@ -13,7 +13,7 @@ p{position:fixed;left:12px;right:12px;text-align:center;text-shadow:0 1px 3px #0
 <button id="dl" type="button" style="position:fixed;z-index:2;right:12px;top:calc(12px + env(safe-area-inset-top,0px));border:0;border-radius:22px;padding:11px 16px;font-weight:600">Scarica Israele (circa 100 MB)</button>
 <p id="msg">Carico il terreno…</p>
 <p id="note">Frecce per camminare (Maiusc: corri), trascina per guardare. Scena illustrativa sul rilievo di oggi. Quote: Terrain Tiles.</p>
-<script src="vita.js?v=2"></script>
+<script src="vita.js?v=6"></script>
 <script>
 'use strict';
 (async () => {
@@ -96,7 +96,16 @@ function suolo(px, pz) {
 
 const TESTA = `#version 300 es
 precision highp float; precision highp sampler2D;
-uniform sampler2D V, L, N; uniform vec3 bv, bl, eye, F, Rg, Up, sole; uniform vec2 f; uniform float arido, ora;
+uniform sampler2D V, L, N; uniform vec3 bv, bl, eye, F, Rg, Up, sole; uniform vec2 f; uniform float arido, ora, folto;
+precision highp sampler2DShadow; uniform sampler2DShadow Om; uniform vec3 oc;
+vec3 lx(){ return normalize(cross(vec3(0.,1.,0.),sole)); }
+vec4 luceP(vec3 w){ vec3 q=w-oc; return vec4(dot(q,lx())/110., dot(q,cross(sole,lx()))/110., -dot(q,sole)/250., 1.); }
+float visibile(vec3 w){
+  vec3 s=luceP(w).xyz*.5+.5;
+  if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.)))) return 1.;
+  float v=0.; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) v+=texture(Om,vec3(s.xy+vec2(i,j)*1.4/2048.,s.z-.0006));
+  return mix(v/9.,1.,smoothstep(.8,1.,max(abs(s.x-.5),abs(s.y-.5))*2.));
+}
 float nz(vec2 p){ return textureLod(N,(p+.5)/256.,0.).r; }
 float fb(vec2 p){ return .65*nz(p)+.35*nz(p*2.03+17.); }
 vec4 leggi(sampler2D s, vec2 a){ vec2 x=a*1024.-.5, k=fract(x); ivec2 i=clamp(ivec2(floor(x)),ivec2(0),ivec2(1022));
@@ -110,9 +119,13 @@ float alto(vec2 p, vec4 d){
 vec4 proietta(vec3 w){ vec3 q=w-eye; q.y-=dot(q.xz,q.xz)/12742000.;
   float z=dot(q,F), n=.4, fa=90000.; return vec4(dot(q,Rg)*f.x, dot(q,Up)*f.y, z*(fa+n)/(fa-n)-2.*fa*n/(fa-n), z); }
 vec3 grado(vec3 c){
-  c=1.-exp(-c*1.65); c=mix(c,c*c*(3.-2.*c),.35);
-  float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.1);
-  return c*mix(vec3(.91,.99,1.12),vec3(1.08,1.01,.90),smoothstep(.1,.7,l));
+  c*=1.12; c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.); c=pow(c,vec3(.88));
+  float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,.94);
+  c*=mix(vec3(.86,.99,1.12),vec3(1.09,1.01,.88),smoothstep(.08,.7,l));
+#ifdef FRAG
+  c+=(fract(sin(dot(gl_FragCoord.xy+ora,vec2(12.9898,78.233)))*43758.55)-.5)*.022;
+#endif
+  return c;
 }
 float nubi(vec2 q){ float t=0., a=.5; for(int i=0;i<5;i++){ t+=a*nz(q); q=mat2(1.62,1.18,-1.18,1.62)*q+13.7; a*=.52; } return t; }
 vec3 cielo(vec3 d){
@@ -131,7 +144,7 @@ vec3 aria(vec3 c, vec3 w){ vec3 q=w-eye; float t=length(q), s=max(dot(q/t,sole),
   return mix(c, mix(vec3(.43,.55,.69),vec3(1.05,.86,.60),s*s*s), a); }
 `;
 const prog = (vs, fs) => { const p = gl.createProgram();
-  for (const [t, src] of [[gl.VERTEX_SHADER, TESTA + vs], [gl.FRAGMENT_SHADER, TESTA + fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+  for (const [t, src] of [[gl.VERTEX_SHADER, TESTA + vs], [gl.FRAGMENT_SHADER, TESTA + fs]]) { const s = gl.createShader(t); gl.shaderSource(s, t === gl.FRAGMENT_SHADER ? src.replace('300 es\n', '300 es\n#define FRAG\n') : src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
   gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); return p; };
 
 const sfondo = prog(`out vec2 q; void main(){ q=vec2(gl_VertexID%2,gl_VertexID/2)*2.-1.; gl_Position=vec4(q,0.,1.); }`,
@@ -196,7 +209,7 @@ void main(){
     vec2 rilievo=(m1.gb*2.-1.)+(m2.gb*2.-1.)*.5;
     n=normalize(n+vec3(rilievo.x,0.,-rilievo.y)*presso*.8);
     float nuvola=smoothstep(.45,.68,fb(p/650.+vec2(ora*.012,0.)));
-    float luce=max((dot(n,sole)+.3)/1.3,0.)*(1.-dd.a)*(1.-.7*nuvola);
+    float luce=max((dot(n,sole)+.3)/1.3,0.)*(1.-dd.a)*(1.-.7*nuvola)*visibile(w);
     c*=vec3(.62,.72,.92)*(.55+.45*n.y)+vec3(2.3,1.68,1.)*luce;
   }
   o=vec4(grado(aria(c,w)),1.);
@@ -222,7 +235,7 @@ void main(){
   float t=length(p-eye.xz);
   if(dot(p-eye.xz,F.xz)<-3.-t*.3 && F.y>-.6){ gl_Position=vec4(2.,2.,2.,1.); return; }
   vec4 d=dati(p);
-  float via=step(d.y,.2)*step(arido*.85,nz(vec2(mod(c,241.),7.)));
+  float via=step(d.y,.2)*(1.-step(1.-folto*.4,nz(p/3.7+19.)*1.4-.2))*step(arido*.85,nz(vec2(mod(c,241.),7.)));
   h=float(gl_VertexID/2)*.5; caso=sp.x;
   float lung=(.16+.5*nz(p/4.)+.18*sp.y)*via*(1.-smoothstep(lato*.28,lato*.5,t))*(fascia>2.?1.4:1.);
   float a=sp.x*6.2831853, largo=(float(gl_VertexID%2)-.5)*.022*(1.-h)*(1.+t*.09)*via;
@@ -235,7 +248,7 @@ void main(){
   vec3 c=mix(mix(vec3(.10,.17,.02),vec3(.36,.34,.07),caso), vec3(.58,.44,.19), clamp(arido+(caso-.7)*.5,0.,1.));
   float contro=pow(max(dot(normalize(w-eye),sole),0.),3.);
   if(h>.7 && caso>.5 && arido<.65 && nz(w.xz/7.)>.6){ float k=nz(w.xz/29.+5.); c=k<.45?vec3(.62,.03,.02):(k<.58?vec3(.75,.55,.02):vec3(.72,.70,.62)); }
-  c*=(.18+h*1.1)*(vec3(.5,.6,.7)+vec3(1.7,1.3,.7)*(.5+contro*h*1.5));
+  c*=(.18+h*1.1)*(vec3(.5,.6,.7)+vec3(1.7,1.3,.7)*(.5+contro*h*1.5)*visibile(w));
   o=vec4(grado(aria(c,w)),1.);
 }`);
 /* massi: pochi, a gruppi, soprattutto sui pendii; mezzi interrati e del colore del suolo */
@@ -272,18 +285,18 @@ void main(){
   float g=fb(w.xz*2.5+w.y*2.), g2=fb(w.xz*13.+w.y*11.);
   vec3 c=mix(mix(vec3(.24,.23,.20),vec3(.44,.40,.32),g), mix(vec3(.45,.34,.22),vec3(.62,.50,.34),g), arido)*(.7+g2*.6);
   c=mix(c,vec3(.13,.18,.05),smoothstep(.55,.9,n.y*.6+g*.6)*(1.-arido));
-  c*=vec3(.66,.72,.88)*(.65+.35*n.y)+vec3(2.1,1.55,.95)*max((dot(n,sole)+.25)/1.25,0.);
+  c*=vec3(.66,.72,.88)*(.65+.35*n.y)+vec3(2.1,1.55,.95)*max((dot(n,sole)+.25)/1.25,0.)*visibile(w);
   o=vec4(grado(aria(c,w)),1.);
 }`);
 const acqua = (x, z) => { const m = mosaici[0], i = Math.floor((x - m.box[0]) / m.box[2] * W), j = Math.floor((z - m.box[1]) / m.box[2] * W); return i >= 0 && j >= 0 && i < W && j < W ? m.d[(j * W + i) * 4 + 1] : 0; };
-const vita = await creaVita({ gl, prog, suolo, acqua, fb });
+const vita = await creaVita({ gl, prog, suolo, acqua, fb, geo: (x, z) => [latDi(v0 + z / M), (u0 + x / M) * 360 - 180] });
 const foto = await Promise.all([0, 1, 2, 3].map(i => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = `mat/m${i}.jpg`; })));
 gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture());
 gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, 512, 512, 4);
 foto.forEach((im, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, 512, 512, 1, gl.RGBA, gl.UNSIGNED_BYTE, im));
 gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 gl.useProgram(terreno); gl.uniform1i(gl.getUniformLocation(terreno, 'Mt'), 4);
-const programmi = [sfondo, terreno, erba, massi, ...vita.programmi], nomi = ['V', 'L', 'N', 'bv', 'bl', 'eye', 'F', 'Rg', 'Up', 'sole', 'f', 'arido', 'ora', 'passo', 'centro', 'buco'];
+const programmi = [sfondo, terreno, erba, massi, ...vita.programmi], nomi = ['V', 'L', 'N', 'bv', 'bl', 'eye', 'F', 'Rg', 'Up', 'sole', 'f', 'arido', 'ora', 'passo', 'centro', 'buco', 'Om', 'oc', 'folto'];
 const U = programmi.map(p => Object.fromEntries(nomi.map(n => [n, gl.getUniformLocation(p, n)])));
 
 /* ---- cammino ---- */
@@ -317,11 +330,16 @@ function giro(t) {
   const eye = [pos[0], suolo(...pos) + 1.8, pos[1]], cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
   const fy = 1.55, fx = fy * h / w, qlat = latDi(v0 + pos[1] / M), qlon = (u0 + pos[0] / M) * 360 - 180;
   const arido = Math.min(.92, Math.max(.12, (32.9 - qlat) / 2.2 + (qlon > 35.4 && qlat < 32.5 ? .2 : 0)));
-  gl.viewport(0, 0, w, h);
+  const ll = Math.hypot(SOLE[2], SOLE[0]), Lx = [SOLE[2] / ll, 0, -SOLE[0] / ll];
+  const Ly = [SOLE[1] * Lx[2], SOLE[2] * Lx[0] - SOLE[0] * Lx[2], -SOLE[1] * Lx[0]];
+  const scatto = a => { const d = eye[0] * a[0] + eye[1] * a[1] + eye[2] * a[2], t = 220 / 2048; return Math.round(d / t) * t - d; };
+  const sx = scatto(Lx), sy2 = scatto(Ly), oc = eye.map((x, k) => x + Lx[k] * sx + Ly[k] * sy2);
   programmi.forEach((p, i) => { const q = U[i]; gl.useProgram(p);
     gl.uniform1i(q.V, 0); gl.uniform1i(q.L, 1); gl.uniform1i(q.N, 2); gl.uniform3fv(q.bv, mosaici[0].box); gl.uniform3fv(q.bl, mosaici[1].box);
     gl.uniform3fv(q.eye, eye); gl.uniform3f(q.F, sy * cp, sp, -cy * cp); gl.uniform3f(q.Rg, cy, 0, sy); gl.uniform3f(q.Up, -sy * sp, cp, cy * sp);
-    gl.uniform3fv(q.sole, SOLE); gl.uniform2f(q.f, fx, fy); gl.uniform1f(q.arido, arido); gl.uniform1f(q.ora, t / 1000 % 1000); });
+    gl.uniform3fv(q.sole, SOLE); gl.uniform2f(q.f, fx, fy); gl.uniform1f(q.arido, arido); gl.uniform1f(q.ora, t / 1000 % 1000); gl.uniform1i(q.Om, 5); gl.uniform3fv(q.oc, oc); gl.uniform1f(q.folto, zona(qlat, qlon).q); });
+  vita.ombra(pos, arido, mosaici[0].k);
+  gl.viewport(0, 0, w, h);
   gl.disable(gl.DEPTH_TEST); gl.useProgram(sfondo); gl.bindVertexArray(vuoto); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.useProgram(terreno); gl.bindVertexArray(vao);
