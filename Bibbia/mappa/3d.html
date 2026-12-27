@@ -13,6 +13,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #back{left:12px;top:calc(12px + env(safe-area-inset-top,0px))}
 #reset{display:none}
 #north{right:12px;top:calc(12px + env(safe-area-inset-top,0px))}
+#stat{position:fixed;z-index:3;left:50%;transform:translateX(-50%);top:calc(60px + env(safe-area-inset-top,0px));white-space:nowrap;color:#fff;font-size:11px;background:rgba(20,26,34,.45);border-radius:10px;padding:3px 9px}
 #note{position:fixed;z-index:3;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));color:#fff;font-size:11px;text-shadow:0 1px 3px #000}
 #msg{position:fixed;z-index:2;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff}
 #msg[hidden]{display:none}
@@ -23,12 +24,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 <body>
 <div id="sky"></div>
 <canvas id="c"></canvas>
+<div id="stat">prova: in attesa</div>
 <div id="msg">Carico il terreno…</div>
 <a class="b" id="back" href="index.html">Torna alla mappa</a>
 <button class="b" id="north" type="button">Nord in alto</button>
 <div id="note">Disegno illustrativo sul terreno di oggi, rilievi accentuati: non è una foto. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
 <script src="stile.js?v=4"></script>
-<script src="tre-lavoro.js?v=1"></script>
+<script src="tre-lavoro.js?v=2"></script>
 <script>
 'use strict';
 (async () => {
@@ -56,80 +58,46 @@ const idx = (() => {
 })();
 const ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
 const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-function texture(unit, data) {
-  gl.activeTexture(gl.TEXTURE0 + unit); const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, data); gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  return x;
-}
-function upload(t, o) {
-  t.vao = gl.createVertexArray(); gl.bindVertexArray(t.vao);
-  t.bufs = [[o.pos, 0, 3], [o.uv, 1, 2]].map(([data, loc, sz]) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 0, 0); return b; });
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bindVertexArray(null);
-  t.tex = texture(0, o.data); t.mask = texture(1, o.mask);
-  t.h = o.h; t.hi = o.hi; t.ok = true;
-}
+const bb5 = 32, RADICI = 5;                             // livello di base: sempre tenuto in memoria
 
-/* ---- riquadri: scaricati quando servono, i meno usati si liberano ---- */
-const tiles = new Map(); let loading = 0, frameNo = 0, fails = 0, want = [];
-const get = (z, x, y) => { const k = z + '/' + x + '/' + y; let t = tiles.get(k); if (!t) tiles.set(k, t = { z, x, y, k, ok: false, busy: false, used: 0 }); return t; };
-const ready = [], pending = new Map();
-let workers = [], turno = 0;
-function arrivato(k, o, errore) {
-  const t = pending.get(k); if (!t) return; pending.delete(k);
-  if (o) ready.push([t, o]);
-  else { console.warn(errore); loading--; fails++; setTimeout(() => { t.busy = false; draw(); }, 4000); if (fails > 5 && !msg.hidden) fail('Non riesco a scaricare il terreno. Controlla la connessione.'); }
-  draw();
+/* ---- schermo pieno anche nell'app salvata sulla Home dell'iPhone ---- */
+function altezza() {
+  const sa = /iPhone|iPod/.test(navigator.userAgent) && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) && innerHeight > innerWidth;
+  const h = sa ? Math.max(screen.width, screen.height) + 'px' : '';
+  for (const e of [document.documentElement, document.body, cv, sky]) e.style.height = h;
+  if (sa) sky.style.bottom = cv.style.bottom = 'auto';
 }
-const diretto = t => self.riquadro(t, T.sole).then(o => arrivato(t.k, o), e => arrivato(t.k, null, e));
-if (window.Worker && window.OffscreenCanvas && window.createImageBitmap) {
-  try {
-    workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => {
-      const w = new Worker('tre-lavoro.js?v=1');
-      w.onmessage = e => arrivato(e.data.k, e.data.o, e.data.errore);
-      w.onerror = () => { workers = []; [...pending.values()].forEach(diretto); };      // ripiego: si lavora nella pagina
-      return w;
-    });
-  } catch (e) { workers = []; }
-}
-function load(t) {
-  t.busy = true; loading++; pending.set(t.k, t);
-  if (workers.length) workers[turno++ % workers.length].postMessage({ k: t.k, t: { z: t.z, x: t.x, y: t.y }, sole: T.sole });
-  else diretto(t);
-}
-function sweep() {
-  if (tiles.size < 240) return;
-  [...tiles.values()].filter(t => t.z > 5 && t.used < frameNo - 1 && (!t.busy || t.ok)).sort((a, b) => a.used - b.used).slice(0, tiles.size - 190).forEach(t => {
-    if (t.ok) { t.bufs.forEach(b => gl.deleteBuffer(b)); gl.deleteVertexArray(t.vao); gl.deleteTexture(t.tex); gl.deleteTexture(t.mask); }
-    tiles.delete(t.k);
-  });
-}
+altezza(); addEventListener('resize', altezza); addEventListener('orientationchange', () => setTimeout(altezza, 200));
 
-/* ---- programma ---- */
+/* ---- programmi ---- */
 const f3 = a => `vec3(${a.map(x => (x / 255).toFixed(4)).join()})`;
 const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); return s; };
-const pr = gl.createProgram();
-gl.attachShader(pr, shader(gl.VERTEX_SHADER, `#version 300 es
-layout(location=0) in vec3 p; layout(location=1) in vec2 t; uniform mat4 P; uniform vec3 off; uniform float ex; uniform vec3 tile; out vec2 vt; out vec3 vp; out vec3 vg;
-void main(){
-  vt=t; vp=vec3(p.x+off.x, p.y*ex+off.y, p.z+off.z);
-  float u=tile.x+t.x*tile.z, v=tile.y+t.y*tile.z;
-  vg=vec3(u*360.-180., degrees(atan(sinh(3.14159265*(1.-2.*v)))), p.y*1000.);      // longitudine, latitudine, quota in metri
-  gl_Position=P*vec4(vp,1.);
-}`));
-const C = T.terra;
-gl.attachShader(pr, shader(gl.FRAGMENT_SHADER, `#version 300 es
-precision highp float; in vec2 vt; in vec3 vp; in vec3 vg; uniform sampler2D S, W; uniform vec3 eye; uniform float far, rilievo; uniform vec2 ph; out vec4 o;
+const programma = (vs, fs, nomi) => {
+  const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+  return { p, u: Object.fromEntries(nomi.map(n => [n, gl.getUniformLocation(p, n)])) };
+};
+const RUMORE = `
 float hs(vec2 p){ vec3 q=fract(vec3(mod(p,289.).xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float nz(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y)*2.-1.; }
 float px;                                                   // chilometri coperti da un pixel
-float det(vec2 w,float f){ return nz(w*f)*(1.-smoothstep(.25,.7,px*f)); }      // il dettaglio troppo fine sfuma: niente sfarfallio
+float det(vec2 w,float f){ return nz(w*f)*(1.-smoothstep(.25,.7,px*f)); }      // il dettaglio troppo fine sfuma: niente sfarfallio`;
+const C = T.terra;
+
+/* 1) colore e luce: calcolati UNA volta per riquadro e messi in un'immagine */
+const cuoci = programma(`#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec2 t; uniform vec3 tile; uniform vec2 ph; out vec2 vt; out vec2 vw; out vec3 vg;
+void main(){
+  vt=t; vw=p.xz+ph;
+  float u=tile.x+t.x*tile.z, v=tile.y+t.y*tile.z;
+  vg=vec3(u*360.-180., degrees(atan(sinh(3.14159265*(1.-2.*v)))), p.y*1000.);
+  gl_Position=vec4((t*2.-1.)*1.004,0.,1.);
+}`, `#version 300 es
+precision highp float; in vec2 vt; in vec2 vw; in vec3 vg; uniform sampler2D S, W; uniform float rilievo, passo; out vec4 o;
+${RUMORE}
 float pend(float x){ float a=(x*255.-128.)/127.; return sign(a)*a*a*2.; }
 void main(){
-  vec4 d4=texture(S,vt), m=texture(W,vt); vec3 d=vp-eye; float dist=length(d); vec3 v=-d/dist;
-  vec2 w=vp.xz+ph; px=max(length(fwidth(vp.xz))*.7,1e-4);
+  vec4 d4=texture(S,vt), m=texture(W,vt); vec2 w=vw; px=passo;
   vec2 g=vec2(pend(d4.r),pend(d4.g)); float ripido=length(g);
   float valle=clamp((.502-d4.b)*3.2,0.,1.), cresta=clamp((d4.b-.502)*3.2,0.,1.), conca=clamp((.502-d4.a)*2.4,0.,1.);
   float lon=vg.x, lat=vg.y, q=vg.z;
@@ -169,23 +137,138 @@ void main(){
   float sole=max(dot(Nn,vec3(${L.map(x => x.toFixed(4)).join()})),0.)*(1.-m.a*.85);
   float occl=clamp(1.+(d4.a-.502)*.8+(d4.b-.502)*.7,.6,1.2);
   col*=(vec3(${T.luce.ombra.join()})*(.7+.3*Nn.y)+vec3(${T.luce.sole.map(x => x.toFixed(3)).join()})*sole)*occl;
-  // acqua
-  float bordo=max(fwidth(m.r),.02), acqua=1.-smoothstep(.5-bordo,.5+bordo,m.r), fiume=smoothstep(.25,.6,m.g);
-  vec2 r=vec2(det(w,9.),det(w+7.3,9.))*.05;
-  vec3 N2=normalize(vec3(r.x,1.,r.y)), R=reflect(-v,N2);
-  float fr=clamp(.04+.96*pow(1.-max(dot(N2,v),0.),5.),0.,.75);
-  vec3 cielo=mix(${f3(T.foschia.colore)},${f3(T.foschia.zenit)},sqrt(clamp(R.y*4.,0.,1.)));
-  vec3 mare=mix(${f3(T.acqua.fondo)},${f3(T.acqua.riva)},smoothstep(.15,.95,m.b+n2*.08));
-  mare=mix(mare,cielo,fr)+vec3(1.,.88,.66)*pow(max(dot(R,vec3(${L.map(x => x.toFixed(4)).join()})),0.),120.)*.6;
+  o=vec4(col,1.);
+}`, ['tile', 'ph', 'S', 'W', 'rilievo', 'passo']);
+
+/* 2) a ogni fotogramma: solo immagine pronta, acqua, ricostruzione provvisoria e foschia */
+const mostra = programma(`#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec2 t; layout(location=2) in float y0;
+uniform mat4 P; uniform vec3 off; uniform float ex, nuovo; out vec2 vt; out vec3 vp;
+void main(){ vt=t; vp=vec3(p.x+off.x, mix(y0,p.y,nuovo)*ex+off.y, p.z+off.z); gl_Position=P*vec4(vp,1.); }`, `#version 300 es
+precision highp float; in vec2 vt; in vec3 vp; uniform sampler2D B, W, G; uniform vec3 eye, sub; uniform float far, finta, nuovo; uniform vec2 ph; out vec4 o;
+${RUMORE}
+void main(){
+  vec3 d=vp-eye; float dist=length(d); vec3 v=-d/dist; vec2 w=vp.xz+ph; px=max(length(fwidth(vp.xz))*.7,1e-4);
+  vec4 m=texture(W,vt); vec3 col=texture(B,vt).rgb;
+  if(nuovo<1.) col=mix(texture(G,sub.xy+vt*sub.z).rgb,col,nuovo);
+  col*=1.+det(w,14.)*.08;
+  if(finta>0.){        // dati non ancora dettagliati: rugosita' e solchi inventati
+    float a=1.-abs(det(w+vec2(det(w,.15),det(w+9.,.15))*2.,.35)), b=1.-abs(det(w,1.3));
+    float c=1.-abs(det(w+vec2(.12,.05),.35));
+    col*=1.+finta*((a-c)*.4+(b*b-.45)*.1);
+  }
+  float bordo=max(fwidth(m.r),.02), acqua=1.-smoothstep(.5-bordo,.5+bordo,m.r), fiume=smoothstep(.25,.6,m.g)*(1.-clamp(finta*2.5,0.,1.));      // sui dati grossi il fiume sembrerebbe un lago
   col=mix(col,${f3([86, 122, 128])},fiume*.85);
-  col=mix(col,mare,acqua);
+  if(acqua>0.){
+    vec2 r=vec2(det(w,9.),det(w+7.3,9.))*.05;
+    vec3 N=normalize(vec3(r.x,1.,r.y)), R=reflect(-v,N);
+    float fr=clamp(.04+.96*pow(1.-max(dot(N,v),0.),5.),0.,.75);
+    vec3 cielo=mix(${f3(T.foschia.colore)},${f3(T.foschia.zenit)},sqrt(clamp(R.y*4.,0.,1.)));
+    vec3 mare=mix(${f3(T.acqua.fondo)},${f3(T.acqua.riva)},smoothstep(.15,.95,m.b+det(w,1.)*.08));
+    mare=mix(mare,cielo,fr)+vec3(1.,.88,.66)*pow(max(dot(R,vec3(${L.map(x => x.toFixed(4)).join()})),0.),120.)*.6;
+    col=mix(col,mare,acqua);
+  }
   float a=1.-exp(-max(dist-far*.2,0.)/(far*1.7));
-  vec3 aria=mix(${f3(T.foschia.vicina)},${f3(T.foschia.colore)},a);
-  o=vec4(mix(col,aria,a),1.);
-}`));
-gl.linkProgram(pr); gl.useProgram(pr);
-const U = Object.fromEntries(['P', 'off', 'ex', 'tile', 'rilievo', 'S', 'W', 'eye', 'far', 'ph'].map(n => [n, gl.getUniformLocation(pr, n)]));
-gl.uniform1i(U.S, 0); gl.uniform1i(U.W, 1); gl.enable(gl.DEPTH_TEST);
+  o=vec4(mix(col,mix(${f3(T.foschia.vicina)},${f3(T.foschia.colore)},a),a),1.);
+}`, ['P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph']);
+gl.useProgram(cuoci.p); gl.uniform1i(cuoci.u.S, 0); gl.uniform1i(cuoci.u.W, 1);
+gl.useProgram(mostra.p); gl.uniform1i(mostra.u.B, 0); gl.uniform1i(mostra.u.W, 1); gl.uniform1i(mostra.u.G, 2);
+const fbo = gl.createFramebuffer();
+
+function texture(data, mip = true) {
+  const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  if (aniso && mip) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return x;
+}
+
+/* ---- riquadri ---- */
+const tiles = new Map(); let loading = 0, frameNo = 0, fails = 0, want = [];
+const get = (z, x, y) => { const k = z + '/' + x + '/' + y; let t = tiles.get(k); if (!t) tiles.set(k, t = { z, x, y, k, ok: false, vero: false, busy: false, used: 0 }); return t; };
+const libera = t => { if (!t.ok) return; t.bufs.forEach(b => gl.deleteBuffer(b)); gl.deleteVertexArray(t.vao); gl.deleteTexture(t.cotto); gl.deleteTexture(t.mask); t.ok = false; };
+function upload(t, o, piano) {
+  const padre = t.z > RADICI ? tiles.get((t.z - 1) + '/' + (t.x >> 1) + '/' + (t.y >> 1)) : null;
+  libera(t);
+  // partenza della sfumatura: la forma del riquadro piu' grossolano
+  const W1 = N + 1, y0 = new Float32Array(o.pos.length / 3);
+  if (padre && padre.ok && !piano) {
+    const s = 1 / 2 ** t.z;
+    for (let i = 0; i < y0.length; i++) {
+      const u = o.uv[2 * i], v = o.uv[2 * i + 1], x = Math.min(255, ((t.x & 1) + u) * 128), y = Math.min(255, ((t.y & 1) + v) * 128);
+      const lv = t.y * s + o.pos[3 * i + 2] / M;
+      y0[i] = padre.h[(y | 0) * 256 + (x | 0)] * .001 * Math.cos(33 * Math.PI / 180) / Math.cos(latOf(lv));
+    }
+  } else if (!(t.z === RADICI && !piano)) for (let i = 0; i < y0.length; i++) y0[i] = o.pos[3 * i + 1];
+  t.vao = gl.createVertexArray(); gl.bindVertexArray(t.vao);
+  t.bufs = [[o.pos, 0, 3], [o.uv, 1, 2], [y0, 2, 1]].map(([data, loc, sz]) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 0, 0); return b; });
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+  // cottura del colore
+  gl.activeTexture(gl.TEXTURE1); t.mask = texture(o.mask);
+  gl.activeTexture(gl.TEXTURE0); const dati = texture(o.data);
+  gl.activeTexture(gl.TEXTURE2); t.cotto = texture(null, false);
+  const s = 1 / 2 ** t.z;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.cotto, 0);
+  gl.disable(gl.DEPTH_TEST); gl.viewport(0, 0, 256, 256); gl.useProgram(cuoci.p);
+  gl.uniform3f(cuoci.u.tile, t.x * s, t.y * s, s); gl.uniform2f(cuoci.u.ph, (t.x * s * M) % 2048, (t.y * s * M) % 2048);
+  gl.uniform1f(cuoci.u.rilievo, clamp(1.6 * Math.pow(1.18, 12 - t.z), 1.4, 5)); gl.uniform1f(cuoci.u.passo, s * M / 256 * .8);
+  gl.drawElements(gl.TRIANGLES, N * N * 6, gl.UNSIGNED_SHORT, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null);
+  gl.bindTexture(gl.TEXTURE_2D, t.cotto); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+  gl.deleteTexture(dati);
+  t.h = o.h; t.hi = o.hi; t.ok = true; t.vero = !piano; t.nato = piano ? 0 : performance.now();
+}
+
+/* ---- preparazione in secondo piano ---- */
+const ready = [], pending = new Map();
+let workers = [], turno = 0;
+function arrivato(k, o, errore, annullato) {
+  const q = pending.get(k); if (!q) return; pending.delete(k);
+  const t = q.t;
+  if (o) ready.push([q, o]);
+  else {
+    loading--;
+    if (annullato) t.busy = false;
+    else { console.warn(errore); fails++; setTimeout(() => { t.busy = false; draw(); }, 4000); if (fails > 5 && !msg.hidden) fail('Non riesco a scaricare il terreno. Controlla la connessione.'); }
+  }
+  draw();
+}
+const diretto = q => self.riquadro(q.t, T.sole, q.k, q.piano).then(o => arrivato(q.k, o), e => arrivato(q.k, null, e, e.name === 'AbortError'));
+if (window.Worker && window.OffscreenCanvas && window.createImageBitmap) {
+  try {
+    workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => {
+      const w = new Worker('tre-lavoro.js?v=2');
+      w.onmessage = e => arrivato(e.data.k, e.data.o, e.data.errore, e.data.annullato);
+      w.onerror = () => { workers = []; [...pending.values()].forEach(diretto); };      // ripiego: si lavora nella pagina
+      return w;
+    });
+  } catch (e) { workers = []; }
+}
+function load(t, piano = false) {
+  const k = t.k + (piano ? 'p' : ''), q = { k, t, piano };
+  if (pending.has(k)) return;
+  if (!piano) t.busy = true;
+  loading++; pending.set(k, q);
+  if (workers.length) { q.w = workers[turno++ % workers.length]; q.w.postMessage({ k, t: { z: t.z, x: t.x, y: t.y }, sole: T.sole, piano }); }
+  else diretto(q);
+}
+function annullaSuperati() {
+  for (const q of pending.values()) if (!q.piano && !q.stop && q.t.z > RADICI && frameNo - q.t.used > 12) {
+    q.stop = true; if (q.w) q.w.postMessage({ annulla: q.k }); else self.annulla(q.k);
+  }
+}
+function sweep() {
+  const extra = [...tiles.values()].filter(t => t.z > RADICI && t.ok);
+  if (extra.length <= 150) return;
+  extra.filter(t => t.used < frameNo - 1).sort((a, b) => a.used - b.used).slice(0, extra.length - 130).forEach(t => { libera(t); tiles.delete(t.k); });
+}
+
+/* base: tutta la mappa a bassa risoluzione, scaricata una volta e conservata */
+const radici = [];
+for (let x = Math.floor(bb.u0 * bb5); x <= Math.floor(bb.u1 * bb5); x++) for (let y = Math.floor(bb.v0 * bb5); y <= Math.floor(bb.v1 * bb5); y++) radici.push(get(RADICI, x, y));
 
 /* ---- camera e disegno (coordinate relative al punto guardato, per non tremare) ---- */
 const hashPos = location.hash.slice(1).split('_').map(Number);
@@ -195,7 +278,7 @@ let queued = false, moving = false, still = 0;
 const mosso = () => { moving = true; clearTimeout(still); still = setTimeout(() => { moving = false; draw(); }, 220); draw(); };
 const draw = () => { if (!queued) { queued = true; requestAnimationFrame(render); } };
 function ground(u, v) {
-  for (let z = 13; z >= 4; z--) { const n = 2 ** z, t = tiles.get(z + '/' + Math.floor(u * n) + '/' + Math.floor(v * n));
+  for (let z = 13; z >= RADICI; z--) { const n = 2 ** z, t = tiles.get(z + '/' + Math.floor(u * n) + '/' + Math.floor(v * n));
     if (t && t.ok) return t.h[(Math.floor((v * n % 1) * 256)) * 256 + Math.floor((u * n % 1) * 256)] / 1000; }
   return 0;
 }
@@ -203,10 +286,24 @@ const seen = new Set();
 const PL = places.places.filter(p => p.ll && p.c === 's').sort((a, b) => b.v.length - a.v.length).map(p => ({ n: p.n, u: mu(p.ll[0]), v: mv(p.ll[1]) }));
 const pool = Array.from({ length: 16 }, () => { const e = document.createElement('div'); e.className = 'lb'; e.style.display = 'none'; document.body.append(e); return e; });
 
+/* contatore provvisorio: secondi per affinare la vista e fotogrammi al secondo mentre ci si muove */
+const stat = document.getElementById('stat');
+let inizio = 0, secondi = null, fps = null, prima = 0, tempi = [];
+function conta(manca) {
+  const ora = performance.now();
+  if (moving) { if (prima && ora - prima < 250) tempi.push(ora - prima); prima = ora; if (tempi.length >= 8) { fps = Math.round(1000 * tempi.length / tempi.reduce((a, b) => a + b)); tempi = []; } }
+  else prima = 0;
+  if (manca && !inizio) inizio = ora;
+  if (!manca && inizio && !moving) { secondi = (ora - inizio) / 1000; inizio = 0; }
+  const txt = 'prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
+  if (stat.textContent !== txt) stat.textContent = txt;
+}
+let ultimoU = cam.u, ultimoV = cam.v, dirU = 0, dirV = 0;
+
 function render() {
   queued = false; frameNo++;
-  if (ready.length) { const [t, o] = ready.shift(); loading--; upload(t, o); }
-  const dpr = Math.min(devicePixelRatio || 1, moving ? 1.25 : 2), W = innerWidth, H = innerHeight;
+  for (let n = moving ? 1 : 2; n > 0 && ready.length; n--) { const [q, o] = ready.shift(); loading--; if (!(q.piano && q.t.vero)) upload(q.t, o, q.piano); }
+  const dpr = Math.min(devicePixelRatio || 1, moving ? 1.25 : 2), W = cv.clientWidth, H = cv.clientHeight;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const { dist, yaw } = cam, pitch = Math.max(cam.pitch, .16 + .94 * clamp((dist - 300) / 1700, 0, 1)), ex = clamp(T.accento * Math.sqrt(dist / 30), T.accento, 6);
   const ty = ground(cam.u, cam.v) * ex, cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -217,7 +314,10 @@ function render() {
   const A = (far + near) / (near - far), B = 2 * far * near / (near - far);
   const P = [fx * X[0], fy * Y[0], A * Z[0], -Z[0], fx * X[1], fy * Y[1], A * Z[1], -Z[1], fx * X[2], fy * Y[2], A * Z[2], -Z[2], -fx * dot(X), -fy * dot(Y), -A * dot(Z) + B, dot(Z)];
 
-  // scelta dei riquadri: piu' dettaglio vicino all'occhio, niente fuori dallo schermo
+  const du = cam.u - ultimoU, dv = cam.v - ultimoV; ultimoU = cam.u; ultimoV = cam.v;
+  if (du || dv) { dirU = Math.sign(du); dirV = Math.sign(dv); }
+
+  // scelta dei riquadri: pieno dettaglio al centro, piu' leggero ai lati e lontano
   const list = []; want = [];
   const visible = (x, z, s, hi) => {
     const out = [0, 0, 0, 0, 0];
@@ -228,6 +328,13 @@ function render() {
     }
     return !out.includes(8);
   };
+  const centro = (x, z, size) => {
+    const a = x + size / 2, c = z + size / 2, w = P[3] * a + P[11] * c + P[15];
+    if (w <= 0) return 1;
+    return Math.min(1, Math.hypot((P[0] * a + P[8] * c + P[12]) / w, (P[1] * a + P[9] * c + P[13]) / w * .6));
+  };
+  let manca = false;
+  const chiedi = (t, off) => { if (t.vero) return; manca = true; if (!t.busy) want.push([off, t]); };
   const visit = t => {
     const s = 1 / 2 ** t.z, u = t.x * s, v = t.y * s;
     if (u + s < bb.u0 || u > bb.u1 || v + s < bb.v0 || v > bb.v1) return;
@@ -236,32 +343,56 @@ function render() {
     t.used = frameNo;
     const dx = Math.max(x - eye[0], 0, eye[0] - x - size), dz = Math.max(z - eye[2], 0, eye[2] - z - size);
     const d = Math.hypot(dx, dz, Math.max(0, eye[1] - 2 * ex));
-    if (t.z < 13 && d < size * 1.35) {
+    const off = d < size * .5 ? 0 : centro(x, z, size), soglia = 1.3 - .5 * off;
+    if (t.z === RADICI && !t.ok) load(t, true);
+    if (t.z < 13 && d < size * soglia) {
       const kids = [0, 1, 2, 3].map(i => get(t.z + 1, 2 * t.x + (i & 1), 2 * t.y + (i >> 1)));
       const needed = kids.filter(k => { const q = s / 2, ku = k.x * q, kv = k.y * q; return !(ku + q < bb.u0 || ku > bb.u1 || kv + q < bb.v0 || kv > bb.v1); });
       if (needed.every(k => k.ok)) return needed.forEach(visit);
-      needed.forEach(k => { k.used = frameNo; if (!k.ok && !k.busy) want.push([d, k]); });
+      needed.forEach(k => { k.used = frameNo; chiedi(k, off); });
     }
-    if (t.ok) list.push(t); else if (!t.busy) want.push([d, t]);
+    chiedi(t, off);
+    if (t.ok) list.push([t, clamp(Math.log2(size * soglia / Math.max(d, size * .05)) / 3, 0, 1)]);
   };
-  for (let x = Math.floor(bb.u0 * 16); x <= Math.floor(bb.u1 * 16); x++) for (let y = Math.floor(bb.v0 * 16); y <= Math.floor(bb.v1 * 16); y++) visit(get(4, x, y));
+  radici.forEach(visit);
   want.sort((a, b) => a[1].z - b[1].z || a[0] - b[0]);
   for (const [, t] of want) { if (loading >= 8) break; load(t); }
+  annullaSuperati();
+  // fermi e senza lavoro: si completa la base e si preparano i dintorni, prima nella direzione del movimento
+  if (!manca && !moving && loading < 2 && !(navigator.connection && navigator.connection.saveData)) {
+    let next = null;
+    for (const [t] of list) {
+      if (t.z <= RADICI) continue;
+      const passi = [[dirU, dirV], [1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (const [a, b] of passi) { if (!a && !b) continue; const v = get(t.z - 1, (t.x >> 1) + a, (t.y >> 1) + b); if (!v.vero && !v.busy) { next = v; break; } if (!v.ok) v.used = frameNo; }
+      if (next) break;
+    }
+    if (next && [...tiles.values()].filter(t => t.z > RADICI && t.ok).length < 145) { next.used = frameNo; load(next); }
+    else if (!next) { const r = radici.find(t => !t.vero && !t.busy); if (r) load(r); }
+  }
 
-  gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.viewport(0, 0, cv.width, cv.height); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(mostra.p); const U = mostra.u;
   gl.uniformMatrix4fv(U.P, false, P); gl.uniform3fv(U.eye, eye); gl.uniform1f(U.ex, ex); gl.uniform1f(U.far, dist * 2 + 30);
   gl.uniform2f(U.ph, (cam.u * M) % 2048, (cam.v * M) % 2048);
-  for (const t of list) {
+  const ora = performance.now(); let sfuma = false;
+  for (const [t, finta] of list) {
     const s = 1 / 2 ** t.z;
+    const padre = t.z > RADICI ? tiles.get((t.z - 1) + '/' + (t.x >> 1) + '/' + (t.y >> 1)) : null;
+    let nuovo = t.nato ? Math.min(1, (ora - t.nato) / 350) : 1; if (nuovo < 1) sfuma = true;
     gl.uniform3f(U.off, (t.x * s - cam.u) * M, 0, (t.y * s - cam.v) * M);
-    gl.uniform3f(U.tile, t.x * s, t.y * s, s); gl.uniform1f(U.rilievo, clamp(1.5 * Math.pow(1.3, 12 - t.z), 1.4, 9));
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.mask);
+    gl.uniform1f(U.nuovo, nuovo); gl.uniform1f(U.finta, t.vero ? finta : 1);
+    gl.activeTexture(gl.TEXTURE2);
+    if (padre && padre.ok) { gl.bindTexture(gl.TEXTURE_2D, padre.cotto); gl.uniform3f(U.sub, (t.x & 1) * .5, (t.y & 1) * .5, .5); }
+    else { gl.bindTexture(gl.TEXTURE_2D, t.cotto); gl.uniform3f(U.sub, 0, 0, 1); }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.cotto); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.mask);
     gl.bindVertexArray(t.vao); gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
   }
   gl.bindVertexArray(null);
   if (list.length) msg.hidden = true;
   const hy = clamp(50 - 50 * fy * Math.tan(pitch), 0, 60);
   sky.style.background = `linear-gradient(rgb(${T.foschia.zenit}) 0, rgb(${T.foschia.colore}) ${hy + 2}%, rgb(${T.foschia.colore}) 100%)`;
+  conta(manca);
   // nomi: prima i luoghi piu' citati, senza sovrapposizioni
   const used = []; let k = 0;
   for (const p of PL) {
@@ -276,7 +407,7 @@ function render() {
   }
   for (; k < pool.length; k++) pool[k].style.display = 'none';
   sweep();
-  if (ready.length) draw();
+  if (ready.length || sfuma) draw();
 }
 
 /* ---- comandi: un dito sposta; due dita ingrandiscono, ruotano e (insieme su/giu') inclinano ---- */
@@ -310,7 +441,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY *
 document.getElementById('north').onclick = () => { cam.yaw = 0; draw(); };
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('La vista 3D si è interrotta. Ricarica la pagina oppure torna alla mappa.'); });
 addEventListener('resize', draw);
-window.__tre = { cam, draw, workers: () => workers.length, pending: () => loading + ready.length };
+window.__tre = { cam, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };
 draw();
 })().catch(e => { console.error(e); const m = document.getElementById('msg'); m.hidden = false; m.textContent = 'La vista 3D non è partita. La mappa normale funziona come sempre.'; });
 </script>

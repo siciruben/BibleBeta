@@ -21,19 +21,25 @@ function prepara() {
 /* media su un quadrato di lato 2r+1, per capire dove il terreno e' valle o cresta */
 function media(h, r) {
   const a = new Float32Array(65536), b = new Float32Array(65536);
+  // oltre il bordo il pendio prosegue (riflessione rovesciata): cosi' non si vedono righe tra riquadri
+  const v = (da, o, p, i) => i < 0 ? 2 * da[o] - da[o - i * p] : i > 255 ? 2 * da[o + 255 * p] - da[o + (510 - i) * p] : da[o + i * p];
   for (const [da, a2, passo, riga] of [[h, a, 1, 256], [a, b, 256, 1]]) for (let j = 0; j < 256; j++) {
     const o = j * riga; let s = 0;
-    for (let i = -r; i <= r; i++) s += da[o + clamp(i, 0, 255) * passo];
-    for (let i = 0; i < 256; i++) { a2[o + i * passo] = s / (2 * r + 1); s += da[o + Math.min(255, i + r + 1) * passo] - da[o + Math.max(0, i - r) * passo]; }
+    for (let i = -r; i <= r; i++) s += v(da, o, passo, i);
+    for (let i = 0; i < 256; i++) { a2[o + i * passo] = s / (2 * r + 1); s += v(da, o, passo, i + r + 1) - v(da, o, passo, i - r); }
   }
   return b;
 }
 async function costruisci(t, img, sole) {
   const D = await prepara();
   const n = 2 ** t.z, size = 1 / n, tu = t.x * size, tv = t.y * size;
-  wg.globalCompositeOperation = 'source-over'; wg.clearRect(0, 0, 256, 256); wg.drawImage(img, 0, 0);
-  const d = wg.getImageData(0, 0, 256, 256).data, h = new Float32Array(65536);
-  for (let i = 0; i < 65536; i++) h[i] = d[4 * i] * 256 + d[4 * i + 1] + d[4 * i + 2] / 256 - 32768;
+  wg.globalCompositeOperation = 'source-over'; wg.clearRect(0, 0, 256, 256);
+  const h = new Float32Array(65536);            // senza immagine: riquadro piano, per mostrare subito coste e laghi
+  if (img) {
+    wg.drawImage(img, 0, 0);
+    const d = wg.getImageData(0, 0, 256, 256).data;
+    for (let i = 0; i < 65536; i++) h[i] = d[4 * i] * 256 + d[4 * i + 1] + d[4 * i + 2] / 256 - 32768;
+  }
   // maschera: rosso = terra, verde = fiumi, blu = vicinanza alla riva, trasparenza = ombra portata
   const lod = t.z <= 6 ? 0 : t.z <= 8 ? 1 : 2, X = u => (u - tu) / size * 256, Y = v => (v - tv) / size * 256;
   const hit = b => !(b[2] < tu - size * .1 || b[0] > tu + size * 1.1 || b[3] < tv - size * .1 || b[1] > tv + size * 1.1);
@@ -58,6 +64,7 @@ async function costruisci(t, img, sole) {
   const cell = size * 40075016 * Math.cos(lat) / 256;
   const vicino = media(h, 3), largo = media(h, 14), data = new Uint8Array(65536 * 4);
   const at = (i, j) => h[clamp(j, 0, 255) * 256 + clamp(i, 0, 255)];
+  const oltre = (i, j) => { const a = clamp(i, 0, 255), b = clamp(j, 0, 255); return a === i && b === j ? h[b * 256 + a] : 2 * h[b * 256 + a] - at(2 * a - i, 2 * b - j); };
   const az = sole.direzione * Math.PI / 180, sx = Math.sin(az), sy = -Math.cos(az), salita = cell * Math.tan(sole.altezza * Math.PI / 180) / 2.2;
   const pend = g => 128 + Math.sign(g) * Math.sqrt(Math.min(Math.abs(g) / 2, 1)) * 127;
   const passi = [2, 4, 7, 11, 16, 23, 32];
@@ -69,7 +76,7 @@ async function costruisci(t, img, sole) {
     data[o + 2] = clamp(128 + (q - vicino[k]) / cell * 260, 0, 255);
     data[o + 3] = clamp(128 + (q - largo[k]) / cell * 70, 0, 255);
     let ombra = 0;
-    for (let s = 0; s < 7; s++) { const p = passi[s], e = at(Math.round(i + sx * p), Math.round(j + sy * p)) - q - p * salita; if (e > ombra) ombra = e; }
+    for (let s = 0; s < 7; s++) { const p = passi[s], e = oltre(Math.round(i + sx * p), Math.round(j + sy * p)) - q - p * salita; if (e > ombra) ombra = e; }
     mask[o + 3] = clamp(ombra / (cell * .9), 0, 1) * 255;
   }
   // geometria: x e z in km dall'angolo del riquadro, y quota in km; vicino all'acqua scende al suo livello (niente dentellature)
@@ -88,19 +95,42 @@ async function costruisci(t, img, sole) {
   }
   [i => i, i => N * W + i, i => i * W, i => i * W + N].forEach((e, s) => { for (let i = 0; i < W; i++) {
     const a = e(i), c = W * W + s * W + i; pos.set([pos[a * 3], pos[a * 3 + 1] - size * M * .03, pos[a * 3 + 2]], c * 3); uv.set([uv[a * 2], uv[a * 2 + 1]], c * 2); } });
-  return { h, data, mask, pos, uv, hi };
+  return { h: Int16Array.from(h), data, mask, pos, uv, hi };
 }
-const scarica = async t => {
-  const r = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${t.z}/${t.x}/${t.y}.png`, { mode: 'cors' });
-  if (!r.ok) throw new Error('quote ' + r.status);
+/* quote: prima l'archivio sul telefono, poi la rete. Si tengono al massimo ARCHIVIO riquadri. */
+const ARCHIVIO = 700;
+let nuovi = 0;
+async function sfoltisci(c) {
+  const k = await c.keys(), via = k.filter(r => !/terrarium\/[0-5]\//.test(r.url));
+  await Promise.all(via.slice(0, Math.max(0, k.length - ARCHIVIO)).map(r => c.delete(r)));
+}
+const scarica = async (t, signal) => {
+  const url = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${t.z}/${t.x}/${t.y}.png`;
+  let c = null, r = null;
+  try { c = await caches.open('bibbia-tre-v1'); r = await c.match(url); } catch (e) {}
+  if (!r) {
+    r = await fetch(url, { mode: 'cors', signal });
+    if (!r.ok) throw new Error('quote ' + r.status);
+    if (c) c.put(url, r.clone()).then(() => { if (++nuovi % 60 === 0) return sfoltisci(c); }).catch(() => {});
+  }
   const blob = await r.blob();
   if (typeof createImageBitmap === 'function') return createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const img = new Image(); img.src = URL.createObjectURL(blob); await img.decode(); URL.revokeObjectURL(img.src); return img;
 };
-self.riquadro = async (t, sole) => { const img = await scarica(t), out = await costruisci(t, img, sole); if (img.close) img.close(); return out; };
+const fermi = new Map();
+self.annulla = k => { const c = fermi.get(k); if (c) c.abort(); };
+self.riquadro = async (t, sole, k, piano) => {
+  const c = new AbortController(); fermi.set(k, c);
+  try {
+    const img = piano ? null : await scarica(t, c.signal);
+    if (c.signal.aborted) throw new DOMException('annullato', 'AbortError');
+    const out = await costruisci(t, img, sole); if (img && img.close) img.close(); return out;
+  } finally { fermi.delete(k); }
+};
 if (typeof document === 'undefined') onmessage = async e => {
-  const { k, t, sole } = e.data;
-  try { const o = await self.riquadro(t, sole); postMessage({ k, o }, [o.h.buffer, o.data.buffer, o.mask.buffer, o.pos.buffer, o.uv.buffer]); }
-  catch (err) { postMessage({ k, errore: String(err && err.message || err) }); }
+  const { k, t, sole, piano, annulla } = e.data;
+  if (annulla) return self.annulla(annulla);
+  try { const o = await self.riquadro(t, sole, k, piano); postMessage({ k, o }, [o.h.buffer, o.data.buffer, o.mask.buffer, o.pos.buffer, o.uv.buffer]); }
+  catch (err) { postMessage({ k, errore: String(err && err.message || err), annullato: err && err.name === 'AbortError' }); }
 };
 })();
