@@ -2838,7 +2838,7 @@ function comChapter(cid,bid,c){
   const p=comLibro(cid,bid).then(libro=>{
     const j=libro[c];if(!j)return [];
     const ch=j.chapter||j,arr=ch.content||j.content||[];
-    return arr.map(e=>{const a=e.verse_start!=null?e.verse_start:(e.number!=null?e.number:e.verse),b=e.verse_end!=null?e.verse_end:a;return {a:+a,b:+b,t:comText(e.content!=null?e.content:e.text).trim()};}).filter(e=>e.a>0&&e.t);
+    return arr.map(e=>{const a=e.verse_start!=null?e.verse_start:(e.number!=null?e.number:e.verse),b=e.verse_end!=null?e.verse_end:a;return {a:+a,b:+b,t:comText(e.content!=null?e.content:e.text).trim(),x:e.extra};}).filter(e=>e.a>0&&e.t);
   });
   comMem.set(k,p);p.catch(()=>comMem.delete(k));return p;
 }
@@ -2890,7 +2890,7 @@ async function paneComments(){
       catch(err){if(alive()){orig();body.append(trAvviso(paint));}}
     };
     paint();
-    return h('div',{class:'card'},h('div',{class:'vhead'},h('h4',{},an+rng)),body,more);
+    return h('div',{class:'card'},h('div',{class:'vhead'},h('h4',{},an+rng)),body,more,e.x&&window.xrefTavole?xrefTavole(e.x,B.findIndex(b=>b.id===id),c):null);
   };
   [...chips.children].forEach(b=>b.disabled=true);
   pane.replaceChildren(verseCard(),chips,list);
@@ -5388,6 +5388,6 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 }
 </style>
 <script src="padri.js?v=228" defer></script>
-<script src="xref.js?v=230" defer></script>
+<script src="xref.js?v=232" defer></script>
 </body>
 </html>

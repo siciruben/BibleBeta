@@ -7,14 +7,14 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v231';
+const CACHE_NAME = 'bibbia-shell-v232';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
   './',
   './index.html',
   './padri.js?v=228',
-  './xref.js?v=230',
+  './xref.js?v=232',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
