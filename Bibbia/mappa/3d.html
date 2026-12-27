@@ -24,14 +24,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 <body>
 <div id="sky"></div>
 <canvas id="c"></canvas>
-<div id="stat">v25 · prova: in attesa</div>
+<div id="stat">v26 · prova: in attesa</div>
 <div id="msg">Carico il terreno…</div>
 <a class="b" id="back" href="index.html">Torna alla mappa</a>
 <button class="b" id="north" type="button">Nord in alto</button>
 <a class="b" id="prova" href="3d-materiali.html" style="right:12px;top:calc(92px + env(safe-area-inset-top,0px))">Prova materiali</a>
 <div id="note">Disegno illustrativo sul terreno di oggi, rilievi accentuati: non è una foto. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
 <script src="stile.js?v=5"></script>
-<script src="tre-lavoro.js?v=4"></script>
+<script src="tre-lavoro.js?v=5"></script>
 <script>
 'use strict';
 (async () => {
@@ -188,26 +188,46 @@ void main(){
   }
   col=max(mix(vec3(dot(col,vec3(.299,.587,.114))),col,1.14),0.);           // colori un po' piu' vivi
   float bordo=max(fwidth(m.r),.02), acqua=1.-smoothstep(.5-bordo,.5+bordo,m.r), fiume=smoothstep(.25,.6,m.g)*(1.-clamp(finta*2.5,0.,1.));      // sui dati grossi il fiume sembrerebbe un lago
-  col=mix(col,${f3([86, 122, 128])},fiume*.85);
+  float riva=textureLod(W,vt,2.5).b;
+  col*=1.-.2*smoothstep(.22,.5,riva)*(1.-acqua);                             // terra bagnata
+  float sponde=smoothstep(.02,.22,textureLod(W,vt,3.).g)*(1.-fiume)*step(.5,m.r);
+  col=mix(col,col*vec3(.72,.9,.62),sponde*.7*(1.-clamp(finta*2.5,0.,1.)));
+  if(fiume>0.){
+    vec2 o2=vec2(nz(w*9.),nz(w*9.+31.))*.06*(1.-smoothstep(.03,.15,px));
+    vec3 Nf=normalize(vec3(o2.x,1.,o2.y)), Rf=reflect(-v,Nf);
+    float ff=clamp(.04+.96*pow(1.-max(dot(Nf,v),0.),5.),0.,.75);
+    vec3 af=mix(vec3(.17,.31,.27),vec3(.07,.2,.24),smoothstep(.55,1.,m.g));   // rive chiare, centro profondo
+    af=mix(af,mix(${f3(T.foschia.colore)},${f3(T.foschia.zenit)},sqrt(clamp(Rf.y*3.,0.,1.))),ff);
+    af+=vec3(1.,.87,.62)*pow(max(dot(Rf,vec3(${L.map(x => x.toFixed(4)).join()})),0.),120.)*.5;
+    col=mix(col,af,fiume*.95);
+  }
   if(acqua>0.){
-    // increspature a tre scale, ferme: non costano fotogrammi
-    vec2 r=vec2(det(w,2.2),det(w+7.3,2.2))*.035+vec2(det(w+3.,11.),det(w+19.,11.))*.045+vec2(det(w+13.,55.),det(w+29.,55.))*.05;
+    // onde di tre misure, sempre visibili alla distanza da cui si guarda
+    float passo=length(fwidth(vp.xz));
+    float e=clamp(passo*9.,.02,6.), calma=smoothstep(.03,.4,v.y)*(1.-smoothstep(far*.15,far*.9,dist)*.85);
+    vec2 r=vec2(0.);
+    r+=vec2(nz(w/e),nz(w/e+31.))*.1;
+    r+=vec2(nz(w/(e*3.7)+7.),nz(w/(e*3.7)+53.))*.06;
+    r+=vec2(nz(w/(e*13.)+19.),nz(w/(e*13.)+71.))*.02;
+    r*=.25+.75*calma;
     vec3 N=normalize(vec3(r.x,1.,r.y)), R=reflect(-v,N);
-    float fr=clamp(.03+.97*pow(1.-max(dot(N,v),0.),5.),0.,.7);
+    float fr=clamp(.03+.97*pow(1.-max(dot(N,v),0.),5.),0.,.8);
     vec3 cielo=mix(${f3(T.foschia.colore)},${f3(T.foschia.zenit)},sqrt(clamp(R.y*3.,0.,1.)));
-    float prof=clamp(base.a+det(w,.6)*.04,0.,1.);
-    vec3 mare=mix(${f3(T.acqua.riva)},${f3(T.acqua.medio)},smoothstep(.02,.3,prof));
-    mare=mix(mare,${f3(T.acqua.fondo)},smoothstep(.3,.85,prof));
-    mare*=1.+(r.x+r.y)*.9;
-    mare=mix(mare,cielo,fr)+vec3(1.,.9,.7)*pow(max(dot(R,vec3(${L.map(x => x.toFixed(4)).join()})),0.),90.)*.55;
-    float schiuma=smoothstep(.72,.95,m.b+det(w,28.)*.16)*(1.-smoothstep(.02,.09,px));
-    mare=mix(mare,vec3(.88,.94,.95),schiuma*.5);
+    float basso=smoothstep(.12,.85,riva+det(w,1.3)*.07+det(w,6.)*.03);
+    vec3 mare=mix(vec3(.055,.17,.24),vec3(.12,.34,.36),smoothstep(0.,.65,basso));
+    mare=mix(mare,col*vec3(.62,.86,.82),smoothstep(.5,1.,basso)*.75);      // a riva si vede il fondo
+    mare*=1.+det(w,.09)*.1+det(w,.4)*.07+(r.x+r.y)*.45*calma;       // increspature e scie del vento
+    vec3 sole=vec3(${L.map(x => x.toFixed(4)).join()});
+    float sp=max(dot(R,sole),0.);
+    mare=mix(mare,cielo,fr)+vec3(1.,.87,.62)*(pow(sp,220.)*.7*calma+pow(sp,30.)*.14);
+    mare+=smoothstep(.62,.9,riva)*smoothstep(.0,.6,det(w,11.)+det(w,4.))*.06;     // schiuma leggera
     col=mix(col,mare,acqua);
   }
   // foschia azzurra: il lontano si dissolve nell'orizzonte e il bordo del mondo non si vede
   float a=max(1.-exp(-max(dist-far*.25,0.)/(far*1.25)), smoothstep(far*1.8,far*4.2,dist));
   vec2 om=min(vp.xz-orlo.xy,orlo.zw-vp.xz);
-  a=max(a,1.-smoothstep(0.,520.,min(om.x,om.y)));            // il mondo finisce nella foschia, senza taglio netto
+  a=max(a,1.-smoothstep(0.,clamp(far*.6,40.,400.),min(om.x,om.y)));            // il mondo finisce nella foschia, senza taglio netto
+  a=max(a,.32*(1.-exp(-max(dist-6.,0.)/110.)));
   o=vec4(mix(col,mix(${f3(T.foschia.vicina)},${f3(T.foschia.colore)},a),a),1.);
 }`, ['P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph', 'lati', 'cella', 'orlo']);
 gl.useProgram(cuoci.p); gl.uniform1i(cuoci.u.S, 0); gl.uniform1i(cuoci.u.W, 1);
@@ -279,7 +299,7 @@ const diretto = q => self.riquadro(q.t, T.sole, q.k, q.piano).then(o => arrivato
 if (window.Worker && window.OffscreenCanvas && window.createImageBitmap) {
   try {
     workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => {
-      const w = new Worker('tre-lavoro.js?v=4');
+      const w = new Worker('tre-lavoro.js?v=5');
       w.onmessage = e => arrivato(e.data.k, e.data.o, e.data.errore, e.data.annullato);
       w.onerror = () => { workers = []; [...pending.values()].forEach(diretto); };      // ripiego: si lavora nella pagina
       return w;
@@ -313,7 +333,7 @@ for (let x = Math.floor(mondo.u0 * bb5); x <= Math.floor(mondo.u1 * bb5); x++) f
 /* ---- camera e disegno (coordinate relative al punto guardato, per non tremare) ---- */
 const hashPos = location.hash.slice(1).split('_').map(Number);
 const cam = { u: mu(35.59), v: mv(32.83), h: null, dist: 45, yaw: 0, pitch: .55 };
-const VICINO = 4.5, LONTANO = 2200;                                    // limiti dello zoom (km)
+const VICINO = 1.2, LONTANO = 2200;                                    // limiti dello zoom (km)
 const area0 = { u0: mu(-10), u1: mu(62), v0: mv(47), v1: mv(12) };     // entro qui si muove il centro della vista
 if (hashPos.length === 3 && hashPos.every(isFinite)) { cam.u = clamp(mu(hashPos[0]), area0.u0, area0.u1); cam.v = clamp(mv(hashPos[1]), area0.v0, area0.v1); cam.dist = clamp(hashPos[2], VICINO, LONTANO); }
 let queued = false, moving = false, still = 0;
@@ -326,17 +346,33 @@ function ground(u, v) {
 }
 /* posizione della camera: usata sia per disegnare sia per capire cosa c'e' sotto le dita */
 function vista() {
-  const { dist, yaw } = cam, pitch = Math.max(cam.pitch, .16 + .94 * clamp((dist - 300) / 1700, 0, 1)), ex = clamp(T.accento * Math.sqrt(dist / 30), T.accento, 6);
+  const { dist, yaw } = cam, pitch = Math.max(cam.pitch, .07 + 1.03 * clamp((dist - 300) / 1700, 0, 1)), ex = clamp(T.accento * Math.sqrt(dist / 30), 2.1, 6);
   if (cam.h === null || !pts.size) { const g = ground(cam.u, cam.v); if (cam.h === null && g) cam.h = g; }
   let ty = (cam.h ?? ground(cam.u, cam.v)) * ex;
   const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
   // la camera non entra mai nelle montagne
-  const sotto = ground(cam.u + sy * cp * dist / M, cam.v + cy * cp * dist / M) * ex + Math.max(.35, dist * .1);
+  const sotto = ground(cam.u + sy * cp * dist / M, cam.v + cy * cp * dist / M) * ex + Math.max(.12, dist * .06);
   ty += Math.max(0, sotto - (ty + sp * dist));
   const eye = [sy * cp * dist, ty + sp * dist, cy * cp * dist];
   const X = [cy, 0, -sy], Y = [-sy * sp, cp, -cy * sp], Z = [sy * cp, sp, cy * cp];
-  const W = cv.clientWidth, H = cv.clientHeight, f = 1.8, asp = W / H, fx = asp < 1 ? f : f / asp, fy = asp < 1 ? f * asp : f;
+  const W = cv.clientWidth, H = cv.clientHeight, f = 1.8, asp = W / H, fy = asp < 1 ? Math.max(f * asp, 1.55) : f, fx = fy / asp;   // in verticale circa 65 gradi, non 100
   return { pitch, ex, ty, eye, X, Y, Z, W, H, fx, fy };
+}
+function limita() {
+  const o = [Math.floor(mondo.u0 * bb5) / bb5, Math.floor(mondo.v0 * bb5) / bb5, (Math.floor(mondo.u1 * bb5) + 1) / bb5, (Math.floor(mondo.v1 * bb5) + 1) / bb5];
+  for (let n = 0; n < 8; n++) {
+    const V = vista(); let a = 0, b = 0, c = 0, d = 0;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const r = [0, 1, 2].map(i => -V.Z[i] + V.X[i] * sx / V.fx + V.Y[i] * sy / V.fy), piano = Math.hypot(r[0], r[2]);
+      const t = Math.min(r[1] < 0 ? (V.eye[1] - V.ty) / -r[1] : Infinity, cam.dist * 4 / piano);
+      const x = V.eye[0] + r[0] * t, z = V.eye[2] + r[2] * t;
+      a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z);
+    }
+    const u0 = o[0] - a / M, u1 = o[2] - b / M, v0 = o[1] - c / M, v1 = o[3] - d / M;
+    if ((u0 > u1 || v0 > v1) && n < 7) { cam.dist = Math.max(VICINO, cam.dist * .85); continue; }
+    cam.u = u0 > u1 ? (u0 + u1) / 2 : clamp(cam.u, u0, u1); cam.v = v0 > v1 ? (v0 + v1) / 2 : clamp(cam.v, v0, v1);
+    return;
+  }
 }
 const PL = places.places.filter(p => p.ll && p.c === 's').sort((a, b) => b.v.length - a.v.length).map(p => ({ n: p.n, u: mu(p.ll[0]), v: mv(p.ll[1]) }));
 const pool = Array.from({ length: 16 }, () => { const e = document.createElement('div'); e.className = 'lb'; e.style.display = 'none'; document.body.append(e); return e; });
@@ -350,7 +386,7 @@ function conta(manca) {
   else prima = 0;
   if (manca && !inizio) inizio = ora;
   if (!manca && inizio && !moving) { secondi = (ora - inizio) / 1000; inizio = 0; }
-  const txt = 'v25 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
+  const txt = 'v26 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
   if (stat.textContent !== txt) stat.textContent = txt;
 }
 let ultimoU = cam.u, ultimoV = cam.v, dirU = 0, dirV = 0;
@@ -358,7 +394,7 @@ let ultimoU = cam.u, ultimoV = cam.v, dirU = 0, dirV = 0;
 function render() {
   queued = false; frameNo++;
   for (let n = moving ? 1 : 2; n > 0 && ready.length; n--) { const [q, o] = ready.shift(); loading--; if (!(q.piano && q.t.vero)) upload(q.t, o, q.piano); }
-  applica();
+  applica(); limita();
   const dpr = Math.min(devicePixelRatio || 1, moving ? 1.25 : 2.5);
   const { pitch, ex, ty, eye, X, Y, Z, W, H, fx, fy } = vista(), { dist } = cam;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -520,7 +556,7 @@ function riaggancia() {
   cam.u = c.u; cam.v = c.v; cam.h = c.h; cam.dist = d;
 }
 const zoom = k => { cam.dist = clamp(cam.dist * k, VICINO, LONTANO); };
-const tilt = d => { cam.pitch = clamp(cam.pitch + d, .16, 1.5); };
+const tilt = d => { cam.pitch = clamp(cam.pitch + d, .07, 1.5); };
 const due = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: Math.max(20, Math.hypot(b.x - a.x, b.y - a.y)), a: Math.atan2(b.y - a.y, b.x - a.x), y1: a.y, y2: b.y }; };
 /* (ri)comincia il gesto ogni volta che cambia il numero di dita */
 function comincia() {
@@ -570,7 +606,7 @@ const avvicina = (x, y, k) => { slancio = null; riaggancia(); vola = { p: sotto(
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); applica(); slancio = vola = null;
-  pts.set(e.pointerId, { x: e.clientX, y: e.clientY, ruota: e.shiftKey || e.button === 2 });
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY, ruota: e.shiftKey || e.ctrlKey || e.button === 2 || e.button === 1 });
   if (pts.size === 1) tocco = { t: performance.now(), x: e.clientX, y: e.clientY, dita: 1, mosso: false };
   else if (tocco) tocco.dita = pts.size;
   if (pts.size <= 2) comincia();
@@ -600,10 +636,31 @@ const up = e => {
   comincia(); mosso();
 };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-cv.addEventListener('wheel', e => {
-  e.preventDefault(); slancio = vola = null; riaggancia();
-  const p = sotto(e.clientX, e.clientY); zoom(Math.exp(e.deltaY * .0012)); inchioda(p, e.clientX, e.clientY); mosso();
-}, { passive: false });
+/* zoom morbido verso il puntatore; avvicinandosi la vista si inclina verso l'orizzonte */
+function zoomVerso(x, y, k) {
+  const resto = vola ? vola.d0 * vola.k / cam.dist : 1;
+  slancio = vola = null; riaggancia();
+  if (cam.dist < 60) tilt(.18 * Math.log(k));
+  vola = { p: sotto(x, y), x, y, k: clamp(k * resto, .2, 5), d0: cam.dist, t0: performance.now() }; mosso();
+}
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomVerso(e.clientX, e.clientY, Math.exp(clamp(e.deltaY * (e.deltaMode ? 33 : 1), -240, 240) * .0022)); }, { passive: false });
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key, W = cv.clientWidth, H = cv.clientHeight, f = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+  if (f && e.shiftKey) { riaggancia(); cam.yaw += f[0] * .1; tilt(f[1] * .08); }
+  else if (f) { const s = cam.dist * .08 / M, c = Math.cos(cam.yaw), n = Math.sin(cam.yaw); cam.u += (f[0] * c + f[1] * n) * s; cam.v += (-f[0] * n + f[1] * c) * s; cam.h = null; dentroArea(); }
+  else if (k === '+' || k === '=') return zoomVerso(W / 2, H / 2, .7);
+  else if (k === '-') return zoomVerso(W / 2, H / 2, 1.4);
+  else if (k === 'n') cam.yaw = 0;
+  else if (k === 'u') { riaggancia(); cam.pitch = 1.5; }
+  else if (k === 'r') { cam.yaw = 0; cam.pitch = .55; }
+  else return;
+  e.preventDefault(); mosso();
+});
+for (const [t, giu, az] of [['+', 190, () => zoomVerso(cv.clientWidth / 2, cv.clientHeight / 2, .6)], ['−', 138, () => zoomVerso(cv.clientWidth / 2, cv.clientHeight / 2, 1.7)], ['2D / 3D', 86, () => { riaggancia(); cam.pitch = cam.pitch > 1.2 ? .4 : 1.5; mosso(); }]]) {
+  const e = document.createElement('button'); e.type = 'button'; e.className = 'b'; e.textContent = t; e.onclick = az;
+  e.style.cssText = `right:12px;bottom:calc(${giu + 20}px + env(safe-area-inset-bottom,0px))`; document.body.append(e);
+}
 document.getElementById('north').onclick = () => { slancio = vola = null; cam.yaw = 0; draw(); };
 const qui = () => `${(cam.u * 360 - 180).toFixed(4)}_${(latOf(cam.v) * 180 / Math.PI).toFixed(4)}_${Math.round(cam.dist)}`;
 document.getElementById('prova').addEventListener('click', e => { e.preventDefault(); location.href = '3d-materiali.html#' + qui(); });

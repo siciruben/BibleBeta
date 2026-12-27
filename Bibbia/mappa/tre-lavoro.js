@@ -45,7 +45,7 @@ async function costruisci(t, img, sole) {
   const lod = t.z <= 6 ? 0 : t.z <= 8 ? 1 : 2, X = u => (u - tu) / size * 256, Y = v => (v - tv) / size * 256;
   const hit = b => !(b[2] < tu - size * .1 || b[0] > tu + size * 1.1 || b[3] < tv - size * .1 || b[1] > tv + size * 1.1);
   const path = (list, closed) => { const q = new Path2D(); for (const r of list) { if (!hit(r.b)) continue; const a = r.p, m = a.length;
-    if (!closed) { q.moveTo(X(a[0]), Y(a[1])); for (let i = 2; i < m; i += 2) q.lineTo(X(a[i]), Y(a[i + 1])); continue; }
+    if (!closed) { q.moveTo(X(a[0]), Y(a[1])); for (let i = 2; i < m - 2; i += 2) q.quadraticCurveTo(X(a[i]), Y(a[i + 1]), (X(a[i]) + X(a[i + 2])) / 2, (Y(a[i + 1]) + Y(a[i + 3])) / 2); q.lineTo(X(a[m - 2]), Y(a[m - 1])); continue; }
     q.moveTo(X((a[m - 2] + a[0]) / 2), Y((a[m - 1] + a[1]) / 2));
     for (let i = 0; i < m; i += 2) { const x = X(a[i]), y = Y(a[i + 1]), nx = X(a[(i + 2) % m]), ny = Y(a[(i + 3) % m]); q.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2); }
     q.closePath(); } return q; };
@@ -54,7 +54,7 @@ async function costruisci(t, img, sole) {
   wg.fillStyle = '#f00'; wg.fill(land, 'evenodd'); wg.fillStyle = '#000'; wg.fill(lakes, 'evenodd');
   wg.globalCompositeOperation = 'lighter'; wg.lineJoin = 'round'; wg.lineCap = 'round';
   for (const w of [22, 16, 11, 7, 4]) { wg.strokeStyle = 'rgb(0,0,46)'; wg.lineWidth = w; wg.stroke(land); wg.stroke(lakes); }
-  wg.strokeStyle = '#0f0'; wg.lineWidth = 1.6; wg.stroke(path(D.rivers.filter(r => r.s <= t.z - 1), false));
+  wg.strokeStyle = '#0f0'; wg.lineWidth = t.z < 10 ? 1.6 : 2.2; wg.stroke(path(D.rivers.filter(r => r.s <= t.z - 1), false));
   const mask = new Uint8Array(wg.getImageData(0, 0, 256, 256).data);
   // oltre l'area dei dati terra e mare si decidono dalle quote: cosi' a nord dell'Europa non compare un mare inventato
   const I = D.dentro;
@@ -77,7 +77,7 @@ async function costruisci(t, img, sole) {
   const oltre = (i, j) => { const a = clamp(i, 0, 255), b = clamp(j, 0, 255); return a === i && b === j ? h[b * 256 + a] : 2 * h[b * 256 + a] - at(2 * a - i, 2 * b - j); };
   const az = sole.direzione * Math.PI / 180, sx = Math.sin(az), sy = -Math.cos(az), salita = cell * Math.tan(sole.altezza * Math.PI / 180) / 2.2;
   const pend = g => 128 + Math.sign(g) * Math.sqrt(Math.min(Math.abs(g) / 2, 1)) * 127;
-  const passi = [2, 4, 7, 11, 16, 23, 32];
+  const passi = [1, 2, 4, 6, 9, 13, 18, 25, 34, 45];
   for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) {
     const k = j * 256 + i, o = 4 * k, q = h[k];
     const il = i ? i - 1 : 0, ir = i < 255 ? i + 1 : 255, jt = j ? j - 1 : 0, jb = j < 255 ? j + 1 : 255;
@@ -87,8 +87,8 @@ async function costruisci(t, img, sole) {
     data[o + 3] = clamp(128 + (q - largo[k]) / cell * 70, 0, 255);
     if (mask[o] < 128) data[o + 3] = fondo[k];
     let ombra = 0;
-    for (let s = 0; s < 7; s++) { const p = passi[s], e = oltre(Math.round(i + sx * p), Math.round(j + sy * p)) - q - p * salita; if (e > ombra) ombra = e; }
-    mask[o + 3] = clamp(ombra / (cell * .9), 0, 1) * 255;
+    for (let s = 0; s < passi.length; s++) { const p = passi[s], e = oltre(Math.round(i + sx * p), Math.round(j + sy * p)) - q - p * salita; if (e > ombra) ombra = e; }
+    mask[o + 3] = clamp(ombra / (cell * 1.3), 0, 1) * 255;
   }
   // geometria: x e z in km dall'angolo del riquadro, y quota in km; vicino all'acqua scende al suo livello (niente dentellature)
   const R = 256 / N, vy = (i, j) => { let low = Infinity;
