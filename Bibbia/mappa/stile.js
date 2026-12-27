@@ -1,0 +1,20 @@
+/* Regole grafiche della mappa da vicino. Qui stanno colori, distanze e soglie di zoom:
+   si possono ritoccare senza toccare il disegno (index.html). Distanze in pixel dello schermo.
+   Sono effetti illustrativi: non rappresentano fondali, spiagge o vegetazione reali. */
+'use strict';
+window.STILE = {
+  zoom: [9.2, 11.2],          // sotto il primo valore la mappa resta com'era; oltre il secondo lo stile e' pieno
+  curve: true,                // coste, laghi e rive antiche morbide invece che a spigoli
+  mare: {
+    sfumatura: 48,            // distanza dalla riva a cui si arriva al colore del largo
+    onde: [[8, .26], [16, .15], [26, .08]],   // [distanza dalla riva, intensita']
+    spessoreOnda: 1.6,
+  },
+  riva: { sabbia: 7, forzaSabbia: .85, schiuma: 2.6, forzaSchiuma: .75, linea: 1.1 },
+  terra: { grana: .5, rilievoVicino: .7, coloriVicino: .65 },   // le ultime due: quanto restano da vicino (1 = come da lontano)
+  temi: {   // [colore, quanto pesa sul colore base del tema]
+    light:     { riva: ['#9bd9ce', .55], largo: ['#3d7896', .26], sabbia: '#eeddb0', schiuma: '#ffffff', onda: '#ffffff', linea: '#6f8f86' },
+    pergamena: { riva: ['#cfe2cc', .60], largo: ['#557f82', .35], sabbia: '#ead7a6', schiuma: '#fbf5e3', onda: '#fbf5e3', linea: '#8a7650' },
+    dark:      { riva: ['#3f8188', .60], largo: ['#0d2230', .25], sabbia: '#6d6448', schiuma: '#6f969d', onda: '#8fc0ca', linea: '#8fb0a8' },
+  },
+};

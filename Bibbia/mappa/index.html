@@ -444,6 +444,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
   <div id="boot"><div><div class="sp"></div>Carico la mappa…</div></div>
 </div>
 
+<script src="stile.js?v=1"></script>
 <script>
 'use strict';
 (() => {
@@ -1034,7 +1035,7 @@ function drawGround(vb, lod) {
   const shadeOn = prefs.relief && !prefs.relief_failed && S.z >= 4.2 && prefs.rint > 0 && on;
   if (!main) return paintGround(gc, vb, lod, rs, seaTerr, tintOn, shadeOn);
   const key = [S.u, S.v, S.z, S.W, S.H, S.dpr, gver, pal.sea, pal.sea2, pal.land, pal.coast, pal.dark ? 1 : 0, rs, seaTerr ? 1 : 0, prefs.rdepth ? 1 : 0,
-    tintOn ? prefs.rtint : 0, shadeOn ? prefs.rint : 0].join('|');
+    tintOn ? prefs.rtint : 0, shadeOn ? prefs.rint : 0, S.era].join('|');
   const real = ctx;
   if (gc.key !== key || !gc.fin) {
     const fin = sizedCanvas(gc, 'fin', cv.width, cv.height), g = fin.getContext('2d', { alpha: false });
@@ -1050,18 +1051,121 @@ function drawGround(vb, lod) {
 function coastRing(path, a, vb) {
   const side = i => (a[i] < vb[0] ? 1 : a[i] > vb[2] ? 2 : 0) | (a[i + 1] < vb[1] ? 4 : a[i + 1] > vb[3] ? 8 : 0);
   let x = toX(a[0]), y = toY(a[1]), prev = side(0);
-  path.moveTo(x, y);
+  const pts = [x, y];
   for (let i = 2; i < a.length; i += 2) {
     const s = side(i);
     if (i + 2 < a.length && (prev & s & side(i + 2))) continue;
     const nx = toX(a[i]), ny = toY(a[i + 1]);
     if (!s && Math.abs(nx - x) + Math.abs(ny - y) < .5) continue;
-    path.lineTo(nx, ny); x = nx; y = ny; prev = s;
+    pts.push(nx, ny); x = nx; y = ny; prev = s;
+  }
+  const n = pts.length;
+  if (ST.curve && n >= 6 && forza() > 0) {
+    // si arrotondano solo gli angoli, entro pochi pixel: i lati lunghi (anche fuori vista) restano al loro posto
+    const R = 28, m = n / 2;
+    for (let j = 0; j < m; j++) {
+      const i = 2 * j, p = 2 * ((j + m - 1) % m), q = 2 * ((j + 1) % m);
+      const X = pts[i], Y = pts[i + 1];
+      const lp = Math.hypot(pts[p] - X, pts[p + 1] - Y) || 1, lq = Math.hypot(pts[q] - X, pts[q + 1] - Y) || 1;
+      const tp = Math.min(.5, R / lp), tq = Math.min(.5, R / lq);
+      const ax = X + (pts[p] - X) * tp, ay = Y + (pts[p + 1] - Y) * tp;
+      if (j) path.lineTo(ax, ay); else path.moveTo(ax, ay);
+      path.quadraticCurveTo(X, Y, X + (pts[q] - X) * tq, Y + (pts[q + 1] - Y) * tq);
+    }
+  } else {
+    path.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < n; i += 2) path.lineTo(pts[i], pts[i + 1]);
   }
   path.closePath();
 }
+/* ---- stile da vicino (regole in stile.js) ---- */
+const ST = window.STILE;
+const forza = () => { const t = clamp((S.z - ST.zoom[0]) / (ST.zoom[1] - ST.zoom[0]), 0, 1); return t * t * (3 - 2 * t); };
+const morbido = (f, q) => 1 + (q - 1) * f;       // da 1 (lontano) a q (vicino)
+function lakesPath(vb, lod) {
+  const path = new Path2D();
+  for (const r of BASE.lakes[lod]) if (inter(r.b, vb)) coastRing(path, r.p, vb);
+  return path;
+}
+function ancientPath(vb) {                        // acqua antica dell'epoca scelta: vale come acqua vera
+  const path = new Path2D();
+  for (const c of COASTS) if (c.eras.includes(S.era)) for (const r of c.w) if (inter(r.b, vb)) coastRing(path, r.p, vb);
+  return path;
+}
+let grana = null;
+function paintGrain(g, k) {                       // trama fine sulla terra, ancorata al terreno
+  if (!grana) {
+    grana = document.createElement('canvas'); grana.width = grana.height = 128;
+    const c = grana.getContext('2d'), im = c.createImageData(128, 128);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < im.data.length; i += 4) { const v = rnd() < .5 ? 0 : 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = rnd() * 26; }
+    c.putImageData(im, 0, 0);
+  }
+  const mod = x => ((x % 128) + 128) % 128, dx = mod(toX(0)), dy = mod(toY(0));
+  g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = k;
+  g.translate(dx, dy); g.fillStyle = g.createPattern(grana, 'repeat'); g.fillRect(-dx, -dy, S.W, S.H); g.restore();
+}
+/* Mare, onde e sabbia nascono da una sola mappa delle distanze dalla riva (terra meno laghi e
+   acqua antica): cosi' isole, laghi e coste ricostruite si raccordano senza tagli. */
+const BORDO = 64;
+function paintShore(gc, landPath, lakes, old, k) {
+  const m = .5, w = Math.ceil((S.W + 2 * BORDO) * m), h2 = Math.ceil((S.H + 2 * BORDO) * m), N = w * h2;
+  const mk = sizedCanvas(gc, 'mask', w, h2), g = mk.getContext('2d', { willReadFrequently: true });
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h2);
+  g.setTransform(m, 0, 0, m, BORDO * m, BORDO * m); g.fillStyle = '#000';
+  g.fill(landPath, 'evenodd');
+  g.globalCompositeOperation = 'destination-out'; g.fill(lakes, 'evenodd'); g.fill(old);
+  g.globalCompositeOperation = 'source-over';
+  const a = g.getImageData(0, 0, w, h2).data, terra = new Uint8Array(N);
+  for (let i = 0; i < N; i++) terra[i] = a[i * 4 + 3] > 127 ? 1 : 0;
+  // distanza (approssimata, due passate) di ogni punto dal punto piu' vicino dell'altro tipo
+  const d = new Float32Array(N).fill(1e4);
+  const passo = (i, j, c) => { const v = (terra[i] === terra[j] ? d[j] : 0) + c; if (v < d[i]) d[i] = v; };
+  for (let y = 0; y < h2; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if (x) passo(i, i - 1, 1);
+    if (y) { passo(i, i - w, 1); if (x) passo(i, i - w - 1, 1.414); if (x < w - 1) passo(i, i - w + 1, 1.414); }
+  }
+  for (let y = h2 - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+    const i = y * w + x;
+    if (x < w - 1) passo(i, i + 1, 1);
+    if (y < h2 - 1) { passo(i, i + w, 1); if (x) passo(i, i + w - 1, 1.414); if (x < w - 1) passo(i, i + w + 1, 1.414); }
+  }
+  const tema = ST.temi[document.documentElement.getAttribute('data-theme')] || ST.temi[pal.dark ? 'dark' : 'light'];
+  const base = rgbHex(pal.sea), riva = rgb(mixc(base, ...tema.riva)), largo = rgb(mixc(base, ...tema.largo));
+  const onda = rgb(tema.onda), sab = rgb(tema.sabbia), M = ST.mare, R = ST.riva;
+  const im = g.createImageData(w, h2), o = im.data;
+  for (let i = 0; i < N; i++) {
+    const dist = Math.max(0, d[i] - .5) / m, j = i * 4;
+    if (terra[i]) {
+      if (dist < R.sabbia) { o[j] = sab[0]; o[j + 1] = sab[1]; o[j + 2] = sab[2]; o[j + 3] = 255 * R.forzaSabbia * (1 - dist / R.sabbia); }
+      continue;
+    }
+    const t = Math.min(1, dist / M.sfumatura), e = t * (2 - t);
+    let f = 0;
+    for (const [at, forzaOnda] of M.onde) { const q = 1 - Math.abs(dist - at) / M.spessoreOnda; if (q > 0) f = Math.max(f, q * forzaOnda); }
+    for (let c = 0; c < 3; c++) { const v = riva[c] + (largo[c] - riva[c]) * e; o[j + c] = v + (onda[c] - v) * f; }
+    o[j + 3] = 255;
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(im, 0, 0);
+  ctx.save(); ctx.globalAlpha = k; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(mk, -BORDO, -BORDO, w / m, h2 / m); ctx.restore();
+  // schiuma e linea di riva (vettoriali, quindi nitide), tolte dove l'acqua antica copre la terra di oggi
+  const ln = sizedCanvas(gc, 'ln', ctx.canvas.width, ctx.canvas.height), l = ln.getContext('2d');
+  l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, ln.width, ln.height);
+  l.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); l.lineJoin = 'round'; l.lineCap = 'round';
+  for (const [col, lw] of [[alpha(tema.schiuma, R.forzaSchiuma), R.schiuma], [tema.linea, R.linea]]) {
+    l.strokeStyle = col; l.lineWidth = lw; l.stroke(landPath); l.stroke(lakes);
+  }
+  l.globalCompositeOperation = 'destination-out'; l.fill(old);
+  l.globalCompositeOperation = 'source-over'; l.save(); l.clip(landPath, 'evenodd');      // riva antica dove oggi c'e' terra
+  for (const [col, lw] of [[alpha(tema.schiuma, R.forzaSchiuma), R.schiuma], [tema.linea, R.linea]]) { l.strokeStyle = col; l.lineWidth = lw; l.stroke(old); }
+  l.restore();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = k; ctx.drawImage(ln, 0, 0); ctx.restore();
+}
+
 function paintGround(gc, vb, lod, rs, seaTerr, tintOn, shadeOn) {
-  const W = S.W, H = S.H;
+  const W = S.W, H = S.H, k = forza();
   const landPath = new Path2D();
   for (const r of BASE.land[lod]) {
     if (!inter(r.b, vb)) continue;
@@ -1071,7 +1175,7 @@ function paintGround(gc, vb, lod, rs, seaTerr, tintOn, shadeOn) {
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'medium';
   // profondita' del mare (la terra, disegnata dopo, copre le tessere che finiscono sotto di lei)
-  if (seaTerr) {
+  if (seaTerr && k < 1) {
     const q = Math.min(S.dpr, 1);
     if (q < S.dpr) {    // le tessere di quota sono gia' a bassa risoluzione: si compongono a risoluzione CSS e si ingrandiscono una volta sola
       const dst = ctx, lo = sizedCanvas(gc, 'ls', Math.round(S.W * q), Math.round(S.H * q)), g = lo.getContext('2d');
@@ -1080,14 +1184,14 @@ function paintGround(gc, vb, lod, rs, seaTerr, tintOn, shadeOn) {
       finally { ctx = dst; }
       dst.save(); dst.setTransform(1, 0, 0, 1, 0, 0); dst.drawImage(lo, 0, 0, dst.canvas.width, dst.canvas.height); dst.restore();
     } else drawTerr(vb, 'sea');
-  } else if (prefs.rdepth) {
+  } else if (!seaTerr && prefs.rdepth && k < 1) {
     // senza rete: piattaforma costiera simulata con aloni sfumati
     ctx.strokeStyle = alpha(pal.sea2, pal.dark ? .3 : .28); ctx.lineWidth = 30; ctx.stroke(landPath);
     ctx.strokeStyle = alpha(pal.sea2, pal.dark ? .4 : .38); ctx.lineWidth = 20; ctx.stroke(landPath);
   }
   // alone costiero
-  ctx.strokeStyle = alpha(pal.sea2, pal.dark ? .55 : .5); ctx.lineWidth = 14; ctx.stroke(landPath);
-  ctx.strokeStyle = alpha(pal.sea2, pal.dark ? .7 : .6); ctx.lineWidth = 7; ctx.stroke(landPath);
+  ctx.strokeStyle = alpha(pal.sea2, (pal.dark ? .55 : .5) * (1 - k)); ctx.lineWidth = 14; ctx.stroke(landPath);
+  ctx.strokeStyle = alpha(pal.sea2, (pal.dark ? .7 : .6) * (1 - k)); ctx.lineWidth = 7; ctx.stroke(landPath);
   if (!tintOn && !shadeOn) {
     ctx.fillStyle = pal.land; ctx.fill(landPath, 'evenodd');
   } else {
@@ -1103,7 +1207,7 @@ function paintGround(gc, vb, lod, rs, seaTerr, tintOn, shadeOn) {
       const tint = () => {
         // chiaro: moltiplica sotto l'ombreggiatura; scuro: sopra, con fusione "color" (tinta/saturazione dei colori, luminosita' del rilievo)
         g.globalCompositeOperation = pal.dark ? 'color' : 'multiply';
-        g.globalAlpha = clamp(prefs.rtint, 0, 1) * (pal.dark ? .85 : .9);
+        g.globalAlpha = clamp(prefs.rtint, 0, 1) * (pal.dark ? .85 : .9) * morbido(k, ST.terra.coloriVicino);
         drawTerr(vb, 'land');
       };
       const shade = () => {
@@ -1112,6 +1216,7 @@ function paintGround(gc, vb, lod, rs, seaTerr, tintOn, shadeOn) {
         g.globalCompositeOperation = pal.dark ? 'screen' : 'multiply';
         g.globalAlpha = rs === 'atlas' ? clamp(pal.dark ? .1 + prefs.rint * .3 : .3 + prefs.rint * .8, 0, .95)
           : clamp((pal.dark ? clamp(.17 + (S.z - 5) * .04, .17, .34) : clamp(.34 + (S.z - 5) * .07, .34, .68)) * rI, 0, .95);
+        g.globalAlpha *= morbido(k, ST.terra.rilievoVicino);
         drawRelief(vb, rs);
       };
       if (pal.dark) { if (shadeOn) shade(); if (tintOn) tint(); } else { if (tintOn) tint(); if (shadeOn) shade(); }
@@ -1127,7 +1232,9 @@ function paintGround(gc, vb, lod, rs, seaTerr, tintOn, shadeOn) {
     } finally { ctx = dst; }
     dst.save(); dst.setTransform(1, 0, 0, 1, 0, 0); dst.drawImage(ll, 0, 0); dst.restore();
   }
-  ctx.strokeStyle = alpha(pal.coast, .95); ctx.lineWidth = .9; ctx.stroke(landPath);
+  if (k > 0 && ST.terra.grana > 0) { ctx.save(); ctx.clip(landPath, 'evenodd'); paintGrain(ctx, k * ST.terra.grana); ctx.restore(); }
+  if (k < 1) { ctx.strokeStyle = alpha(pal.coast, .95 * (1 - k)); ctx.lineWidth = .9; ctx.stroke(landPath); }
+  if (k > 0) paintShore(gc, landPath, lakesPath(vb, lod), ancientPath(vb), k);
   return landPath;
 }
 
@@ -1144,15 +1251,12 @@ function draw(offscreen) {
   lastLand = landPath; drawTerritories(landPath, vb);
 
   // ---- laghi e fiumi
-  const lakePath = new Path2D();
-  for (const r of BASE.lakes[lod]) {
-    if (!inter(r.b, vb)) continue;
-    const a = r.p; lakePath.moveTo(toX(a[0]), toY(a[1]));
-    for (let i = 2; i < a.length; i += 2) lakePath.lineTo(toX(a[i]), toY(a[i + 1]));
-    lakePath.closePath();
+  const k = forza();
+  if (k < 1) {          // da vicino i laghi li disegna gia' paintShore
+    const lakePath = lakesPath(vb, lod);
+    ctx.globalAlpha = 1 - k; ctx.fillStyle = pal.lake; ctx.fill(lakePath, 'evenodd');
+    ctx.strokeStyle = alpha(pal.coast, .8); ctx.lineWidth = .8; ctx.stroke(lakePath); ctx.globalAlpha = 1;
   }
-  ctx.fillStyle = pal.lake; ctx.fill(lakePath, 'evenodd');
-  ctx.strokeStyle = alpha(pal.coast, .8); ctx.lineWidth = .8; ctx.stroke(lakePath);
 
   const zf = clamp(.7 + (S.z - 5) * .2, .7, 2.2);
   const bibRivers = riverNames;
@@ -1259,7 +1363,8 @@ function drawAncientCoasts(vb) {
     let seen = false;
     for (const r of c.w) { if (!inter(r.b, vb)) continue; seen = true; coastRing(fill, r.p, vb); }
     if (!seen) continue;
-    ctx.fillStyle = c.lake ? pal.lake : pal.sea; ctx.fill(fill);
+    const k = forza();
+    if (k < 1) { ctx.globalAlpha = 1 - k; ctx.fillStyle = c.lake ? pal.lake : pal.sea; ctx.fill(fill); ctx.globalAlpha = 1; }
     ctx.strokeStyle = alpha(pal.coast, .95); ctx.lineWidth = .9; ctx.setLineDash([4, 3]);
     if (c.lake) ctx.stroke(fill);
     else { ctx.beginPath(); for (const r of c.l) line(r.p); ctx.stroke(); }
@@ -2005,6 +2110,9 @@ function eraCard() {
 function drawTerritories(landPath, vb) {
   const f = curFrame(); if (!f) return;
   ctx.save(); ctx.clip(landPath, 'evenodd'); ctx.lineJoin = 'round';
+  if (forza() > 0) for (const water of [lakesPath(vb, S.z < 5.6 ? 0 : S.z < 7.8 ? 1 : 2), ancientPath(vb)]) {   // niente colori dei regni sull'acqua
+    const hole = new Path2D(); hole.rect(0, 0, S.W, S.H); hole.addPath(water); ctx.clip(hole, 'evenodd');
+  }
   for (const t of f.z) {
     if (!inter(t.b, vb)) continue;
     const col = REGION_HUES[t.h % REGION_HUES.length];
