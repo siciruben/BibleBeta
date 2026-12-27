@@ -339,6 +339,10 @@ body{touch-action:manipulation}
 #pback,#fback{width:40px;height:40px;padding:0;flex:none;display:grid;place-items:center;border:0;border-radius:999px;background:var(--bg2);color:var(--ink2)}
 #pback svg,#fback svg{width:20px!important;height:20px!important;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 #pbacklbl{display:none}
+/* «Salva immagine»: solo su PC */
+#ctl #shot{display:none}
+@media(hover:hover) and (pointer:fine) and (min-width:820px){#ctl #shot{display:grid}}
+@media(min-width:820px){#fback{display:none}} /* su PC la freccia è già dentro il pannello */
 /* chiusura del pannello: cerchio come la freccia */
 #phide{width:40px;height:40px;flex:none;border-radius:999px;background:var(--bg2);color:var(--ink2)}
 #phide:hover{color:var(--accent)}
@@ -369,6 +373,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
     </div>
     <button class="cb" id="home" aria-label="Terra d'Israele"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/><circle cx="12" cy="12" r="1.5"/></svg></button>
     <button class="cb" id="lbtn" aria-label="Livelli e legenda" aria-expanded="false" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+    <button class="cb" id="shot" aria-label="Salva l’immagine della mappa" title="Salva l’immagine della mappa"><svg class="i" viewBox="0 0 24 24"><path d="M4 8.500a2 2 0 0 1 2-2h1.500l1.500-2h6l1.500 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.500" r="3.500"/></svg></button>
   </div>
 
   <div id="layers" hidden role="dialog" aria-label="Livelli e legenda">
@@ -2365,6 +2370,19 @@ function homeView() {
 }
 $('#zin').onclick = () => zoomAnimated(S.z + 1); $('#zout').onclick = () => zoomAnimated(S.z - 1);
 $('#home').onclick = () => { homeView(); };
+/* immagine della mappa così com'è ora, grande quanto la finestra: la tela non contiene pulsanti né pannello */
+$('#shot').onclick = () => {
+  if (!BASE) return;
+  S.dirty = false; draw();   // disegno completo e nitido, anche se la mappa si stava muovendo
+  cv.toBlob(b => {
+    if (!b) { toast('Non riesco a salvare l’immagine'); return; }
+    const d = new Date(), n = x => String(x).padStart(2, '0');
+    const a = h('a', { href: URL.createObjectURL(b), download: `mappa-${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}-${n(d.getHours())}${n(d.getMinutes())}${n(d.getSeconds())}.png` });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    toast('Immagine salvata nei download');
+  }, 'image/png');
+};
 /* aperta da un'altra pagina dell'app: la freccia torna li', com'era (Home, lettura o Storia) */
 const daApp = () => { try { return history.length > 1 && new URL(document.referrer).origin === location.origin && new URL(document.referrer).pathname.startsWith(new URL('../', location.href).pathname); } catch (e) { return false; } };
 if (daApp()) document.getElementById('pbacklbl').textContent = 'Indietro';
@@ -2384,6 +2402,7 @@ addEventListener('resize', () => {
   if (wide()) { sheetEl.style.transform = ''; $$('.pbody').forEach(p => { p.style.paddingBottom = ''; }); delete document.body.dataset.sheet; }
   else setSheet(sheetState);
   resize();
+  dirty();   // il ridimensionamento svuota la tela: va ridisegnata subito
 });
 addEventListener('storage', e => { if (e.key === LS) { applyTheme(); dirty(); } });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); dirty(); });

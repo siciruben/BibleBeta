@@ -124,22 +124,43 @@ const tradotti=new Map();
 async function traduci(testi){
  await trPool(testi.filter(t=>/\p{L}{3}/u.test(t)&&!tradotti.has(t)),async t=>{try{
   const pezzi=[];for(const riga of t.split('\n'))pezzi.push(await trOne(riga,'en'));tradotti.set(t,pezzi.join('\n'))}catch(e){}},4)}
+/* una tabella che nel libro continua sulla pagina dopo arriva in due pezzi: si ricuce se le colonne sono le stesse
+   e il secondo pezzo non ha intestazione, oppure ripete quella del primo */
+function unisci(parti){
+ const col=t=>t[0].reduce((n,d)=>n+(d.cs||1),0),testa=g=>g.every(d=>d.h),uguale=(a,b)=>a.map(d=>d.v.trim()).join('|')===b.map(d=>d.v.trim()).join('|');
+ const out=[];
+ for(const q of parti){const p=out[out.length-1];
+  if(q.t&&q.t.length&&p&&p.t&&p.t.length&&col(p.t)===col(q.t)){
+   const ripete=testa(q.t[0])&&uguale(p.t[0],q.t[0]);
+   if(ripete||!testa(q.t[0])){const righe=q.t.slice(ripete?1:0),prima=p.t[p.t.length-1],dopo=righe[0];
+    /* il salto pagina può tagliare anche una riga: una casella riprende in minuscolo, o sopra è rimasta solo la prima */
+    const tagliata=!ripete&&!testa(prima)&&dopo&&dopo.length>1&&dopo.length===prima.length&&(dopo.some(d=>/^\p{Ll}/u.test(d.v))||
+     (/^\d+\./.test(prima[0].v)&&prima.slice(1).every(d=>!d.v)&&/^\p{Lu}/u.test(dopo[0].v)&&dopo.slice(1).some(d=>d.v)));
+    out[out.length-1]={t:tagliata?p.t.slice(0,-1).concat([prima.map((d,i)=>({...d,v:[d.v,dopo[i].v===d.v?'':dopo[i].v].filter(Boolean).join(' ')}))],righe.slice(1)):p.t.concat(righe)};continue}}
+  out.push(q)}
+ return out}
 function tavola(r,token){
  const x=r.tavola,box=h('div',{class:'xr-tavola'});
- const disegna=()=>{const tr=comOn(),v=t=>xref(tr&&tradotti.get(t)||t,r.bi,r.c);
-  box.replaceChildren(...x.p.map(q=>{
+ const testi=x.p.flatMap(q=>q.p!=null?[q.p]:q.t?q.t.flat().map(d=>d.v):[]);
+ const disegna=attesa=>{const tr=comOn(),manca=t=>attesa&&/\p{L}{3}/u.test(t)&&!tradotti.has(t),
+  /* in attesa della traduzione il testo resta invisibile sotto lo skeleton: colonne e righe hanno già la loro forma */
+  v=t=>manca(t)?h('span',{class:'xr-sk','aria-hidden':'true',text:t}):xref(tr&&tradotti.get(t)||t,r.bi,r.c);
+  box.replaceChildren(...unisci(x.p).map(q=>{
    if(q.p!=null)return h('p',{class:'ctext'},v(q.p));
    if(q.t){const tb=h('tbody');q.t.forEach(riga=>{const rg=h('tr');riga.forEach(d=>{const td=h(d.h?'th':'td',{},v(d.v));if(d.cs)td.colSpan=d.cs;if(d.rs)td.rowSpan=d.rs;rg.append(td)});tb.append(rg)});
     const larga=Math.max(...q.t.map(g=>g.length));
     return h('div',{class:'xr-scorri'},h('table',{style:larga>2?'min-width:'+Math.min(larga*120,720)+'px':''},tb))}
-   const img=h('img',{alt:x.t,width:q.w,height:q.h}),cornice=h('button',{type:'button',class:'xr-foto','aria-label':'Ingrandisci o riduci: '+x.t},img);
+   const img=h('img',{alt:x.t,width:q.w,height:q.h}),cornice=h('button',{type:'button',class:'xr-foto attesa','aria-label':'Ingrandisci o riduci: '+x.t},img);
+   /* finché l'immagine non c'è, un riquadro skeleton con le sue stesse proporzioni */
+   const velo_=h('span',{class:'skeleton','aria-hidden':'true'});cornice.append(velo_);if(q.w&&q.h)cornice.style.aspectRatio=q.w+'/'+q.h;
    cornice.addEventListener('click',()=>cornice.classList.toggle('grande'));
-   foto(q.i).then(u=>{img.onload=()=>URL.revokeObjectURL(u);img.src=u}).catch(()=>{if(token===giro)cornice.replaceWith(h('div',{class:'hint',text:'Immagine non disponibile. Controlla la connessione.'}))});
+   foto(q.i).then(u=>{img.onload=()=>{URL.revokeObjectURL(u);cornice.classList.remove('attesa');cornice.style.aspectRatio='';velo_.remove()};img.src=u}).catch(()=>{if(token===giro)cornice.replaceWith(h('div',{class:'hint',text:'Immagine non disponibile. Controlla la connessione.'}))});
    return cornice}));
   if(tr&&x.p.some(q=>q.i))box.append(h('div',{class:'hint',text:'Le scritte dentro le immagini restano in inglese. Tocca l’immagine per ingrandirla.'}));
   else if(x.p.some(q=>q.i))box.append(h('div',{class:'hint',text:'Tocca l’immagine per ingrandirla.'}))};
- disegna();
- if(comOn())traduci(x.p.flatMap(q=>q.p!=null?[q.p]:q.t?q.t.flat().map(d=>d.v):[])).then(()=>{if(token===giro)disegna()});
+ const daTradurre=comOn()&&testi.some(t=>/\p{L}{3}/u.test(t)&&!tradotti.has(t));
+ disegna(daTradurre);
+ if(comOn())traduci(testi).then(()=>{if(token===giro&&daTradurre)disegna()});
  return box}
 function tavole(lista,bi,c){
  return h('div',{class:'xr-tavole'},...lista.map(x=>{
@@ -187,7 +208,10 @@ const css=document.createElement('style');css.textContent=`
 .xr-tavola th,.xr-tavola td{padding:9px 10px;text-align:left;vertical-align:top;white-space:pre-line;border-bottom:1px solid var(--sel)}
 .xr-tavola th{background:var(--accent-soft);font-weight:700}.xr-tavola tr:last-child td{border-bottom:0}
 .xr-foto{display:block;width:100%;padding:0;margin:0 0 10px;border:0;border-radius:14px;overflow:auto;background:#fff;cursor:zoom-in}
-.xr-foto img{display:block;width:100%;height:auto}.xr-foto.grande{cursor:zoom-out}.xr-foto.grande img{width:240%;max-width:none}
+.xr-foto img{display:block;width:100%;height:auto}.xr-foto.attesa{position:relative;overflow:hidden}.xr-foto.attesa img{opacity:0}.xr-foto>.skeleton{position:absolute;inset:0;border-radius:0;background:#e9e7e2}
+.xr-sk{color:transparent;user-select:none;border-radius:5px;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:linear-gradient(90deg,transparent 35%,var(--glass),transparent 65%) 0 0/300% 100%,linear-gradient(var(--gfill),var(--gfill));animation:xr-luce 1.25s linear infinite}
+@keyframes xr-luce{from{background-position:100% 0,0 0}to{background-position:0 0,0 0}}
+@media(prefers-reduced-motion:reduce){.xr-sk{animation:none}}
 @keyframes xr-fondo{from{background:transparent}}@keyframes xr-entra{from{opacity:0;transform:translateY(14px)}}@keyframes xr-sale{from{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){.xr-velo,.xr-box{animation:none}}`;
 document.head.append(css);
