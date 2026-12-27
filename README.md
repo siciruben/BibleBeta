@@ -44,4 +44,7 @@ Le coste vengono da **GSHHG** (Wessel e Smith, licenza [LGPL](https://www.gnu.or
 
 `Bibbia/mappa/stile.js` contiene le regole grafiche della mappa da vicino (soglie di zoom, colori, onde, sabbia, grana). Sono effetti illustrativi, non dati. Se lo modifichi, alza il numero in `stile.js?v=` (in `mappa/index.html` e `sw.js`) e la versione della cache in `sw.js`.
 
-`Bibbia/mappa/3d.html`: vista 3D di tutta la mappa (quote Terrarium a riquadri, regole in `stile.js`, voce `tre`). Si apre dal pannello dei livelli. Per toglierla: rimuovere il file, il collegamento in `mappa/index.html` e la riga in `sw.js`.
+`Bibbia/mappa/3d.html`: vista 3D di tutta la mappa. Si apre dal pannello dei livelli.
+- **Regole del disegno:** nessuna foto, quindi niente città, strade o campi di oggi. I colori nascono da quota, pendenza, valli/creste e da un clima approssimato (latitudine e longitudine); solchi, macchie e vegetazione sono inventati. Colori e luce in `stile.js` (voce `tre`), regole nello shader di `3d.html`.
+- **Fluidità:** `tre-lavoro.js` prepara i riquadri in un Worker (se cambia, alzare `?v=` in `3d.html` e `sw.js`); mentre si muove la mappa la risoluzione si abbassa.
+- Quote: Terrain Tiles (Terrarium). Per toglierla: rimuovere i due file, il collegamento in `mappa/index.html` e le righe in `sw.js`.

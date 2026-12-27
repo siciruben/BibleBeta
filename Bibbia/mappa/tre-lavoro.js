@@ -1,0 +1,106 @@
+/* Prepara un riquadro della vista 3D: quote, pendenze, ombre, riva e forma del terreno.
+   Gira in secondo piano (Worker); se non si puo', la pagina la usa direttamente. Colori e luce stanno in 3d.html. */
+'use strict';
+(() => {
+const N = 64, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const mu = lo => (lo + 180) / 360, mv = la => { const s = Math.sin(la * Math.PI / 180); return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+const M = 40075 * Math.cos(33 * Math.PI / 180);
+const canvas = () => { if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(256, 256); const c = document.createElement('canvas'); c.width = c.height = 256; return c; };
+let dati = null, wg = null;
+function prepara() {
+  return dati || (dati = fetch('data/base.json').then(r => r.json()).then(base => {
+    const unpack = a => { const p = new Float64Array(a.length); let x = 0, y = 0; const b = [9, 9, -9, -9];
+      for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; const u = mu(x / base.q), v = mv(y / base.q); p[i] = u; p[i + 1] = v;
+        b[0] = Math.min(b[0], u); b[1] = Math.min(b[1], v); b[2] = Math.max(b[2], u); b[3] = Math.max(b[3], v); }
+      return { p, b }; };
+    const flat = o => typeof o[0] === 'number' ? [o] : o.flatMap(flat);
+    wg = canvas().getContext('2d', { willReadFrequently: true });
+    return { land: base.land.map(l => flat(l).map(unpack)), lakes: base.lakes.map(l => flat(l).map(unpack)), rivers: base.rivers.map(r => ({ s: r.s, ...unpack(r.p) })) };
+  }).catch(e => { dati = null; throw e; }));
+}
+/* media su un quadrato di lato 2r+1, per capire dove il terreno e' valle o cresta */
+function media(h, r) {
+  const a = new Float32Array(65536), b = new Float32Array(65536);
+  for (const [da, a2, passo, riga] of [[h, a, 1, 256], [a, b, 256, 1]]) for (let j = 0; j < 256; j++) {
+    const o = j * riga; let s = 0;
+    for (let i = -r; i <= r; i++) s += da[o + clamp(i, 0, 255) * passo];
+    for (let i = 0; i < 256; i++) { a2[o + i * passo] = s / (2 * r + 1); s += da[o + Math.min(255, i + r + 1) * passo] - da[o + Math.max(0, i - r) * passo]; }
+  }
+  return b;
+}
+async function costruisci(t, img, sole) {
+  const D = await prepara();
+  const n = 2 ** t.z, size = 1 / n, tu = t.x * size, tv = t.y * size;
+  wg.globalCompositeOperation = 'source-over'; wg.clearRect(0, 0, 256, 256); wg.drawImage(img, 0, 0);
+  const d = wg.getImageData(0, 0, 256, 256).data, h = new Float32Array(65536);
+  for (let i = 0; i < 65536; i++) h[i] = d[4 * i] * 256 + d[4 * i + 1] + d[4 * i + 2] / 256 - 32768;
+  // maschera: rosso = terra, verde = fiumi, blu = vicinanza alla riva, trasparenza = ombra portata
+  const lod = t.z <= 6 ? 0 : t.z <= 8 ? 1 : 2, X = u => (u - tu) / size * 256, Y = v => (v - tv) / size * 256;
+  const hit = b => !(b[2] < tu - size * .1 || b[0] > tu + size * 1.1 || b[3] < tv - size * .1 || b[1] > tv + size * 1.1);
+  const path = (list, closed) => { const q = new Path2D(); for (const r of list) { if (!hit(r.b)) continue; const a = r.p, m = a.length;
+    if (!closed) { q.moveTo(X(a[0]), Y(a[1])); for (let i = 2; i < m; i += 2) q.lineTo(X(a[i]), Y(a[i + 1])); continue; }
+    q.moveTo(X((a[m - 2] + a[0]) / 2), Y((a[m - 1] + a[1]) / 2));
+    for (let i = 0; i < m; i += 2) { const x = X(a[i]), y = Y(a[i + 1]), nx = X(a[(i + 2) % m]), ny = Y(a[(i + 3) % m]); q.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2); }
+    q.closePath(); } return q; };
+  const land = path(D.land[lod], true), lakes = path(D.lakes[lod], true);
+  wg.fillStyle = '#000'; wg.fillRect(0, 0, 256, 256);
+  wg.fillStyle = '#f00'; wg.fill(land, 'evenodd'); wg.fillStyle = '#000'; wg.fill(lakes, 'evenodd');
+  wg.globalCompositeOperation = 'lighter'; wg.lineJoin = 'round'; wg.lineCap = 'round';
+  for (const w of [22, 16, 11, 7, 4]) { wg.strokeStyle = 'rgb(0,0,46)'; wg.lineWidth = w; wg.stroke(land); wg.stroke(lakes); }
+  wg.strokeStyle = '#0f0'; wg.lineWidth = 1.6; wg.stroke(path(D.rivers.filter(r => r.s <= t.z - 1), false));
+  const mask = new Uint8Array(wg.getImageData(0, 0, 256, 256).data);
+  for (let i = 0; i < 65536; i++) if (mask[4 * i] < 128) {          // il mare e' piatto; i laghi tengono la loro quota
+    const u = tu + (i % 256 + .5) / 256 * size, v = tv + ((i >> 8) + .5) / 256 * size;
+    if (!D.lakes[lod].some(r => u >= r.b[0] && u <= r.b[2] && v >= r.b[1] && v <= r.b[3])) h[i] = 0;
+  }
+  // pendenze (senza esagerazione), valli e creste, ombre portate
+  const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (tv + size / 2))));
+  const cell = size * 40075016 * Math.cos(lat) / 256;
+  const vicino = media(h, 3), largo = media(h, 14), data = new Uint8Array(65536 * 4);
+  const at = (i, j) => h[clamp(j, 0, 255) * 256 + clamp(i, 0, 255)];
+  const az = sole.direzione * Math.PI / 180, sx = Math.sin(az), sy = -Math.cos(az), salita = cell * Math.tan(sole.altezza * Math.PI / 180) / 2.2;
+  const pend = g => 128 + Math.sign(g) * Math.sqrt(Math.min(Math.abs(g) / 2, 1)) * 127;
+  const passi = [2, 4, 7, 11, 16, 23, 32];
+  for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) {
+    const k = j * 256 + i, o = 4 * k, q = h[k];
+    const il = i ? i - 1 : 0, ir = i < 255 ? i + 1 : 255, jt = j ? j - 1 : 0, jb = j < 255 ? j + 1 : 255;
+    data[o] = pend((h[j * 256 + ir] - h[j * 256 + il]) / ((ir - il) * cell));
+    data[o + 1] = pend((h[jb * 256 + i] - h[jt * 256 + i]) / ((jb - jt) * cell));
+    data[o + 2] = clamp(128 + (q - vicino[k]) / cell * 260, 0, 255);
+    data[o + 3] = clamp(128 + (q - largo[k]) / cell * 70, 0, 255);
+    let ombra = 0;
+    for (let s = 0; s < 7; s++) { const p = passi[s], e = at(Math.round(i + sx * p), Math.round(j + sy * p)) - q - p * salita; if (e > ombra) ombra = e; }
+    mask[o + 3] = clamp(ombra / (cell * .9), 0, 1) * 255;
+  }
+  // geometria: x e z in km dall'angolo del riquadro, y quota in km; vicino all'acqua scende al suo livello (niente dentellature)
+  const R = 256 / N, vy = (i, j) => { let low = Infinity;
+    for (let b = -R; b <= R; b += 2) for (let a = -R; a <= R; a += 2) { const k = clamp(j + b, 0, 255) * 256 + clamp(i + a, 0, 255); if (mask[4 * k] < 128 && h[k] < low) low = h[k]; }
+    return Math.min(low, at(i, j)); };
+  const W = N + 1, count = W * W + 4 * W, pos = new Float32Array(count * 3), uv = new Float32Array(count * 2);
+  let hi = 0;
+  for (let j = 0; j < W; j++) {
+    const v = tv + j / N * size, k = .001 * Math.cos(33 * Math.PI / 180) / Math.cos(Math.atan(Math.sinh(Math.PI * (1 - 2 * v))));
+    for (let i = 0; i < W; i++) {
+      const y = vy(Math.round(i * 255 / N), Math.round(j * 255 / N)) * k, p = j * W + i;
+      pos[p * 3] = i / N * size * M; pos[p * 3 + 1] = y; pos[p * 3 + 2] = j / N * size * M;
+      uv[p * 2] = (i / N * 255 + .5) / 256; uv[p * 2 + 1] = (j / N * 255 + .5) / 256; if (y > hi) hi = y;
+    }
+  }
+  [i => i, i => N * W + i, i => i * W, i => i * W + N].forEach((e, s) => { for (let i = 0; i < W; i++) {
+    const a = e(i), c = W * W + s * W + i; pos.set([pos[a * 3], pos[a * 3 + 1] - size * M * .03, pos[a * 3 + 2]], c * 3); uv.set([uv[a * 2], uv[a * 2 + 1]], c * 2); } });
+  return { h, data, mask, pos, uv, hi };
+}
+const scarica = async t => {
+  const r = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${t.z}/${t.x}/${t.y}.png`, { mode: 'cors' });
+  if (!r.ok) throw new Error('quote ' + r.status);
+  const blob = await r.blob();
+  if (typeof createImageBitmap === 'function') return createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const img = new Image(); img.src = URL.createObjectURL(blob); await img.decode(); URL.revokeObjectURL(img.src); return img;
+};
+self.riquadro = async (t, sole) => { const img = await scarica(t), out = await costruisci(t, img, sole); if (img.close) img.close(); return out; };
+if (typeof document === 'undefined') onmessage = async e => {
+  const { k, t, sole } = e.data;
+  try { const o = await self.riquadro(t, sole); postMessage({ k, o }, [o.h.buffer, o.data.buffer, o.mask.buffer, o.pos.buffer, o.uv.buffer]); }
+  catch (err) { postMessage({ k, errore: String(err && err.message || err) }); }
+};
+})();
