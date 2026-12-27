@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v246';
+const CACHE_NAME = 'bibbia-shell-v247';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
@@ -43,6 +43,7 @@ const FILES_TO_CACHE = [
   './mappa/data/geo.json',
   './mappa/data/journeys.json',
   './mappa/data/base.json',
+  './mappa/data/coasts.json',
   './mappa/data/periods.json',
   './mappa/data/territories.json'
 ];

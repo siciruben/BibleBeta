@@ -38,4 +38,6 @@ Immagini e collegamenti a Wikipedia, Wikimedia Commons e Wikidata sono stati rim
 
 Ordine di rigenerazione: `build_map_data.py` (luoghi e `geo.json`), poi `build_basemap.py` (coste, laghi, fiumi), poi `territories.py` (confini storici). Le istruzioni sono in testa a ogni script.
 
+`build_coasts.py` genera `coasts.json`: coste antiche per epoca (golfo di Mileto, porto di Efeso, lago di Hula dall'Ancient World Mapping Center, ODbL; Tiro isola ricostruita a mano). Si vedono scegliendo un'epoca.
+
 Coste, lago di Galilea, Mar Morto e fiumi biblici vengono da **OpenStreetMap**, licenza [ODbL](https://opendatacommons.org/licenses/odbl/): l'attribuzione «© OpenStreetMap» va mantenuta nella mappa. Sono coste e rive di oggi (salvo il Mar Morto, con l'estensione antica).

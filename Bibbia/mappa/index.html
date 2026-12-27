@@ -416,7 +416,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
     <h4>Legenda</h4>
     <div class="legend" id="legend"></div>
     <hr>
-    <div class="cr">Luoghi e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info Bible Geocoding Data</a> (CC BY 4.0). Coste, laghi e fiumi: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL); confini moderni: Natural Earth. Rilievo: Esri. Quote e fondali: Terrain Tiles (Mapzen, AWS).</div>
+    <div class="cr">Luoghi e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info Bible Geocoding Data</a> (CC BY 4.0). Coste, laghi e fiumi: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL); coste antiche: <a href="https://awmc.unc.edu" target="_blank" rel="noopener">Ancient World Mapping Center</a> (ODbL), tratteggiate perché ricostruite; confini moderni: Natural Earth. Rilievo: Esri. Quote e fondali: Terrain Tiles (Mapzen, AWS).</div>
   </div>
 
   <aside id="panel" aria-label="Luoghi e itinerari">
@@ -529,7 +529,7 @@ const S = {
 };
 let P = [], byId = new Map(), books = [], types = {}, GEO = {}, JR = [], BASE = null, NP = 0;
 let hits = [];
-let PER = null, TER = null, lastLand = null;      // epoche (data/periods.json): facoltativo, se manca il filtro non compare
+let PER = null, TER = null, COASTS = [], lastLand = null;      // epoche (data/periods.json): facoltativo, se manca il filtro non compare
 
 /* =====================================================================
    Dati
@@ -537,7 +537,8 @@ let PER = null, TER = null, lastLand = null;      // epoche (data/periods.json):
 async function loadAll() {
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
   const opt = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [pl, geo, jr, base, per, ter] = await Promise.all([get('data/places.json'), get('data/geo.json'), get('data/journeys.json'), get('data/base.json'), opt('data/periods.json'), opt('data/territories.json')]);
+  const [pl, geo, jr, base, per, ter, cst] = await Promise.all([get('data/places.json'), get('data/geo.json'), get('data/journeys.json'), get('data/base.json'), opt('data/periods.json'), opt('data/territories.json'), opt('data/coasts.json')]);
+  if (cst) COASTS = cst.coasts.map(c => ({ eras: c.eras, lake: c.t === 'lake', w: c.w.map(r => unpack(r, cst.q)), l: c.l.map(r => unpack(r, cst.q)) }));
   books = pl.books; types = pl.types; P = pl.places; JR = jr; PER = per; TER = ter;
   prepare(geo, base);
 }
@@ -1181,6 +1182,7 @@ function draw(offscreen) {
 
   // ---- regioni (aree) e fiumi biblici
   drawGeometries(vb);
+  drawAncientCoasts(vb);
 
   // ---- etichette: mari, stati, regioni
   const grid = new Grid();
@@ -1243,6 +1245,24 @@ function drawGrid(vb) {
   const rx = S.W - 8 - (wide() ? 0 : 0);
   for (const [la, y] of ys) if (y > 28 && y < S.H - 40) ctx.fillText(Math.abs(la) + '°' + (la < 0 ? 'S' : 'N'), S.W - (wide() ? 70 : 62), y);
   ctx.restore();
+}
+
+/* Coste antiche (data/coasts.json): golfi oggi interrati, Tiro isola, lago di Hula. Si disegnano sopra
+   la cartografia di oggi solo per le epoche a cui valgono; la riva tratteggiata dice che e' ricostruita. */
+function drawAncientCoasts(vb) {
+  const line = a => { ctx.moveTo(toX(a[0]), toY(a[1])); for (let i = 2; i < a.length; i += 2) ctx.lineTo(toX(a[i]), toY(a[i + 1])); };
+  for (const c of COASTS) {
+    if (!c.eras.includes(S.era)) continue;
+    const fill = new Path2D();
+    let seen = false;
+    for (const r of c.w) { if (!inter(r.b, vb)) continue; seen = true; coastRing(fill, r.p, vb); }
+    if (!seen) continue;
+    ctx.fillStyle = c.lake ? pal.lake : pal.sea; ctx.fill(fill);
+    ctx.strokeStyle = alpha(pal.coast, .95); ctx.lineWidth = .9; ctx.setLineDash([4, 3]);
+    if (c.lake) ctx.stroke(fill);
+    else { ctx.beginPath(); for (const r of c.l) line(r.p); ctx.stroke(); }
+    ctx.setLineDash([]);
+  }
 }
 
 function drawGeometries(vb) {
