@@ -33,3 +33,9 @@ Non si usa `definitions.json` di Theographic: i suoi testi sono marcati come boz
 
 ## Nota: niente Wikipedia
 Immagini e collegamenti a Wikipedia, Wikimedia Commons e Wikidata sono stati rimossi (Storia, Mappa, lettore, service worker). I dati non contengono più il campo `wd`.
+
+## Mappa: cartografia
+
+Ordine di rigenerazione: `build_map_data.py` (luoghi e `geo.json`), poi `build_basemap.py` (coste, laghi, fiumi), poi `territories.py` (confini storici). Le istruzioni sono in testa a ogni script.
+
+Coste, lago di Galilea, Mar Morto e fiumi biblici vengono da **OpenStreetMap**, licenza [ODbL](https://opendatacommons.org/licenses/odbl/): l'attribuzione «© OpenStreetMap» va mantenuta nella mappa. Sono coste e rive di oggi (salvo il Mar Morto, con l'estensione antica).

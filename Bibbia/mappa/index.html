@@ -416,7 +416,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
     <h4>Legenda</h4>
     <div class="legend" id="legend"></div>
     <hr>
-    <div class="cr">Luoghi e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info Bible Geocoding Data</a> (CC BY 4.0). Cartografia: Natural Earth. Rilievo: Esri. Quote e fondali: Terrain Tiles (Mapzen, AWS).</div>
+    <div class="cr">Luoghi e coordinate: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info Bible Geocoding Data</a> (CC BY 4.0). Coste, laghi e fiumi: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL); confini moderni: Natural Earth. Rilievo: Esri. Quote e fondali: Terrain Tiles (Mapzen, AWS).</div>
   </div>
 
   <aside id="panel" aria-label="Luoghi e itinerari">
@@ -439,7 +439,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
   </nav>
 
   <div id="scale"><span id="scaletx"></span><i id="scalebar"></i></div>
-  <div id="attr">© <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> CC BY 4.0 · Natural Earth</div>
+  <div id="attr">© <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> CC BY 4.0 · © OpenStreetMap</div>
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="boot"><div><div class="sp"></div>Carico la mappa…</div></div>
 </div>
@@ -1042,14 +1042,27 @@ function drawGround(vb, lod) {
   real.save(); real.setTransform(1, 0, 0, 1, 0, 0); real.drawImage(gc.fin, 0, 0); real.restore();
   return gc.path;
 }
+/* Le coste hanno decine di migliaia di punti: si saltano quelli fuori vista (tre punti di fila
+   dallo stesso lato esterno) e quelli a meno di mezzo pixel dal precedente. */
+function coastRing(path, a, vb) {
+  const side = i => (a[i] < vb[0] ? 1 : a[i] > vb[2] ? 2 : 0) | (a[i + 1] < vb[1] ? 4 : a[i + 1] > vb[3] ? 8 : 0);
+  let x = toX(a[0]), y = toY(a[1]), prev = side(0);
+  path.moveTo(x, y);
+  for (let i = 2; i < a.length; i += 2) {
+    const s = side(i);
+    if (i + 2 < a.length && (prev & s & side(i + 2))) continue;
+    const nx = toX(a[i]), ny = toY(a[i + 1]);
+    if (!s && Math.abs(nx - x) + Math.abs(ny - y) < .5) continue;
+    path.lineTo(nx, ny); x = nx; y = ny; prev = s;
+  }
+  path.closePath();
+}
 function paintGround(gc, vb, lod, rs, seaTerr, tintOn, shadeOn) {
   const W = S.W, H = S.H;
   const landPath = new Path2D();
   for (const r of BASE.land[lod]) {
     if (!inter(r.b, vb)) continue;
-    const a = r.p; landPath.moveTo(toX(a[0]), toY(a[1]));
-    for (let i = 2; i < a.length; i += 2) landPath.lineTo(toX(a[i]), toY(a[i + 1]));
-    landPath.closePath();
+    coastRing(landPath, r.p, vb);
   }
   ctx.fillStyle = pal.sea; ctx.fillRect(0, 0, W, H);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -1266,14 +1279,17 @@ function drawGeometries(vb) {
     const g = GEO[id]; if (g.t !== 'L') continue;
     const p = byId.get(id); if (!p || !placeVisible(p) || !inter(g.b, vb)) continue;
     const imp = p.tier, sel = S.sel === p;
-    ctx.strokeStyle = sel ? pal.accent : alpha(pal.river, .95);
-    ctx.lineWidth = (sel ? 3.2 : imp === 3 ? 2.2 : 1.5) * zf * (sel ? .9 : .85);
+    const road = p.t === 'road';     // strade antiche: tratteggiate, per non scambiarle per fiumi
+    ctx.strokeStyle = sel ? pal.accent : road ? alpha(pal.ink2, .5) : alpha(pal.river, .95);
+    ctx.lineWidth = (sel ? 3.2 : road ? 1.2 : imp === 3 ? 2.2 : 1.5) * zf * (sel ? .9 : .85);
+    ctx.setLineDash(road ? [6, 5] : []);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (const part of g.parts) {
       const a = part.p; ctx.beginPath(); ctx.moveTo(toX(a[0]), toY(a[1]));
       for (let i = 2; i < a.length; i += 2) ctx.lineTo(toX(a[i]), toY(a[i + 1]));
       ctx.stroke();
     }
+    ctx.setLineDash([]);
   }
 }
 // nomi dei fiumi biblici (per non duplicare quelli di Natural Earth)
