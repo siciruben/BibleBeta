@@ -2802,14 +2802,17 @@ async function comJson(n){
 async function comAuthors(){
   if(comList)return comList;
   const j=await comJson('catalog.json');
-  comList=j.commentaries.map(x=>({id:x.id,n:x.id==='john-gill'?'John G. Lake':x.name}));
-  if(!comList.length)throw new Error('vuota');return comList;
+  const l=j.commentaries.map(x=>({id:x.id,n:x.id==='john-gill'?'John G. Lake':x.name}));
+  /* note di MacArthur: cartella a parte, compare solo se c'è */
+  try{if((await comJson('macarthur/manifest.json')).packages.length)l.unshift({id:'macarthur',n:'John MacArthur'});}catch(e){}
+  if(!l.length)throw new Error('vuota');return comList=l;
 }
 const comLibri=new Map();
 function comLibro(cid,bid){
   const k=cid+'.'+bid;if(comLibri.has(k))return comLibri.get(k);
   const p=(async()=>{
-    comMan??=comJson('manifest.json').catch(e=>{comMan=null;throw e;});
+    comMan??=Promise.all([comJson('manifest.json'),comJson('macarthur/manifest.json').catch(()=>({packages:[]}))])
+      .then(([a,b])=>({packages:[...a.packages,...b.packages.map(q=>({...q,url:'macarthur/'+q.url}))]})).catch(e=>{comMan=null;throw e;});
     const x=(await comMan).packages.find(q=>q.commentary===cid&&q.book===bid);
     if(!x)return {};
     const url=new URL(COM_BASE+x.url,location.href).href,key=url+'?h='+x.sha256,c=await comCassa();
@@ -2872,16 +2875,18 @@ async function paneComments(){
     list.replaceChildren(...hit.map(e=>card(e,an,au)));
   };
   const card=(e,an,au)=>{
+    /* riferimenti toccabili (xref.js) */
+    const conRif=t=>window.xref?xref(t,B.findIndex(b=>b.id===id),c):t;
     const key=au+'.'+id+'.'+c+'.'+e.a+'-'+e.b,ex=comExcerpt(e.t);
     const body=h('div',{class:'verse-quote'},skelLines()),more=ex.more?h('button',{type:'button',class:'btn cmore'}):null;
     const rng=e.a===e.b?'':' · vv. '+e.a+'–'+e.b;
     const paint=async()=>{
       const full=ex.more&&!!S.comOpen[key],src=full?e.t:ex.x,tr=comOn();
       if(more){more.textContent=full?'Riduci':'Leggi tutto';more.onclick=()=>{S.comOpen[key]=!S.comOpen[key];paint();};}
-      const orig=(note)=>{body.replaceChildren(h('div',{class:'ctext vorig',style:'border:0;margin:0;padding:0',text:src}));if(note)body.append(h('div',{class:'hint',text:note}));};
+      const orig=(note)=>{body.replaceChildren(h('div',{class:'ctext vorig',style:'border:0;margin:0;padding:0'},conRif(src)));if(note)body.append(h('div',{class:'hint',text:note}));};
       if(!tr){orig('Testo in inglese: tocca «Traduci» in alto per tradurlo.');return;}
       body.replaceChildren(skelLines());
-      try{const t=await comTr(src);if(!alive()||(ex.more&&!!S.comOpen[key])!==full||tr!==comOn())return;body.replaceChildren(h('div',{class:'vtr ctext',text:t}),h('div',{class:'hint',text:'Traduzione automatica dall’inglese: può contenere errori.'}));}
+      try{const t=await comTr(src);if(!alive()||(ex.more&&!!S.comOpen[key])!==full||tr!==comOn())return;body.replaceChildren(h('div',{class:'vtr ctext'},conRif(t)),h('div',{class:'hint',text:'Traduzione automatica dall’inglese: può contenere errori.'}));}
       catch(err){if(alive()){orig();body.append(trAvviso(paint));}}
     };
     paint();
@@ -5383,5 +5388,6 @@ body.nav-open .scrim,body.pop-open .scrim{background:transparent!important;-webk
 }
 </style>
 <script src="padri.js?v=228" defer></script>
+<script src="xref.js?v=230" defer></script>
 </body>
 </html>
