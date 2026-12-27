@@ -316,9 +316,22 @@ body{touch-action:manipulation}
 .mbar button:disabled{opacity:.4;cursor:default}
 .mbar .end{color:var(--accent);font-weight:700}
 @media(min-width:820px){.mbar{top:auto;bottom:24px;left:62%;font-size:14px}}
-.mbar .sw{width:22px;height:22px;padding:0;background:var(--c);border:2px solid var(--bg)}
-.mbar .sw[aria-pressed="true"]{outline:2px solid var(--ink)}
-.mbar .sw[data-c="#ffd60a"]{--c:#ffd60a}.mbar .sw[data-c="#34c759"]{--c:#34c759}.mbar .sw[data-c="#ff5fa2"]{--c:#ff5fa2}
+/* barre degli strumenti: stanno nello spazio libero accanto al pannello e vanno a capo se serve */
+.mbar{left:var(--bl,0px)!important;right:var(--br,0px);transform:none!important;margin:0 auto;width:max-content;max-width:calc(100% - var(--bl,0px) - var(--br,0px));box-sizing:border-box;flex-wrap:wrap;justify-content:center;white-space:nowrap;border-radius:18px!important}
+#pbar{padding:6px 8px}
+#pbar .gr{display:flex;align-items:center;gap:4px}
+#pbar .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+#pbar.stretta .sep{display:none}
+#pbar .ib{width:38px;height:38px;padding:0;border-radius:11px;display:grid;place-items:center}
+#pbar .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pbar .ib[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+#pbar .sw{width:24px;height:24px;margin:0 3px;padding:0;border-radius:50%;border:2px solid var(--line)}
+#pbar .sw[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:2px}
+#pbar input{width:70px}
+/* sul telefono restano solo gli strumenti di prima, più la foto */
+#ctl #shot{display:grid}
+@media(max-width:760px),(pointer:coarse) and (max-height:500px){#ctl #only,#ctl #pen,#ctl #route,.mbar{display:none!important}}
+input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}   /* c'è già la nostra x */
 </style>
 <style>
 /* pulsanti da 40px come nel resto dell'app, icone nel colore dominante */
@@ -349,8 +362,6 @@ body{touch-action:manipulation}
 #pback svg,#fback svg{width:20px!important;height:20px!important;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 #pbacklbl{display:none}
 /* «Salva immagine»: solo su PC */
-#ctl #shot{display:none}
-@media(hover:hover) and (pointer:fine) and (min-width:820px){#ctl #shot{display:grid}}
 @media(min-width:820px){#fback{display:none}} /* su PC la freccia è già dentro il pannello */
 /* chiusura del pannello: cerchio come la freccia */
 #phide{width:40px;height:40px;flex:none;border-radius:999px;background:var(--bg2);color:var(--ink2)}
@@ -377,7 +388,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 
   <div class="mbar" id="rbar" hidden><b id="rinfo" aria-live="polite"></b><button type="button" id="rundo">Annulla punto</button><button type="button" id="rclear">Cancella</button><button type="button" class="end" id="rend">Fine</button></div>
 <div class="mbar" id="obar" hidden><b id="oinfo" aria-live="polite"></b><button type="button" id="oall">Mostra tutti</button><button type="button" id="oreg" aria-pressed="false">Mostra regioni</button><button type="button" class="end" id="oend">Fine</button></div>
-<div class="mbar" id="pbar" hidden><button type="button" class="sw" data-c="#ffd60a" aria-label="Giallo" aria-pressed="true"></button><button type="button" class="sw" data-c="#34c759" aria-label="Verde"></button><button type="button" class="sw" data-c="#ff5fa2" aria-label="Rosa"></button><button type="button" id="mundo">Annulla</button><button type="button" id="mclear">Cancella</button><button type="button" class="end" id="mend">Fine</button></div>
+<div class="mbar" id="pbar" hidden role="toolbar" aria-label="Strumenti penna"><span class="gr"><button type="button" class="ib" id="mpen" aria-label="Penna" title="Penna"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg></button><button type="button" class="ib" id="mhl" aria-label="Evidenziatore" title="Evidenziatore"><svg viewBox="0 0 24 24"><path d="M9 15l-1 4 4-1 8-8-3-3z"/><path d="M4 21h6"/></svg></button><button type="button" class="ib" id="mer" aria-label="Gomma" title="Gomma"><svg viewBox="0 0 24 24"><path d="M20 20H9L4 15a1.5 1.5 0 0 1 0-2l8-8a1.5 1.5 0 0 1 2 0l5 5a1.5 1.5 0 0 1 0 2l-7 8"/></svg></button></span><span class="sep"></span><span class="gr"><button type="button" class="sw" data-c="ink" aria-label="Colore nero" style="background:var(--ink)"></button><button type="button" class="sw" data-c="#d93025" aria-label="Colore rosso" style="background:#d93025"></button><button type="button" class="sw" data-c="#1a73e8" aria-label="Colore blu" style="background:#1a73e8"></button><button type="button" class="sw" data-c="#188038" aria-label="Colore verde" style="background:#188038"></button><button type="button" class="sw" data-c="#e8a200" aria-label="Colore giallo" style="background:#e8a200"></button><input type="range" id="msize" min="1" max="10" step="1" aria-label="Spessore" title="Spessore"></span><span class="sep"></span><span class="gr"><button type="button" class="ib" id="mundo" aria-label="Annulla" title="Annulla"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button type="button" class="ib" id="mredo" aria-label="Ripeti" title="Ripeti"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><button type="button" class="ib" id="mclear" aria-label="Cancella tutto" title="Cancella tutto"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><button type="button" class="ib" id="mend" aria-label="Chiudi penna" title="Chiudi penna"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div>
 <div id="ctl">
     <div class="cg">
       <button class="cb" id="zin" aria-label="Ingrandisci"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1762,48 +1773,98 @@ $('#rundo').onclick = () => { route.pop(); syncRoute(); };
 $('#rclear').onclick = () => { route.length = 0; syncRoute(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && routeOn) { routeOn = false; syncRoute(); } });
 /* solo i miei luoghi ed evidenziatore */
-const chosen = new Set(), marks = [];
-let pickOn = false, showReg = false, penOn = false, penCol = '#ffd60a', stroke = null;
-const filtering = () => !pickOn && chosen.size > 0;
+const chosen = new Set(); let marks = [], past = [], future = [];
+let pickOn = false, showReg = false, penOn = false, penTool = 'hl', penCol = '#188038', penSize = 3, stroke = null, erasing = null;
+let filterOn = false;   // acceso: sulla mappa restano solo i luoghi scelti
+const filtering = () => filterOn && !pickOn && chosen.size > 0;
 function syncPick() {
-  $('#obar').hidden = !pickOn; $('#only').setAttribute('aria-pressed', pickOn || chosen.size > 0);
+  $('#obar').hidden = !pickOn; $('#only').setAttribute('aria-pressed', pickOn || filterOn);
   $('#oinfo').textContent = chosen.size ? `${chosen.size} ${chosen.size === 1 ? 'luogo scelto' : 'luoghi scelti'}` : 'Clicca i luoghi da tenere';
   $('#oreg').textContent = showReg ? 'Nascondi regioni' : 'Mostra regioni';
   dirty();
 }
 function togglePick(p) { chosen.has(p.id) ? chosen.delete(p.id) : chosen.add(p.id); syncPick(); }
-function syncPen() { $('#pbar').hidden = !penOn; $('#pen').setAttribute('aria-pressed', penOn); cv.style.cursor = penOn ? 'crosshair' : ''; dirty(); }
+/* le barre occupano la parte di mappa non coperta dal pannello e dai pulsanti */
+function placeBars() {
+  const r = $('#panel').getBoundingClientRect();
+  const left = wide() && !document.body.classList.contains('phidden') && r.width ? r.right + 12 : 12, right = 12;
+  $$('.mbar').forEach(b => { b.style.setProperty('--bl', left + 'px'); b.style.setProperty('--br', right + 'px'); });
+  $('#pbar').classList.toggle('stretta', innerWidth - left - right < 600);
+}
+const phoneMq = matchMedia('(max-width:760px),(pointer:coarse) and (max-height:500px)');
+phoneMq.addEventListener('change', e => { if (e.matches) tool(''); });
+addEventListener('resize', placeBars);
+new MutationObserver(() => setTimeout(placeBars, 380)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+function syncPen() {
+  $('#pbar').hidden = !penOn; $('#pen').setAttribute('aria-pressed', penOn); cv.style.cursor = penOn ? 'crosshair' : '';
+  [['#mpen', 'pen'], ['#mhl', 'hl'], ['#mer', 'er']].forEach(([i, t]) => $(i).setAttribute('aria-pressed', penTool === t));
+  $$('#pbar .sw').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === penCol));
+  $('#msize').value = penSize;
+  $('#mundo').disabled = !past.length; $('#mredo').disabled = !future.length; $('#mclear').disabled = !marks.length;
+  dirty();
+}
+const remember = before => { past.push(before); if (past.length > 60) past.shift(); future = []; };
+function erase(e) {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  marks = marks.filter(m => !m.pts.some(([u, v], i) => {
+    const [a, b] = m.pts[i + 1] || [u, v], x1 = toX(u), y1 = toY(v), dx = toX(a) - x1, dy = toY(b) - y1;
+    const t = clamp(((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    return Math.hypot(x - x1 - t * dx, y - y1 - t * dy) < 8 + m.w / 2;
+  }));
+  dirty();
+}
 /* un solo strumento attivo alla volta */
 function tool(t) {
   if (pickOn && t !== 'only' && S.sel && !chosen.has(S.sel.id)) S.sel = null;
+  if (pickOn && t !== 'only') filterOn = chosen.size > 0;   // uscendo dalla scelta (Fine o altro strumento) si applica
   pickOn = t === 'only'; penOn = t === 'pen'; routeOn = t === 'route'; stroke = null;
   if (pickOn && !chosen.size) route.forEach(([u, v]) => { const q = hitAt(toX(u), toY(v)); if (q) chosen.add(q.p.id); });   // parte dalle tappe del percorso
-  syncPick(); syncPen(); syncRoute();
+  syncPick(); syncPen(); syncRoute(); placeBars();
 }
-$('#only').onclick = () => { const on = !pickOn; if (!on && S.sel && !chosen.has(S.sel.id)) S.sel = null; tool(on ? 'only' : ''); };
+/* il pulsante acceso spegne tutto: mappa completa, niente cerchi. La scelta torna alla riaccensione. */
+$('#only').onclick = () => {
+  if (!pickOn && !filterOn) return tool('only');
+  if (S.sel) S.sel = null;
+  if (pickOn) tool('');
+  filterOn = false; syncPick();
+};
 $('#pen').onclick = () => tool(penOn ? '' : 'pen');
 $('#oend').onclick = () => { if (S.sel && !chosen.has(S.sel.id)) S.sel = null; tool(''); };
 $('#mend').onclick = () => tool('');
 $('#oall').onclick = () => { chosen.clear(); syncPick(); };
 $('#oreg').onclick = () => { showReg = !showReg; syncPick(); };
-$('#mundo').onclick = () => { marks.pop(); dirty(); };
-$('#mclear').onclick = () => { marks.length = 0; dirty(); };
-$$('#pbar .sw').forEach(b => b.onclick = () => { penCol = b.dataset.c; $$('#pbar .sw').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$('#mundo').onclick = () => { if (past.length) { future.push(marks); marks = past.pop(); syncPen(); } };
+$('#mredo').onclick = () => { if (future.length) { past.push(marks); marks = future.pop(); syncPen(); } };
+$('#mclear').onclick = () => { if (marks.length) { remember(marks); marks = []; syncPen(); } };
+$('#mpen').onclick = () => { penTool = 'pen'; syncPen(); };
+$('#mhl').onclick = () => { penTool = 'hl'; syncPen(); };
+$('#mer').onclick = () => { penTool = 'er'; syncPen(); };
+$('#msize').oninput = e => { penSize = +e.target.value; };
+$$('#pbar .sw').forEach(b => b.onclick = () => { penCol = b.dataset.c; if (penTool === 'er') penTool = 'pen'; syncPen(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && (pickOn || penOn)) tool(''); });
 const penPt = e => { const r = cv.getBoundingClientRect(); return [S.u + (e.clientX - r.left - S.W / 2) / sz(), S.v + (e.clientY - r.top - S.H / 2) / sz()]; };
 /* in cattura: con il pennarello attivo la mappa non deve trascinarsi */
 cv.addEventListener('pointerdown', e => {
   if (!penOn || e.button !== 0) return;
-  e.stopImmediatePropagation(); if (stroke) return;
+  e.stopImmediatePropagation(); if (stroke || erasing) return;
   cv.setPointerCapture(e.pointerId); cancelAnim(); S.inertia = null;
-  stroke = { id: e.pointerId, c: penCol, pts: [penPt(e)] }; marks.push(stroke); dirty();
+  if (penTool === 'er') { erasing = { id: e.pointerId, before: marks }; erase(e); return; }
+  stroke = { id: e.pointerId, c: penCol, hl: penTool === 'hl', w: penTool === 'hl' ? penSize * 5 : penSize, pts: [penPt(e)] };
+  remember(marks); marks = [...marks, stroke]; syncPen();
 }, true);
-cv.addEventListener('pointermove', e => { if (stroke && e.pointerId === stroke.id) { e.stopImmediatePropagation(); stroke.pts.push(penPt(e)); dirty(); } }, true);
-['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, e => { if (stroke && e.pointerId === stroke.id) stroke = null; }, true));
+cv.addEventListener('pointermove', e => {
+  if (stroke && e.pointerId === stroke.id) { e.stopImmediatePropagation(); stroke.pts.push(penPt(e)); dirty(); }
+  else if (erasing && e.pointerId === erasing.id) { e.stopImmediatePropagation(); erase(e); }
+}, true);
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, e => {
+  if (stroke && e.pointerId === stroke.id) stroke = null;
+  if (erasing && e.pointerId === erasing.id) { if (marks.length !== erasing.before.length) remember(erasing.before); erasing = null; syncPen(); }
+}, true));
 function drawMarks() {
-  ctx.save(); ctx.globalAlpha = .42; ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = 16; ctx.setLineDash([]);
+  ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; ctx.setLineDash([]);
+  const ink = getComputedStyle(document.body).color;
   marks.forEach(m => {
-    ctx.strokeStyle = m.c; ctx.beginPath(); m.pts.forEach(([u, v], i) => i ? ctx.lineTo(toX(u), toY(v)) : ctx.moveTo(toX(u), toY(v)));
+    ctx.strokeStyle = m.c === 'ink' ? ink : m.c; ctx.globalAlpha = m.hl ? .32 : 1; ctx.lineWidth = m.w; ctx.beginPath(); m.pts.forEach(([u, v], i) => i ? ctx.lineTo(toX(u), toY(v)) : ctx.moveTo(toX(u), toY(v)));
     if (m.pts.length === 1) ctx.lineTo(toX(m.pts[0][0]) + .1, toY(m.pts[0][1]));
     ctx.stroke();
   });
@@ -2499,6 +2560,9 @@ $('#shot').onclick = async () => {
     if (file) {
       const w = await file.createWritable(); await w.write(b); await w.close();
       toast('Immagine salvata');
+    } else if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [new File([b], nome, { type: 'image/png' })] })) {
+      try { await navigator.share({ files: [new File([b], nome, { type: 'image/png' })] }); }
+      catch (e) { if (e.name !== 'AbortError') throw e; }
     } else {
       const a = h('a', { href: URL.createObjectURL(b), download: nome });
       document.body.append(a); a.click(); a.remove();
