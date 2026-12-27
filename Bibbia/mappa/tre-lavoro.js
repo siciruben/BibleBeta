@@ -15,7 +15,8 @@ function prepara() {
       return { p, b }; };
     const flat = o => typeof o[0] === 'number' ? [o] : o.flatMap(flat);
     wg = canvas().getContext('2d', { willReadFrequently: true });
-    return { land: base.land.map(l => flat(l).map(unpack)), lakes: base.lakes.map(l => flat(l).map(unpack)), rivers: base.rivers.map(r => ({ s: r.s, ...unpack(r.p) })) };
+    const [o, s, e, n] = base.bbox, g = .25;      // fuori da qui le coste dei dati non ci sono
+    return { dentro: [mu(o + g), mv(n - g), mu(e - g), mv(s + g)], land: base.land.map(l => flat(l).map(unpack)), lakes: base.lakes.map(l => flat(l).map(unpack)), rivers: base.rivers.map(r => ({ s: r.s, ...unpack(r.p) })) };
   }).catch(e => { dati = null; throw e; }));
 }
 /* media su un quadrato di lato 2r+1, per capire dove il terreno e' valle o cresta */
@@ -55,6 +56,15 @@ async function costruisci(t, img, sole) {
   for (const w of [22, 16, 11, 7, 4]) { wg.strokeStyle = 'rgb(0,0,46)'; wg.lineWidth = w; wg.stroke(land); wg.stroke(lakes); }
   wg.strokeStyle = '#0f0'; wg.lineWidth = 1.6; wg.stroke(path(D.rivers.filter(r => r.s <= t.z - 1), false));
   const mask = new Uint8Array(wg.getImageData(0, 0, 256, 256).data);
+  // oltre l'area dei dati terra e mare si decidono dalle quote: cosi' a nord dell'Europa non compare un mare inventato
+  const I = D.dentro;
+  for (let j = 0; j < 256; j++) { const v = tv + (j + .5) / 256 * size;
+    for (let i = 0; i < 256; i++) { const u = tu + (i + .5) / 256 * size;
+      if (u >= I[0] && u <= I[2] && v >= I[1] && v <= I[3]) continue;
+      const k = j * 256 + i; mask[4 * k] = !img || h[k] > 0 ? 255 : 0; if (mask[4 * k]) mask[4 * k + 2] = 0;
+    } }
+  const fondo = new Uint8Array(65536).fill(150);   // profondita' dell'acqua (0 = riva)
+  for (let i = 0; i < 65536; i++) if (img && mask[4 * i] < 128 && h[i] <= 30) fondo[i] = Math.sqrt(clamp(-h[i] / 1500, 0, 1)) * 255;
   for (let i = 0; i < 65536; i++) if (mask[4 * i] < 128) {          // il mare e' piatto; i laghi tengono la loro quota
     const u = tu + (i % 256 + .5) / 256 * size, v = tv + ((i >> 8) + .5) / 256 * size;
     if (!D.lakes[lod].some(r => u >= r.b[0] && u <= r.b[2] && v >= r.b[1] && v <= r.b[3])) h[i] = 0;
@@ -75,6 +85,7 @@ async function costruisci(t, img, sole) {
     data[o + 1] = pend((h[jb * 256 + i] - h[jt * 256 + i]) / ((jb - jt) * cell));
     data[o + 2] = clamp(128 + (q - vicino[k]) / cell * 260, 0, 255);
     data[o + 3] = clamp(128 + (q - largo[k]) / cell * 70, 0, 255);
+    if (mask[o] < 128) data[o + 3] = fondo[k];
     let ombra = 0;
     for (let s = 0; s < 7; s++) { const p = passi[s], e = oltre(Math.round(i + sx * p), Math.round(j + sy * p)) - q - p * salita; if (e > ombra) ombra = e; }
     mask[o + 3] = clamp(ombra / (cell * .9), 0, 1) * 255;

@@ -46,6 +46,8 @@ Le coste vengono da **GSHHG** (Wessel e Smith, licenza [LGPL](https://www.gnu.or
 
 `Bibbia/mappa/3d.html`: vista 3D di tutta la mappa. Si apre dal pannello dei livelli.
 - **Regole del disegno:** nessuna foto, quindi niente città, strade o campi di oggi. I colori nascono da quota, pendenza, valli/creste e da un clima approssimato (latitudine e longitudine); solchi, macchie e vegetazione sono inventati. Colori e luce in `stile.js` (voce `tre`), regole nello shader di `3d.html`.
+- **Comandi:** il punto toccato resta sotto le dita (`sotto`, `inchioda`); due dita affiancate che salgono o scendono inclinano. Limiti di zoom e di spostamento: `VICINO`, `LONTANO`, `area0`.
+- **Oltre i dati:** fuori dal riquadro di `base.json` terra e mare si ricavano dalle quote (`tre-lavoro.js`).
 - **Fluidità:** `tre-lavoro.js` prepara i riquadri in un Worker (se cambia, alzare `?v=` in `3d.html` e `sw.js`); mentre si muove la mappa la risoluzione si abbassa.
 - **Caricamento:** il colore di ogni riquadro si calcola una volta sola; una base di tutta la mappa (livello 5) resta in memoria; le quote scaricate restano sul telefono (archivio `bibbia-tre-v1`, al massimo 700); si carica prima il centro e, da fermi, i dintorni. La scritta «prova» in alto è provvisoria (`#stat`, funzione `conta`).
 - Quote: Terrain Tiles (Terrarium). Per toglierla: rimuovere i due file, il collegamento in `mappa/index.html` e le righe in `sw.js`.

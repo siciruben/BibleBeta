@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v260';
+const CACHE_NAME = 'bibbia-shell-v261';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
@@ -20,14 +20,14 @@ const FILES_TO_CACHE = [
   './icon-512.png',
   './apple-touch-icon.png',
   './mappa/index.html',
-  './mappa/stile.js?v=4',
+  './mappa/stile.js?v=5',
   './mappa/3d.html',
   './mappa/3d-materiali.html',
   './mappa/mat/m0.jpg',
   './mappa/mat/m1.jpg',
   './mappa/mat/m2.jpg',
   './mappa/mat/m3.jpg',
-  './mappa/tre-lavoro.js?v=3',
+  './mappa/tre-lavoro.js?v=4',
   './segpill.js?v=187',
   './tabbar.js?v=203',
   './scorri.js?v=193',

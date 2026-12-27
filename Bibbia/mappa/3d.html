@@ -24,14 +24,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 <body>
 <div id="sky"></div>
 <canvas id="c"></canvas>
-<div id="stat">v24 · prova: in attesa</div>
+<div id="stat">v25 · prova: in attesa</div>
 <div id="msg">Carico il terreno…</div>
 <a class="b" id="back" href="index.html">Torna alla mappa</a>
 <button class="b" id="north" type="button">Nord in alto</button>
 <a class="b" id="prova" href="3d-materiali.html" style="right:12px;top:calc(92px + env(safe-area-inset-top,0px))">Prova materiali</a>
 <div id="note">Disegno illustrativo sul terreno di oggi, rilievi accentuati: non è una foto. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
-<script src="stile.js?v=4"></script>
-<script src="tre-lavoro.js?v=3"></script>
+<script src="stile.js?v=5"></script>
+<script src="tre-lavoro.js?v=4"></script>
 <script>
 'use strict';
 (async () => {
@@ -143,7 +143,7 @@ void main(){
   float sole=max(dot(Nn,vec3(${L.map(x => x.toFixed(4)).join()})),0.)*(1.-m.a*.85);
   float occl=clamp(1.+(d4.a-.502)*.8+(d4.b-.502)*.7,.6,1.2);
   col*=(vec3(${T.luce.ombra.join()})*(.7+.3*Nn.y)+vec3(${T.luce.sole.map(x => x.toFixed(3)).join()})*sole)*occl;
-  o=vec4(col,1.);
+  o=vec4(col, m.r<.5 ? d4.a : 0.);       // nell'acqua la trasparenza conserva la profondita'
 }`, ['tile', 'ph', 'S', 'W', 'rilievo', 'passo']);
 
 /* 2) a ogni fotogramma: solo immagine pronta, acqua, ricostruzione provvisoria e foschia */
@@ -154,35 +154,62 @@ void main(){ vt=t; vec2 c=clamp((t-cella.xy)/cella.z,0.,1.);
   vec4 b=lati*(1.-smoothstep(vec4(0.),vec4(.22),vec4(c.x,1.-c.x,c.y,1.-c.y)));
   float k=nuovo*(1.-max(max(b.x,b.y),max(b.z,b.w)));
   vp=vec3(p.x+off.x, mix(y0,p.y,k)*ex+off.y, p.z+off.z); gl_Position=P*vec4(vp,1.); }`, `#version 300 es
-precision highp float; in vec2 vt; in vec3 vp; uniform sampler2D B, W, G; uniform vec3 eye, sub; uniform float far, finta, nuovo; uniform vec4 lati; uniform vec3 cella; uniform vec2 ph; out vec4 o;
+precision highp float; in vec2 vt; in vec3 vp; uniform sampler2D B, W, G; uniform vec3 eye, sub; uniform float far, finta, nuovo; uniform vec4 lati, orlo; uniform vec3 cella; uniform vec2 ph; out vec4 o;
 ${RUMORE}
 void main(){
   vec3 d=vp-eye; float dist=length(d); vec3 v=-d/dist; vec2 w=vp.xz+ph; px=max(length(fwidth(vp.xz))*.7,1e-4);
-  vec4 m=texture(W,vt); vec3 col=texture(B,vt).rgb;
+  vec4 m=texture(W,vt), base=texture(B,vt);
   vec2 cc=clamp((vt-cella.xy)/cella.z,0.,1.);
   vec4 bb4=lati*(1.-smoothstep(vec4(0.),vec4(.22),vec4(cc.x,1.-cc.x,cc.y,1.-cc.y)));
   float misto=nuovo*(1.-max(max(bb4.x,bb4.y),max(bb4.z,bb4.w)));
-  if(misto<1.) col=mix(texture(G,sub.xy+vt*sub.z).rgb,col,misto);
+  if(misto<1.) base=mix(texture(G,sub.xy+vt*sub.z),base,misto);
+  vec3 col=base.rgb;
   col*=1.+det(w,14.)*.08;
   if(finta>0.){        // dati non ancora dettagliati: rugosita' e solchi inventati
     float a=1.-abs(det(w+vec2(det(w,.15),det(w+9.,.15))*2.,.35)), b=1.-abs(det(w,1.3));
     float c=1.-abs(det(w+vec2(.12,.05),.35));
     col*=1.+finta*((a-c)*.4+(b*b-.45)*.1);
   }
+  // da vicinissimo: sassi, zolle e cespugli nitidi, calcolati pixel per pixel (illustrativi)
+  float vicino=1.-smoothstep(.016,.05,px);
+  if(vicino>0. && m.r>.45){
+    float verde=clamp((col.g-col.r)*9.+.45,0.,1.);
+    vec2 s=vec2(${L[0].toFixed(4)},${L[2].toFixed(4)});                   // verso il sole
+    vec2 q=w+vec2(det(w,9.),det(w+5.,9.))*.05;
+    mat2 r1=mat2(.8,.6,-.6,.8), r2=mat2(.28,.96,-.96,.28);                // scale ruotate: niente trama regolare
+    float z=det(q,14.), a=det(r1*q+9.,42.), b=det(r2*q+17.,120.), c=det(q+3.,330.);
+    float luce=(z-det(q+s*.012,14.))*.45+(a-det(r1*(q+s*.004)+9.,42.))*.3+(b-det(r2*(q+s*.0015)+17.,120.))*.18;   // rilievo minuto illuminato
+    float ciuffi=smoothstep(.2,.38,det(r2*q+41.,75.)+b*.35+z*.15)*verde;
+    float sassi=smoothstep(.34,.5,det(r1*q+77.,100.)+c*.25)*(1.-verde);
+    vec3 fine=col*(1.+luce*.3+z*.07+a*.1+b*.1+c*.14);
+    fine=mix(fine,fine*vec3(.55,.67,.45),ciuffi*.8);
+    fine=mix(fine,fine*1.28+.025,sassi*.65);
+    col=mix(col,fine,vicino);
+  }
+  col=max(mix(vec3(dot(col,vec3(.299,.587,.114))),col,1.14),0.);           // colori un po' piu' vivi
   float bordo=max(fwidth(m.r),.02), acqua=1.-smoothstep(.5-bordo,.5+bordo,m.r), fiume=smoothstep(.25,.6,m.g)*(1.-clamp(finta*2.5,0.,1.));      // sui dati grossi il fiume sembrerebbe un lago
   col=mix(col,${f3([86, 122, 128])},fiume*.85);
   if(acqua>0.){
-    vec2 r=vec2(det(w,9.),det(w+7.3,9.))*.05;
+    // increspature a tre scale, ferme: non costano fotogrammi
+    vec2 r=vec2(det(w,2.2),det(w+7.3,2.2))*.035+vec2(det(w+3.,11.),det(w+19.,11.))*.045+vec2(det(w+13.,55.),det(w+29.,55.))*.05;
     vec3 N=normalize(vec3(r.x,1.,r.y)), R=reflect(-v,N);
-    float fr=clamp(.04+.96*pow(1.-max(dot(N,v),0.),5.),0.,.75);
-    vec3 cielo=mix(${f3(T.foschia.colore)},${f3(T.foschia.zenit)},sqrt(clamp(R.y*4.,0.,1.)));
-    vec3 mare=mix(${f3(T.acqua.fondo)},${f3(T.acqua.riva)},smoothstep(.15,.95,m.b+det(w,1.)*.08));
-    mare=mix(mare,cielo,fr)+vec3(1.,.88,.66)*pow(max(dot(R,vec3(${L.map(x => x.toFixed(4)).join()})),0.),120.)*.6;
+    float fr=clamp(.03+.97*pow(1.-max(dot(N,v),0.),5.),0.,.7);
+    vec3 cielo=mix(${f3(T.foschia.colore)},${f3(T.foschia.zenit)},sqrt(clamp(R.y*3.,0.,1.)));
+    float prof=clamp(base.a+det(w,.6)*.04,0.,1.);
+    vec3 mare=mix(${f3(T.acqua.riva)},${f3(T.acqua.medio)},smoothstep(.02,.3,prof));
+    mare=mix(mare,${f3(T.acqua.fondo)},smoothstep(.3,.85,prof));
+    mare*=1.+(r.x+r.y)*.9;
+    mare=mix(mare,cielo,fr)+vec3(1.,.9,.7)*pow(max(dot(R,vec3(${L.map(x => x.toFixed(4)).join()})),0.),90.)*.55;
+    float schiuma=smoothstep(.72,.95,m.b+det(w,28.)*.16)*(1.-smoothstep(.02,.09,px));
+    mare=mix(mare,vec3(.88,.94,.95),schiuma*.5);
     col=mix(col,mare,acqua);
   }
-  float a=1.-exp(-max(dist-far*.2,0.)/(far*1.7));
+  // foschia azzurra: il lontano si dissolve nell'orizzonte e il bordo del mondo non si vede
+  float a=max(1.-exp(-max(dist-far*.25,0.)/(far*1.25)), smoothstep(far*1.8,far*4.2,dist));
+  vec2 om=min(vp.xz-orlo.xy,orlo.zw-vp.xz);
+  a=max(a,1.-smoothstep(0.,520.,min(om.x,om.y)));            // il mondo finisce nella foschia, senza taglio netto
   o=vec4(mix(col,mix(${f3(T.foschia.vicina)},${f3(T.foschia.colore)},a),a),1.);
-}`, ['P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph', 'lati', 'cella']);
+}`, ['P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph', 'lati', 'cella', 'orlo']);
 gl.useProgram(cuoci.p); gl.uniform1i(cuoci.u.S, 0); gl.uniform1i(cuoci.u.W, 1);
 gl.useProgram(mostra.p); gl.uniform1i(mostra.u.B, 0); gl.uniform1i(mostra.u.W, 1); gl.uniform1i(mostra.u.G, 2);
 const fbo = gl.createFramebuffer();
@@ -252,7 +279,7 @@ const diretto = q => self.riquadro(q.t, T.sole, q.k, q.piano).then(o => arrivato
 if (window.Worker && window.OffscreenCanvas && window.createImageBitmap) {
   try {
     workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => {
-      const w = new Worker('tre-lavoro.js?v=3');
+      const w = new Worker('tre-lavoro.js?v=4');
       w.onmessage = e => arrivato(e.data.k, e.data.o, e.data.errore, e.data.annullato);
       w.onerror = () => { workers = []; [...pending.values()].forEach(diretto); };      // ripiego: si lavora nella pagina
       return w;
@@ -280,12 +307,15 @@ function sweep() {
 
 /* base: tutta la mappa a bassa risoluzione, scaricata una volta e conservata */
 const radici = [];
-for (let x = Math.floor(bb.u0 * bb5); x <= Math.floor(bb.u1 * bb5); x++) for (let y = Math.floor(bb.v0 * bb5); y <= Math.floor(bb.v1 * bb5); y++) radici.push(get(RADICI, x, y));
+const mondo = { u0: bb.u0 - 1 / bb5, u1: bb.u1 + 1 / bb5, v0: bb.v0 - 1 / bb5, v1: bb.v1 + 1 / bb5 };    // un anello in piu' attorno ai dati
+for (let x = Math.floor(mondo.u0 * bb5); x <= Math.floor(mondo.u1 * bb5); x++) for (let y = Math.floor(mondo.v0 * bb5); y <= Math.floor(mondo.v1 * bb5); y++) radici.push(get(RADICI, x, y));
 
 /* ---- camera e disegno (coordinate relative al punto guardato, per non tremare) ---- */
 const hashPos = location.hash.slice(1).split('_').map(Number);
-const cam = { u: mu(35.59), v: mv(32.83), dist: 45, yaw: 0, pitch: .55 };
-if (hashPos.length === 3 && hashPos.every(isFinite)) { cam.u = clamp(mu(hashPos[0]), bb.u0, bb.u1); cam.v = clamp(mv(hashPos[1]), bb.v0, bb.v1); cam.dist = clamp(hashPos[2], 5, 4000); }
+const cam = { u: mu(35.59), v: mv(32.83), h: null, dist: 45, yaw: 0, pitch: .55 };
+const VICINO = 4.5, LONTANO = 2200;                                    // limiti dello zoom (km)
+const area0 = { u0: mu(-10), u1: mu(62), v0: mv(47), v1: mv(12) };     // entro qui si muove il centro della vista
+if (hashPos.length === 3 && hashPos.every(isFinite)) { cam.u = clamp(mu(hashPos[0]), area0.u0, area0.u1); cam.v = clamp(mv(hashPos[1]), area0.v0, area0.v1); cam.dist = clamp(hashPos[2], VICINO, LONTANO); }
 let queued = false, moving = false, still = 0;
 const mosso = () => { moving = true; clearTimeout(still); still = setTimeout(() => { moving = false; draw(); }, 220); draw(); };
 const draw = () => { if (!queued) { queued = true; requestAnimationFrame(render); } };
@@ -294,7 +324,20 @@ function ground(u, v) {
     if (t && t.ok) return t.h[(Math.floor((v * n % 1) * 256)) * 256 + Math.floor((u * n % 1) * 256)] / 1000; }
   return 0;
 }
-const seen = new Set();
+/* posizione della camera: usata sia per disegnare sia per capire cosa c'e' sotto le dita */
+function vista() {
+  const { dist, yaw } = cam, pitch = Math.max(cam.pitch, .16 + .94 * clamp((dist - 300) / 1700, 0, 1)), ex = clamp(T.accento * Math.sqrt(dist / 30), T.accento, 6);
+  if (cam.h === null || !pts.size) { const g = ground(cam.u, cam.v); if (cam.h === null && g) cam.h = g; }
+  let ty = (cam.h ?? ground(cam.u, cam.v)) * ex;
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+  // la camera non entra mai nelle montagne
+  const sotto = ground(cam.u + sy * cp * dist / M, cam.v + cy * cp * dist / M) * ex + Math.max(.35, dist * .1);
+  ty += Math.max(0, sotto - (ty + sp * dist));
+  const eye = [sy * cp * dist, ty + sp * dist, cy * cp * dist];
+  const X = [cy, 0, -sy], Y = [-sy * sp, cp, -cy * sp], Z = [sy * cp, sp, cy * cp];
+  const W = cv.clientWidth, H = cv.clientHeight, f = 1.8, asp = W / H, fx = asp < 1 ? f : f / asp, fy = asp < 1 ? f * asp : f;
+  return { pitch, ex, ty, eye, X, Y, Z, W, H, fx, fy };
+}
 const PL = places.places.filter(p => p.ll && p.c === 's').sort((a, b) => b.v.length - a.v.length).map(p => ({ n: p.n, u: mu(p.ll[0]), v: mv(p.ll[1]) }));
 const pool = Array.from({ length: 16 }, () => { const e = document.createElement('div'); e.className = 'lb'; e.style.display = 'none'; document.body.append(e); return e; });
 
@@ -307,7 +350,7 @@ function conta(manca) {
   else prima = 0;
   if (manca && !inizio) inizio = ora;
   if (!manca && inizio && !moving) { secondi = (ora - inizio) / 1000; inizio = 0; }
-  const txt = 'v24 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
+  const txt = 'v25 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
   if (stat.textContent !== txt) stat.textContent = txt;
 }
 let ultimoU = cam.u, ultimoV = cam.v, dirU = 0, dirV = 0;
@@ -315,14 +358,12 @@ let ultimoU = cam.u, ultimoV = cam.v, dirU = 0, dirV = 0;
 function render() {
   queued = false; frameNo++;
   for (let n = moving ? 1 : 2; n > 0 && ready.length; n--) { const [q, o] = ready.shift(); loading--; if (!(q.piano && q.t.vero)) upload(q.t, o, q.piano); }
-  const dpr = Math.min(devicePixelRatio || 1, moving ? 1.25 : 2), W = cv.clientWidth, H = cv.clientHeight;
+  applica();
+  const dpr = Math.min(devicePixelRatio || 1, moving ? 1.25 : 2.5);
+  const { pitch, ex, ty, eye, X, Y, Z, W, H, fx, fy } = vista(), { dist } = cam;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  const { dist, yaw } = cam, pitch = Math.max(cam.pitch, .16 + .94 * clamp((dist - 300) / 1700, 0, 1)), ex = clamp(T.accento * Math.sqrt(dist / 30), T.accento, 6);
-  const ty = ground(cam.u, cam.v) * ex, cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
-  const eye = [sy * cp * dist, ty + sp * dist, cy * cp * dist];
-  const X = [cy, 0, -sy], Y = [-sy * sp, cp, -cy * sp], Z = [sy * cp, sp, cy * cp];
   const dot = a => a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2];
-  const f = 1.8, asp = W / H, fx = asp < 1 ? f : f / asp, fy = asp < 1 ? f * asp : f, near = dist * .03, far = dist * 9 + 100;
+  const near = dist * .03, far = dist * 9 + 100;
   const A = (far + near) / (near - far), B = 2 * far * near / (near - far);
   const P = [fx * X[0], fy * Y[0], A * Z[0], -Z[0], fx * X[1], fy * Y[1], A * Z[1], -Z[1], fx * X[2], fy * Y[2], A * Z[2], -Z[2], -fx * dot(X), -fy * dot(Y), -A * dot(Z) + B, dot(Z)];
 
@@ -349,7 +390,7 @@ function render() {
   const chiedi = (t, off) => { if (t.vero) return; manca = true; if (!t.busy) want.push([off, t]); };
   /* copre(t): disegna l'area di t con quello che c'e' di piu' dettagliato; false se non ha niente di pronto
      (allora il riquadro piu' grande disegna solo quel suo quarto, e il resto resta nitido) */
-  const dentro = t => { const s = 1 / 2 ** t.z; return !((t.x + 1) * s < bb.u0 || t.x * s > bb.u1 || (t.y + 1) * s < bb.v0 || t.y * s > bb.v1); };
+  const dentro = t => { const s = 1 / 2 ** t.z; return !((t.x + 1) * s < mondo.u0 || t.x * s > mondo.u1 || (t.y + 1) * s < mondo.v0 || t.y * s > mondo.v1); };
   const figli = t => [0, 1, 2, 3].map(i => get(t.z + 1, 2 * t.x + (i & 1), 2 * t.y + (i >> 1)));
   const copre = t => {
     if (!dentro(t)) return true;
@@ -357,7 +398,7 @@ function render() {
     if (!visible(x, z, size, t.ok ? t.hi : 6)) return true;
     t.used = frameNo;
     const dx = Math.max(x - eye[0], 0, eye[0] - x - size), dz = Math.max(z - eye[2], 0, eye[2] - z - size);
-    const d = Math.hypot(dx, dz, Math.max(0, eye[1] - 2 * ex));
+    const d = Math.hypot(dx, dz, Math.max(0, eye[1] - (t.ok ? t.hi * ex : ty)));
     const off = d < size * .5 ? 0 : centro(x, z, size), soglia = 1.3 - .5 * off;
     const finta = clamp(Math.log2(size * soglia / Math.max(d, size * .05)) / 3, 0, 1);
     if (t.z === RADICI && !t.ok) load(t, true);
@@ -398,6 +439,8 @@ function render() {
   gl.useProgram(mostra.p); const U = mostra.u;
   gl.uniformMatrix4fv(U.P, false, P); gl.uniform3fv(U.eye, eye); gl.uniform1f(U.ex, ex); gl.uniform1f(U.far, dist * 2 + 30);
   gl.uniform2f(U.ph, (cam.u * M) % 2048, (cam.v * M) % 2048);
+  const orlo = [mondo.u0, mondo.v0, mondo.u1, mondo.v1].map((c, i) => (Math.floor(c * bb5) + (i > 1 ? 1 : 0)) / bb5);
+  gl.uniform4f(U.orlo, (orlo[0] - cam.u) * M, (orlo[1] - cam.v) * M, (orlo[2] - cam.u) * M, (orlo[3] - cam.v) * M);
   const disegnati = new Map();                       // area disegnata -> livello di dettaglio
   const area = (t, q) => q === undefined || q < 0 ? [t.z, t.x, t.y] : [t.z + 1, 2 * t.x + (q & 1), 2 * t.y + (q >> 1)];
   for (const [t, , q] of list) disegnati.set(area(t, q).join('/'), t.z);
@@ -439,43 +482,134 @@ function render() {
   }
   for (; k < pool.length; k++) pool[k].style.display = 'none';
   sweep();
-  if (ready.length || sfuma) draw();
+  if (ready.length || sfuma || vola || slancio) draw();
 }
 
-/* ---- comandi: un dito sposta; due dita ingrandiscono, ruotano e (insieme su/giu') inclinano ---- */
+/* ---- comandi, come un mappamondo: il punto toccato resta sotto le dita.
+   Un dito trascina (con slancio); due dita insieme ingrandiscono, ruotano e spostano; due dita affiancate che salgono o
+   scendono inclinano; doppio tocco avvicina, tocco con due dita allontana. ---- */
 const pts = new Map();
-const zoom = k => { cam.dist = clamp(cam.dist * k, 3, 4000); };
-const pan = (dx, dy) => {
-  const s = cam.dist * 1.1 / Math.max(innerWidth, innerHeight) / M, c = Math.cos(cam.yaw), q = Math.sin(cam.yaw), f = dy / Math.max(.45, Math.sin(cam.pitch));
-  cam.u = clamp(cam.u - (dx * c + f * q) * s, bb.u0, bb.u1); cam.v = clamp(cam.v - (-dx * q + f * c) * s, bb.v0, bb.v1);
-};
+let presa = null, gesto = null, slancio = null, vola = null, tocco = null, ultimoTocco = null, scia = [];
+/* punto del terreno sotto il punto (x, y) dello schermo */
+function sotto(x, y) {
+  const V = vista(), a = (x / V.W * 2 - 1) / V.fx, b = (1 - y / V.H * 2) / V.fy;
+  const d = [0, 1, 2].map(i => -V.Z[i] + V.X[i] * a + V.Y[i] * b), l = Math.hypot(...d);
+  d.forEach((c, i) => d[i] = c / l);
+  const su = t => V.eye[1] + d[1] * t - ground(cam.u + (V.eye[0] + d[0] * t) / M, cam.v + (V.eye[2] + d[2] * t) / M) * V.ex;
+  const fine = cam.dist * 4;
+  let t0 = 0, t1 = null;
+  for (let t = cam.dist * .05; t < fine; t += Math.max(cam.dist * .02, t * .04)) { if (su(t) <= 0) { t1 = t; break; } t0 = t; }
+  if (t1 === null) t1 = Math.min(fine, V.eye[1] / Math.max(.12, -d[1]));        // verso il cielo: un punto lontano, senza strappi
+  else for (let i = 0; i < 8; i++) { const m = (t0 + t1) / 2; if (su(m) > 0) t0 = m; else t1 = m; }
+  const px = V.eye[0] + d[0] * t1, pz = V.eye[2] + d[2] * t1, u = cam.u + px / M, v = cam.v + pz / M;
+  return { u, v, h: ground(u, v) };
+}
+const dentroArea = () => { cam.u = clamp(cam.u, area0.u0, area0.u1); cam.v = clamp(cam.v, area0.v0, area0.v1); };
+/* sposta la camera finche' il punto del terreno p torna sotto (x, y) */
+function inchioda(p, x, y) {
+  const V = vista(), a = (x / V.W * 2 - 1) / V.fx, b = (1 - y / V.H * 2) / V.fy;
+  const d = [0, 1, 2].map(i => -V.Z[i] + V.X[i] * a + V.Y[i] * b), l = Math.hypot(...d);
+  const t = (p.h * V.ex - V.eye[1]) / Math.min(d[1] / l, -.12) / l;
+  cam.u = p.u - (V.eye[0] + d[0] * t) / M; cam.v = p.v - (V.eye[2] + d[2] * t) / M; dentroArea();
+}
+/* prima di un gesto il centro di rotazione torna sul terreno al centro dello schermo, senza muovere l'immagine */
+function riaggancia() {
+  const V = vista(), c = sotto(V.W / 2, V.H / 2);
+  const ex = (c.u - cam.u) * M - V.eye[0], ez = (c.v - cam.v) * M - V.eye[2], d = Math.hypot(ex, c.h * V.ex - V.eye[1], ez);
+  if (!(d > VICINO && d < LONTANO && Math.abs(d / cam.dist - 1) < .5) || c.u < area0.u0 || c.u > area0.u1 || c.v < area0.v0 || c.v > area0.v1) return;
+  cam.u = c.u; cam.v = c.v; cam.h = c.h; cam.dist = d;
+}
+const zoom = k => { cam.dist = clamp(cam.dist * k, VICINO, LONTANO); };
 const tilt = d => { cam.pitch = clamp(cam.pitch + d, .16, 1.5); };
-cv.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); });
-const up = e => pts.delete(e.pointerId);
-cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-cv.addEventListener('pointermove', e => {
-  const old = pts.get(e.pointerId); if (!old) return;
-  const now = [e.clientX, e.clientY], dx = now[0] - old[0], dy = now[1] - old[1];
-  if (pts.size === 1) {
-    if (e.shiftKey || e.buttons === 2) { cam.yaw -= dx * .006; tilt(dy * .004); } else pan(dx, dy);
-  } else {
-    const o = [...pts].find(([id]) => id !== e.pointerId)[1];
-    const a = [old[0] - o[0], old[1] - o[1]], b = [now[0] - o[0], now[1] - o[1]];
-    zoom(Math.hypot(...a) / Math.max(20, Math.hypot(...b)));
-    let turn = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]); turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-    cam.yaw += turn;
-    if (Math.abs(a[0]) > Math.abs(a[1])) tilt(dy * .002);      // due dita affiancate che salgono o scendono
+const due = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: Math.max(20, Math.hypot(b.x - a.x, b.y - a.y)), a: Math.atan2(b.y - a.y, b.x - a.x), y1: a.y, y2: b.y }; };
+/* (ri)comincia il gesto ogni volta che cambia il numero di dita */
+function comincia() {
+  gesto = presa = null; scia = [];
+  if (!pts.size) return;
+  riaggancia();
+  if (pts.size === 1) { const [p] = pts.values(); presa = sotto(p.x, p.y); gesto = { x: p.x, y: p.y }; }
+  else { const g = due(); presa = sotto(g.x, g.y); gesto = { ...g, inizio: g, modo: null }; }
+}
+/* applica il movimento delle dita, una volta per fotogramma */
+function applica() {
+  const ora = performance.now();
+  if (vola) {
+    const q = Math.min(1, (ora - vola.t0) / 320), e = 1 - (1 - q) ** 3;
+    cam.dist = clamp(vola.d0 * vola.k ** e, VICINO, LONTANO); inchioda(vola.p, vola.x, vola.y);
+    if (q >= 1) vola = null; else mosso();
   }
-  pts.set(e.pointerId, now); mosso();
+  if (slancio) {
+    const dt = Math.min(50, ora - slancio.t), k = Math.exp(-dt / 280); slancio.t = ora;
+    cam.u += slancio.u * dt; cam.v += slancio.v * dt; dentroArea(); slancio.u *= k; slancio.v *= k;
+    if (Math.hypot(slancio.u, slancio.v) * M < cam.dist * 2e-5) slancio = null; else mosso();
+  }
+  if (!gesto || !pts.size) return;
+  if (pts.size === 1) {
+    const [p] = pts.values();
+    if (p.x === gesto.x && p.y === gesto.y) return;
+    if (p.ruota) { cam.yaw -= (p.x - gesto.x) * .006; tilt((p.y - gesto.y) * .004); }
+    else { inchioda(presa, p.x, p.y); scia.push({ t: ora, u: cam.u, v: cam.v }); if (scia.length > 6) scia.shift(); }
+    gesto.x = p.x; gesto.y = p.y; return;
+  }
+  const g = due(), i = gesto.inizio;
+  if (!gesto.modo) {                       // all'inizio si capisce se si vuole inclinare o muovere
+    const d1 = g.y1 - i.y1, d2 = g.y2 - i.y2, giro = Math.abs(Math.atan2(Math.sin(g.a - i.a), Math.cos(g.a - i.a))), largo = Math.abs(g.r / i.r - 1);
+    if (Math.max(Math.abs(d1), Math.abs(d2), Math.hypot(g.x - i.x, g.y - i.y), Math.abs(g.r - i.r)) < 9) return;
+    const affiancate = Math.abs(Math.sin(i.a)) < .5;
+    gesto.modo = affiancate && d1 * d2 > 0 && Math.abs(g.y - i.y) > 1.6 * Math.abs(g.x - i.x) && largo < .08 && giro < .12 ? 'inclina' : 'muovi';
+  }
+  if (gesto.modo === 'inclina') tilt((g.y - gesto.y) * .005);
+  else {
+    zoom(gesto.r / g.r);
+    cam.yaw += Math.atan2(Math.sin(g.a - gesto.a), Math.cos(g.a - gesto.a));
+    inchioda(presa, g.x, g.y);
+  }
+  Object.assign(gesto, { x: g.x, y: g.y, r: g.r, a: g.a });
+}
+const avvicina = (x, y, k) => { slancio = null; riaggancia(); vola = { p: sotto(x, y), x, y, k, d0: cam.dist, t0: performance.now() }; mosso(); };
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); applica(); slancio = vola = null;
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY, ruota: e.shiftKey || e.button === 2 });
+  if (pts.size === 1) tocco = { t: performance.now(), x: e.clientX, y: e.clientY, dita: 1, mosso: false };
+  else if (tocco) tocco.dita = pts.size;
+  if (pts.size <= 2) comincia();
 });
-cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .0012)); mosso(); }, { passive: false });
-document.getElementById('north').onclick = () => { cam.yaw = 0; draw(); };
+cv.addEventListener('pointermove', e => {
+  const p = pts.get(e.pointerId); if (!p) return;
+  p.x = e.clientX; p.y = e.clientY;
+  if (tocco && pts.size === 1 && Math.hypot(p.x - tocco.x, p.y - tocco.y) > 10) tocco.mosso = true;
+  if (tocco && pts.size > 1 && gesto && gesto.modo) tocco.mosso = true;
+  mosso();
+});
+const up = e => {
+  if (!pts.has(e.pointerId)) return;
+  applica(); pts.delete(e.pointerId);
+  const ora = performance.now();
+  if (!pts.size) {
+    const breve = tocco && !tocco.mosso && ora - tocco.t < 280 && e.type === 'pointerup';
+    if (breve && tocco.dita > 1) avvicina(tocco.x, tocco.y, 2);
+    else if (breve && ultimoTocco && ora - ultimoTocco.t < 320 && Math.hypot(tocco.x - ultimoTocco.x, tocco.y - ultimoTocco.y) < 30) { ultimoTocco = null; avvicina(tocco.x, tocco.y, .5); }
+    else {
+      ultimoTocco = breve ? { t: ora, x: tocco.x, y: tocco.y } : null;
+      const a = scia[0], b = scia[scia.length - 1];       // slancio solo se il dito si muoveva ancora
+      if (a && b.t > a.t && ora - b.t < 70) { slancio = { u: (b.u - a.u) / (b.t - a.t), v: (b.v - a.v) / (b.t - a.t), t: ora }; }
+    }
+    tocco = null;
+  }
+  comincia(); mosso();
+};
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => {
+  e.preventDefault(); slancio = vola = null; riaggancia();
+  const p = sotto(e.clientX, e.clientY); zoom(Math.exp(e.deltaY * .0012)); inchioda(p, e.clientX, e.clientY); mosso();
+}, { passive: false });
+document.getElementById('north').onclick = () => { slancio = vola = null; cam.yaw = 0; draw(); };
 const qui = () => `${(cam.u * 360 - 180).toFixed(4)}_${(latOf(cam.v) * 180 / Math.PI).toFixed(4)}_${Math.round(cam.dist)}`;
 document.getElementById('prova').addEventListener('click', e => { e.preventDefault(); location.href = '3d-materiali.html#' + qui(); });
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('La vista 3D si è interrotta. Ricarica la pagina oppure torna alla mappa.'); });
 addEventListener('resize', draw);
-window.__tre = { cam, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };
+window.__tre = { cam, sotto, vista, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };
 draw();
 })().catch(e => { console.error(e); const m = document.getElementById('msg'); m.hidden = false; m.textContent = 'La vista 3D non è partita. La mappa normale funziona come sempre.'; });
 </script>
