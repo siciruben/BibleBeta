@@ -38,7 +38,7 @@ void main(){
   uv=vec2(k==1||k==4||k==5?1.:-1., k==2||k==3||k==5?1.:0.);
   float a=float(v/6)*1.0471976+J.x;
   tipo=mod(J.y,10.); vicino=floor(J.y/10.); tinta=J.z; limite=J.x;
-  float largo=I.w*(tipo<.5?.75:(tipo<1.5?.45:(tipo<2.5?.25:.6)));
+  float largo=I.w*(tipo<.5?.75:(tipo<1.5?.45:(tipo<2.5?.25:(tipo<3.5?.6:.42))));
   w=I.xyz+vec3(cos(a)*uv.x*largo, uv.y*I.w, sin(a)*uv.x*largo);
   gl_Position=proietta(w);
 }`, `
@@ -46,6 +46,13 @@ in float vicino; in vec3 w; in vec2 uv; in float tipo; in float tinta; in float 
 void main(){
   float t=length(w.xz-eye.xz), caso=nz(gl_FragCoord.xy*.73);
   if(caso >= smoothstep(vicino-8.,vicino+8.,t) || caso < smoothstep(650.,800.,t)) discard;
+  if(tipo>3.5){
+    vec2 p=vec2(uv.x,(uv.y-.76)*1.7); float ang=atan(p.y,p.x), raggi=.55+.45*pow(abs(sin(ang*5.+limite*7.)),.5);
+    bool fusto=abs(uv.x)<.07 && uv.y<.75;
+    if(!fusto && length(p)>raggi*.95) discard;
+    vec3 cp=fusto && length(p)>.2 ? vec3(.22,.16,.10) : vec3(.15,.23,.08)*(.6+fb(uv*19.));
+    o=vec4(grado(aria(cp*(vec3(.62,.74,.9)+vec3(1.6,1.2,.7)*uv.y),w)),1.); return;
+  }
   float cy=tipo<1.5?.62:(tipo<2.5?.55:.55);
   vec2 q=vec2(uv.x,(uv.y-cy)*(tipo>2.5?1.6:2.4));
   bool tronco=abs(uv.x)<.07 && uv.y<cy;
@@ -95,7 +102,7 @@ void main(){
   const riempi = (m, a) => { m.n = a.length / 7; gl.bindBuffer(gl.ARRAY_BUFFER, m.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.DYNAMIC_DRAW); };
 
   const caso = (i, j, k) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k, 2147483647 - 18); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  const VICINO = { quercia: 100, olivo: 140, pino: 100, cespuglio: 45, acacia: 110, palma: 180 }, TIPO = { quercia: 0, olivo: 1, pino: 2, palma: 2, acacia: 3, cespuglio: 3 };
+  const VICINO = { quercia: 100, olivo: 140, pino: 100, cespuglio: 45, acacia: 110, palma: 180 }, TIPO = { quercia: 0, olivo: 1, pino: 2, palma: 4, acacia: 3, cespuglio: 3 };
   function popola(ex, ez, arido) {
     const vicini = Object.fromEntries(Object.keys(idx).map(n => [n, []])), far = [];
     const metti = (nome, x, z, alt, largo, tinta, rot) => {
@@ -120,7 +127,7 @@ void main(){
       if (pendio > 7) continue;
       if (riva) {                       // lungo l'acqua: canneti, oleandri, palme nelle valli calde
         if (r > .55) continue;
-        if (y < 60 && s < .25) metti('palma', x, z, 6 + s * 16, 1, 1, rot); else metti('cespuglio', x, z, 1.2 + s * 2, 1.1, 1.15, rot);
+        if (y < 60 && fb(x / 55, z / 55) > .57 && r < .3) metti('palma', x + (s - .5) * 14, z + (r - .15) * 40, 5 + s * 7, 1, 1, rot); else metti('cespuglio', x, z, 1.2 + s * 2, 1.1, .8, rot);
       } else if (uliveto && pendio < 3.5) {   // uliveti: piante distanziate in file
         if (i % 2 || j % 2) { if (r < .04) metti('cespuglio', x, z, .5 + s, 1.3, .9, rot); continue; }
         metti('olivo', (i + s * .15) * P, (j + r * .15) * P, 3.2 + s * 1.8, 1.25, 1, rot);
