@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lago di Galilea in 3D</title>
+<title>Mappa in 3D</title>
 <link rel="stylesheet" href="../fonts/web.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#222a33;font:14px Inter,system-ui,sans-serif}
@@ -11,7 +11,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#222a33;font:14px Inte
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 .b{position:fixed;z-index:3;border:0;border-radius:22px;padding:11px 16px;background:rgba(250,248,244,.92);color:#2d2a26;font:600 14px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
 #back{left:12px;top:calc(12px + env(safe-area-inset-top,0px))}
-#reset{right:12px;top:calc(12px + env(safe-area-inset-top,0px))}
+#reset{display:none}
+#north{right:12px;top:calc(12px + env(safe-area-inset-top,0px))}
 #note{position:fixed;z-index:3;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));color:#fff;font-size:11px;text-shadow:0 1px 3px #000}
 #msg{position:fixed;z-index:2;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff}
 #msg[hidden]{display:none}
@@ -22,224 +23,304 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 <body>
 <div id="sky"></div>
 <canvas id="c"></canvas>
-<div id="msg">Carico le quote del terreno…</div>
+<div id="msg">Carico il terreno…</div>
 <a class="b" id="back" href="index.html">Torna alla mappa</a>
-<button class="b" id="reset" type="button">Vista iniziale</button>
-<div id="note">Terreno di oggi, rilievi accentuati, colori illustrativi. Quote: Terrain Tiles (Mapzen, AWS). Lago: © OpenStreetMap. Luoghi: OpenBible.info (CC BY 4.0).</div>
-<script src="stile.js?v=2"></script>
+<button class="b" id="north" type="button">Nord in alto</button>
+<div id="note">Terreno di oggi, rilievi accentuati, colori illustrativi. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
+<script src="stile.js?v=3"></script>
 <script>
 'use strict';
 (async () => {
-const T = window.STILE.tre, msg = document.getElementById('msg'), cv = document.getElementById('c');
+const T = window.STILE.tre, msg = document.getElementById('msg'), cv = document.getElementById('c'), sky = document.getElementById('sky');
 const fail = t => { msg.hidden = false; msg.textContent = t; };
 const gl = cv.getContext('webgl2', { antialias: true });
 if (!gl) return fail('Questo dispositivo non riesce a mostrare la vista 3D. La mappa normale funziona come sempre.');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const mu = lo => (lo + 180) / 360, mv = la => { const s = Math.sin(la * Math.PI / 180); return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
-const Z = 11, n = 2 ** Z;
-const u0 = mu(35.22), u1 = mu(36.05), v0 = mv(33.50), v1 = mv(32.42);
-const M = 40075016 * Math.cos(32.9 * Math.PI / 180) / 1000;         // chilometri per unita' di mappa
-const KW = (u1 - u0) * M, KH = (v1 - v0) * M;                       // larghezza e profondita' in km
-const GW = 900, GH = Math.round(GW * KH / KW), cell = KW * 1000 / (GW - 1);
-
-/* quote: tessere Terrarium cucite in un'unica immagine */
-const x0 = Math.floor(u0 * n), x1 = Math.floor(u1 * n), y0 = Math.floor(v0 * n), y1 = Math.floor(v1 * n);
-const big = document.createElement('canvas'); big.width = (x1 - x0 + 1) * 256; big.height = (y1 - y0 + 1) * 256;
-const bg = big.getContext('2d', { willReadFrequently: true });
-const jobs = [];
-for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) jobs.push(new Promise((ok, no) => {
-  const i = new Image(); i.crossOrigin = 'anonymous';
-  i.onload = () => { bg.drawImage(i, (x - x0) * 256, (y - y0) * 256); ok(); }; i.onerror = no;
-  i.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${Z}/${x}/${y}.png`;
-}));
+const latOf = v => Math.atan(Math.sinh(Math.PI * (1 - 2 * v)));
+const M = 40075 * Math.cos(33 * Math.PI / 180);      // chilometri per unita' di mappa
 let base, places;
-try {
-  [base, places] = await Promise.all(['data/base.json', 'data/places.json'].map(u => fetch(u).then(r => r.json())));
-  await Promise.all(jobs);
-} catch (e) { return fail('Non riesco a scaricare le quote. Controlla la connessione e riapri la vista 3D.'); }
-const px = bg.getImageData(0, 0, big.width, big.height).data;
-const raw = (x, y) => { const o = (y * big.width + x) * 4; return px[o] * 256 + px[o + 1] + px[o + 2] / 256 - 32768; };
-const H = new Float32Array(GW * GH);
-for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
-  const X = clamp(((u0 + (u1 - u0) * i / (GW - 1)) * n - x0) * 256, 0, big.width - 1.001);
-  const Y = clamp(((v0 + (v1 - v0) * j / (GH - 1)) * n - y0) * 256, 0, big.height - 1.001);
-  const a = X | 0, b = Y | 0, fx = X - a, fy = Y - b;
-  H[j * GW + i] = (raw(a, b) * (1 - fx) + raw(a + 1, b) * fx) * (1 - fy) + (raw(a, b + 1) * (1 - fx) + raw(a + 1, b + 1) * fx) * fy;
-}
+try { [base, places] = await Promise.all(['data/base.json', 'data/places.json'].map(u => fetch(u).then(r => r.json()))); }
+catch (e) { return fail('Non riesco a caricare i dati della mappa.'); }
+const bb = { u0: mu(base.bbox[0]), u1: mu(base.bbox[2]), v0: mv(base.bbox[3]), v1: mv(base.bbox[1]) };
 
-/* laghi: forma da base.json, superficie piana */
-const mk = document.createElement('canvas'); mk.width = GW; mk.height = GH;
-const m = mk.getContext('2d', { willReadFrequently: true });
-const rings = o => typeof o[0] === 'number' ? [o] : o.flatMap(rings);
-for (const r of rings(base.lakes[base.lakes.length - 1])) {
-  let X = 0, Y = 0; m.beginPath();
-  for (let i = 0; i < r.length; i += 2) {
-    X += r[i]; Y += r[i + 1];
-    m.lineTo((mu(X / base.q) - u0) / (u1 - u0) * (GW - 1), (mv(Y / base.q) - v0) / (v1 - v0) * (GH - 1));
-  }
-  m.fill();
-}
-const md = m.getImageData(0, 0, GW, GH).data, lake = new Uint8Array(GW * GH);
-for (let i = 0; i < lake.length; i++) lake[i] = md[i * 4 + 3] > 127;
-const level = (lon, lat) => H[Math.round((mv(lat) - v0) / (v1 - v0) * (GH - 1)) * GW + Math.round((mu(lon) - u0) / (u1 - u0) * (GW - 1))];
-const LIVELLO = level(35.59, 32.82);
-for (let i = 0; i < H.length; i++) if (lake[i] && Math.abs(H[i] - LIVELLO) < 60) H[i] = LIVELLO;
-/* distanza dalla riva, per il colore dell'acqua */
-const D = new Float32Array(GW * GH).map((_, i) => lake[i] ? 1e4 : 0);
-for (let j = 1; j < GH; j++) for (let i = 1; i < GW - 1; i++) { const k = j * GW + i; D[k] = Math.min(D[k], D[k - 1] + 1, D[k - GW] + 1, D[k - GW - 1] + 1.4, D[k - GW + 1] + 1.4); }
-for (let j = GH - 2; j >= 0; j--) for (let i = GW - 2; i > 0; i--) { const k = j * GW + i; D[k] = Math.min(D[k], D[k + 1] + 1, D[k + GW] + 1, D[k + GW + 1] + 1.4, D[k + GW - 1] + 1.4); }
+/* coste, laghi e fiumi di base.json, in coordinate di mappa */
+const unpack = a => {
+  const p = new Float64Array(a.length); let x = 0, y = 0, b = [9, 9, -9, -9];
+  for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; const u = mu(x / base.q), v = mv(y / base.q); p[i] = u; p[i + 1] = v;
+    b = [Math.min(b[0], u), Math.min(b[1], v), Math.max(b[2], u), Math.max(b[3], v)]; }
+  return { p, b };
+};
+const flat = o => typeof o[0] === 'number' ? [o] : o.flatMap(flat);
+const LAND = base.land.map(l => flat(l).map(unpack)), LAKES = base.lakes.map(l => flat(l).map(unpack)), RIVERS = base.rivers.map(r => ({ s: r.s, ...unpack(r.p) }));
 
-/* colori, luce e ombre portate calcolati una volta sola */
-const EX = T.accento, az = T.sole.direzione * Math.PI / 180, el = T.sole.altezza * Math.PI / 180;
+/* ---- un riquadro: quote, colori, luce e geometria ---- */
+const N = 64, az = T.sole.direzione * Math.PI / 180, el = T.sole.altezza * Math.PI / 180;
 const L = [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
-const at = (i, j) => H[clamp(j, 0, GH - 1) * GW + clamp(i, 0, GW - 1)];
-let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-function noise(step) {
-  const w = Math.ceil(GW / step) + 2, g = Float32Array.from({ length: w * (Math.ceil(GH / step) + 2) }, () => rnd() * 2 - 1);
-  return (i, j) => { const x = i / step, y = j / step, a = x | 0, b = y | 0, fx = x - a, fy = y - b, k = b * w + a;
-    return (g[k] * (1 - fx) + g[k + 1] * fx) * (1 - fy) + (g[k + w] * (1 - fx) + g[k + w + 1] * fx) * fy; };
-}
-const n1 = noise(40), n2 = noise(9), n3 = noise(2);
-const tex = new Uint8Array(GW * GH * 4), C = T.terra;
-const sdx = Math.sin(az), sdy = -Math.cos(az), rise = cell * Math.tan(el);
-for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
-  const k = j * GW + i, h = H[k], o = k * 4;
-  const water = lake[k] && h === LIVELLO;
-  const gx = (at(i + 1, j) - at(i - 1, j)) / (2 * cell) * EX, gz = (at(i, j + 1) - at(i, j - 1)) / (2 * cell) * EX;
-  const len = Math.hypot(gx, 1, gz), ny = 1 / len;
-  let c = C.base.slice();
-  const mix = (col, a) => { a = clamp(a, 0, 1); for (let q = 0; q < 3; q++) c[q] += (col[q] - c[q]) * a; };
-  const a = n1(i, j), b = n2(i, j), f = n3(i, j);
-  mix(C.verde, (a + b * .6) * 1.2 + .25 - Math.max(0, h - 900) / 600);
-  mix(C.secco, b - .1 + (h - 300) / 2500);
-  mix(C.roccia, (Math.hypot(gx, gz) - .35) * 2.5);
-  mix(C.verde.map(x => x * .6), (f + b * .6 - .5) * 2);
-  mix(C.neve, (h - 2000 + b * 200) / 300);
-  if (D[k] === 0 && !water) { let near = false; for (const [di, dj] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) near = near || lake[clamp(j + dj, 0, GH - 1) * GW + clamp(i + di, 0, GW - 1)]; if (near) mix(C.riva, .8); }
-  let sh = 0;
-  for (let s = 1; s < 140 && sh < 1; s += s < 20 ? 1 : 3) sh = Math.max(sh, clamp((at(Math.round(i + sdx * s), Math.round(j + sdy * s)) - h) * EX / 40 - s * rise / 40, 0, 1));
-  const dif = Math.max(0, (-gx * L[0] + L[1] - gz * L[2]) / len) * (1 - sh);
-  const ao = clamp((h - (at(i - 8, j) + at(i + 8, j) + at(i, j - 8) + at(i, j + 8)) / 4) / 140, -.4, .25);
-  for (let q = 0; q < 3; q++) tex[o + q] = water ? 0 : clamp(c[q] * (1 + f * .06) * (T.luce.ombra[q] * (.75 + .35 * ny) + T.luce.sole[q] * dif) * (1 + ao * .7), 0, 255);
-  if (water) tex[o] = clamp(D[k] * 16, 0, 255);      // nell'acqua il rosso porta la distanza dalla riva
-  tex[o + 3] = water ? 0 : 255;
+const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+const noise = (x, y) => { const a = Math.floor(x), b = Math.floor(y); let fx = x - a, fy = y - b; fx *= fx * (3 - 2 * fx); fy *= fy * (3 - 2 * fy);
+  return ((hash(a, b) * (1 - fx) + hash(a + 1, b) * fx) * (1 - fy) + (hash(a, b + 1) * (1 - fx) + hash(a + 1, b + 1) * fx) * fy) * 2 - 1; };
+const work = document.createElement('canvas'); work.width = work.height = 256;
+const wg = work.getContext('2d', { willReadFrequently: true });
+const idx = (() => {
+  const out = [], W = N + 1;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * W + i; out.push(k, k + W, k + 1, k + 1, k + W, k + W + 1); }
+  const edges = [i => i, i => N * W + i, i => i * W, i => i * W + N];      // gonnelle: coprono le fessure tra livelli diversi
+  edges.forEach((e, s) => { for (let i = 0; i < N; i++) { const a = e(i), b = e(i + 1), c = W * W + s * W + i; out.push(a, c, b, b, c, c + 1); } });
+  return new Uint16Array(out);
+})();
+const ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+
+function build(t, img) {
+  const n = 2 ** t.z, size = 1 / n, tu = t.x * size, tv = t.y * size;
+  wg.clearRect(0, 0, 256, 256); wg.drawImage(img, 0, 0);
+  const d = wg.getImageData(0, 0, 256, 256).data, h = new Float32Array(65536);
+  for (let i = 0; i < 65536; i++) h[i] = d[4 * i] * 256 + d[4 * i + 1] + d[4 * i + 2] / 256 - 32768;
+  // maschera: rosso = terra, verde = fiumi, blu = vicinanza alla riva
+  const lod = t.z <= 6 ? 0 : t.z <= 8 ? 1 : 2, X = u => (u - tu) / size * 256, Y = v => (v - tv) / size * 256;
+  const hit = b => !(b[2] < tu - size * .1 || b[0] > tu + size * 1.1 || b[3] < tv - size * .1 || b[1] > tv + size * 1.1);
+  const path = (list, closed) => { const q = new Path2D(); for (const r of list) { if (!hit(r.b)) continue; const a = r.p, m = a.length;
+    if (!closed) { q.moveTo(X(a[0]), Y(a[1])); for (let i = 2; i < m; i += 2) q.lineTo(X(a[i]), Y(a[i + 1])); continue; }
+    q.moveTo(X((a[m - 2] + a[0]) / 2), Y((a[m - 1] + a[1]) / 2));
+    for (let i = 0; i < m; i += 2) { const x = X(a[i]), y = Y(a[i + 1]), nx = X(a[(i + 2) % m]), ny = Y(a[(i + 3) % m]); q.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2); }
+    q.closePath(); } return q; };
+  const land = path(LAND[lod], true), lakes = path(LAKES[lod], true);
+  wg.globalCompositeOperation = 'source-over'; wg.fillStyle = '#000'; wg.fillRect(0, 0, 256, 256);
+  wg.fillStyle = '#f00'; wg.fill(land, 'evenodd'); wg.fillStyle = '#000'; wg.fill(lakes, 'evenodd');
+  wg.globalCompositeOperation = 'lighter'; wg.lineJoin = 'round'; wg.lineCap = 'round';
+  for (const w of [22, 16, 11, 7, 4]) { wg.strokeStyle = 'rgb(0,0,46)'; wg.lineWidth = w; wg.stroke(land); wg.stroke(lakes); }
+  wg.strokeStyle = '#0f0'; wg.lineWidth = 1.6; wg.stroke(path(RIVERS.filter(r => r.s <= t.z - 1), false));
+  wg.globalCompositeOperation = 'source-over';
+  const m = wg.getImageData(0, 0, 256, 256).data;
+  for (let i = 0; i < 65536; i++) if (m[4 * i] < 128) {          // il mare e' piatto; i laghi tengono la loro quota
+    const u = tu + (i % 256 + .5) / 256 * size, v = tv + ((i >> 8) + .5) / 256 * size;
+    if (!LAKES[lod].some(r => u >= r.b[0] && u <= r.b[2] && v >= r.b[1] && v <= r.b[3])) h[i] = 0;
+  }
+  // colori e luce
+  const C = T.terra, tex = new Uint8Array(65536 * 4), cell = size * M * 1000 / 256, ex = Math.min(14, 2.2 * Math.pow(1.35, 12 - t.z));
+  const at = (i, j) => h[clamp(j, 0, 255) * 256 + clamp(i, 0, 255)];
+  const nu = 40 * 2048, sx = Math.sin(az), sy = -Math.cos(az);
+  const c = [0, 0, 0], mix = (col, a) => { if (a <= 0) return; a = Math.min(a, 1); c[0] += (col[0] - c[0]) * a; c[1] += (col[1] - c[1]) * a; c[2] += (col[2] - c[2]) * a; };
+  const scuro = C.verde.map(x => x * .72);
+  for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) {
+    const k = j * 256 + i, q = h[k], U = (tu + (i + .5) / 256 * size) * nu, V = (tv + (j + .5) / 256 * size) * nu;
+    const a = noise(U / 14, V / 14), b = noise(U / 3, V / 3);
+    c[0] = C.base[0]; c[1] = C.base[1]; c[2] = C.base[2];
+    mix(C.verde, (a + b * .5) * 1.1 + .3 - Math.max(0, q - 900) / 600);
+    mix(C.secco, b * .6 - .1 + (q - 300) / 2500);
+    const il = Math.max(0, i - 1), ir = Math.min(255, i + 1), jt = Math.max(0, j - 1), jb = Math.min(255, j + 1);
+    const gx = (h[j * 256 + ir] - h[j * 256 + il]) / ((ir - il) * cell) * ex, gz = (h[jb * 256 + i] - h[jt * 256 + i]) / ((jb - jt) * cell) * ex;
+    const len = Math.sqrt(gx * gx + 1 + gz * gz);
+    mix(C.roccia, (Math.hypot(gx, gz) - .4) * 1.8);
+    mix(scuro, (noise(U, V) + b * .6 - .45) * .8);
+    mix(C.neve, (q - 2300 + b * 250) / 400);
+    mix(C.riva, m[4 * k + 2] / 255 * 1.5 - .5);
+    let shade = 0;
+    for (const s of [2, 4, 7, 11, 16, 23, 32]) shade = Math.max(shade, (at(Math.round(i + sx * s), Math.round(j + sy * s)) - q) * ex - s * cell * Math.tan(el));
+    const dif = Math.max(0, (-gx * L[0] + L[1] - gz * L[2]) / len) * (1 - clamp(shade / (cell * 2), 0, 1));
+    const o = 4 * k;
+    for (let z = 0; z < 3; z++) tex[o + z] = clamp(c[z] * (T.luce.ombra[z] * (.75 + .35 / len) + T.luce.sole[z] * dif), 0, 255);
+    tex[o + 3] = m[o + 2];
+  }
+  // vicino all'acqua i vertici scendono al suo livello: la riva non fa dentellature
+  const R = Math.ceil(256 / N);
+  const vy = (i, j) => { let low = Infinity;
+    for (let b = -R; b <= R; b += 2) for (let a = -R; a <= R; a += 2) { const x = clamp(i + a, 0, 255), y = clamp(j + b, 0, 255); if (m[4 * (y * 256 + x)] < 128) low = Math.min(low, h[y * 256 + x]); }
+    return low === Infinity ? at(i, j) : Math.min(low, at(i, j)); };
+  // geometria (x e z in km dall'angolo del riquadro, y quota in km da esagerare)
+  const W = N + 1, count = W * W + 4 * W, pos = new Float32Array(count * 3), uv = new Float32Array(count * 2);
+  let hi = 0;
+  for (let j = 0; j < W; j++) {
+    const k = .001 * Math.cos(33 * Math.PI / 180) / Math.cos(latOf(tv + j / N * size));
+    for (let i = 0; i < W; i++) {
+      const y = vy(Math.round(i * 255 / N), Math.round(j * 255 / N)) * k;
+      pos.set([i / N * size * M, y, j / N * size * M], (j * W + i) * 3); uv.set([(i / N * 255 + .5) / 256, (j / N * 255 + .5) / 256], (j * W + i) * 2); hi = Math.max(hi, y);
+    }
+  }
+  [i => i, i => N * W + i, i => i * W, i => i * W + N].forEach((e, s) => { for (let i = 0; i < W; i++) {
+    const a = e(i), c2 = W * W + s * W + i; pos.set([pos[a * 3], pos[a * 3 + 1] - size * M * .03, pos[a * 3 + 2]], c2 * 3); uv.set([uv[a * 2], uv[a * 2 + 1]], c2 * 2); } });
+  t.vao = gl.createVertexArray(); gl.bindVertexArray(t.vao);
+  t.bufs = [[pos, 0, 3], [uv, 1, 2]].map(([data, loc, sz]) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 0, 0); return b; });
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bindVertexArray(null);
+  const mk = () => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); return x; };
+  const fin = () => { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); };
+  gl.activeTexture(gl.TEXTURE0); t.tex = mk(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, tex); fin();
+  gl.activeTexture(gl.TEXTURE1); t.mask = mk(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, work); fin();
+  t.h = h; t.hi = hi; t.ok = true;
 }
 
-/* geometria: x est, y alto, z sud, in chilometri */
-const pos = new Float32Array(GW * GH * 3), uv = new Float32Array(GW * GH * 2);
-for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
-  const k = j * GW + i;
-  pos.set([(i / (GW - 1) - .5) * KW, H[k] * EX / 1000, (j / (GH - 1) - .5) * KH], k * 3);
-  uv.set([(i + .5) / GW, (j + .5) / GH], k * 2);
+/* ---- riquadri: scaricati quando servono, i meno usati si liberano ---- */
+const tiles = new Map(); let loading = 0, frameNo = 0, fails = 0, want = [];
+const get = (z, x, y) => { const k = z + '/' + x + '/' + y; let t = tiles.get(k); if (!t) tiles.set(k, t = { z, x, y, k, ok: false, busy: false, used: 0 }); return t; };
+const ready = [], built = [];
+function load(t) {
+  t.busy = true; loading++;
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => { ready.push([t, img]); draw(); };
+  img.onerror = () => { loading--; fails++; setTimeout(() => { t.busy = false; draw(); }, 4000); if (fails > 5 && !msg.hidden) fail('Non riesco a scaricare il terreno. Controlla la connessione.'); };
+  img.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${t.z}/${t.x}/${t.y}.png`;
 }
-const idx = new Uint32Array((GW - 1) * (GH - 1) * 6);
-for (let j = 0, p = 0; j < GH - 1; j++) for (let i = 0; i < GW - 1; i++, p += 6) { const k = j * GW + i; idx.set([k, k + GW, k + 1, k + 1, k + GW, k + GW + 1], p); }
+function sweep() {
+  if (tiles.size < 320) return;
+  [...tiles.values()].filter(t => t.z > 5 && t.used < frameNo - 1 && (!t.busy || t.ok)).sort((a, b) => a.used - b.used).slice(0, tiles.size - 260).forEach(t => {
+    if (t.ok) { t.bufs.forEach(b => gl.deleteBuffer(b)); gl.deleteVertexArray(t.vao); gl.deleteTexture(t.tex); gl.deleteTexture(t.mask); }
+    tiles.delete(t.k);
+  });
+}
 
+/* ---- programma ---- */
 const f3 = a => `vec3(${a.map(x => (x / 255).toFixed(4)).join()})`;
-const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); return s; };
+const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); return s; };
 const pr = gl.createProgram();
-gl.attachShader(pr, sh(gl.VERTEX_SHADER, `#version 300 es
-in vec3 p; in vec2 t; uniform mat4 M; out vec2 vt; out vec3 vp;
-void main(){ vt=t; vp=p; gl_Position=M*vec4(p,1.); }`));
-gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `#version 300 es
-precision highp float; in vec2 vt; in vec3 vp; uniform sampler2D S; uniform vec3 eye; out vec4 o;
+gl.attachShader(pr, shader(gl.VERTEX_SHADER, `#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec2 t; uniform mat4 P; uniform vec3 off; uniform float ex; out vec2 vt; out vec3 vp;
+void main(){ vt=t; vp=vec3(p.x+off.x, p.y*ex+off.y, p.z+off.z); gl_Position=P*vec4(vp,1.); }`));
+gl.attachShader(pr, shader(gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float; in vec2 vt; in vec3 vp; uniform sampler2D S, W; uniform vec3 eye; uniform float far; uniform vec2 ph; out vec4 o;
 float hs(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float nz(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y); }
 void main(){
-  vec4 c=texture(S,vt); vec3 col=c.rgb; vec3 d=vp-eye; float dist=length(d); vec3 v=-d/dist;
-  if(c.a<.5){
-    float fade=1./(1.+dist*.05);
-    vec2 r=(vec2(nz(vp.xz*9.),nz(vp.xz*9.+7.3))-.5)*.09*fade+(vec2(nz(vp.xz*31.),nz(vp.xz*31.+3.1))-.5)*.05*fade;
-    vec3 N=normalize(vec3(r.x,1.,r.y));
-    float fr=clamp(.05+.95*pow(1.-max(dot(N,v),0.),4.),0.,.85);
-    vec3 R=reflect(-v,N);
-    vec3 cielo=mix(${f3([222, 216, 212])},${f3([108, 144, 192])},sqrt(clamp(R.y*4.,0.,1.)));
-    vec3 acqua=mix(${f3(T.acqua.riva)},${f3(T.acqua.fondo)},smoothstep(0.,.75,c.r));
-    col=mix(acqua,cielo,fr)+vec3(1.,.88,.66)*pow(max(dot(R,vec3(${L.map(x => x.toFixed(4)).join()})),0.),90.)*.8;
-  } else col*=.93+.14*nz(vp.xz*14.);
-  float a=1.-exp(-max(dist-${T.foschia.inizio.toFixed(1)},0.)/${T.foschia.distanza.toFixed(1)});
+  vec4 c=texture(S,vt); vec3 m=texture(W,vt).rgb; vec3 col=c.rgb; vec3 d=vp-eye; float dist=length(d); vec3 v=-d/dist;
+  float bordo=max(fwidth(m.r),.02), acqua=1.-smoothstep(.5-bordo,.5+bordo,m.r), fiume=smoothstep(.25,.6,m.g);
+  vec2 w=vp.xz+ph; float fade=1./(1.+dist*.08);
+  vec2 r=(vec2(nz(w*9.),nz(w*9.+7.3))-.5)*.09*fade;
+  vec3 N=normalize(vec3(r.x,1.,r.y)), R=reflect(-v,N);
+  float fr=clamp(.05+.95*pow(1.-max(dot(N,v),0.),4.),0.,.8);
+  vec3 cielo=mix(${f3([222, 216, 212])},${f3([108, 144, 192])},sqrt(clamp(R.y*4.,0.,1.)));
+  vec3 mare=mix(${f3(T.acqua.fondo)},${f3(T.acqua.riva)},smoothstep(.05,.8,c.a));
+  mare=mix(mare,cielo,fr)+vec3(1.,.88,.66)*pow(max(dot(R,vec3(${L.map(x => x.toFixed(4)).join()})),0.),90.)*.7;
+  col=mix(col,${f3([80, 128, 150])},fiume);
+  col=mix(col,mare,acqua);
+  float a=1.-exp(-max(dist-far*.35,0.)/(far*1.6));
   o=vec4(mix(col,${f3(T.foschia.colore)},a),1.);
 }`));
 gl.linkProgram(pr); gl.useProgram(pr);
-const buf = (data, name, size) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); const l = gl.getAttribLocation(pr, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0); };
-buf(pos, 'p', 3); buf(uv, 't', 2);
-gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
-gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, tex);
-gl.generateMipmap(gl.TEXTURE_2D);
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-gl.enable(gl.DEPTH_TEST);
-document.getElementById('sky').dataset.ok = 1;
+const U = Object.fromEntries(['P', 'off', 'ex', 'S', 'W', 'eye', 'far', 'ph'].map(n => [n, gl.getUniformLocation(pr, n)]));
+gl.uniform1i(U.S, 0); gl.uniform1i(U.W, 1); gl.enable(gl.DEPTH_TEST);
 
-/* luoghi */
-const kmx = lo => ((mu(lo) - u0) / (u1 - u0) - .5) * KW, kmz = la => ((mv(la) - v0) / (v1 - v0) - .5) * KH;
-const seen = new Set();
-const labels = places.places.filter(p => p.ll && p.c === 's' && p.ll[0] > 35.45 && p.ll[0] < 35.72 && p.ll[1] > 32.68 && p.ll[1] < 32.95)
-  .sort((a, b) => b.v.length - a.v.length).filter(p => !seen.has(p.n) && seen.add(p.n)).slice(0, 10).map(p => {
-    const e = document.createElement('div'); e.className = 'lb'; e.textContent = p.n; document.body.append(e);
-    return { e, p: [kmx(p.ll[0]), Math.max(level(...p.ll), LIVELLO) * EX / 1000 + .05, kmz(p.ll[1])] };
-  });
-
-/* camera: un dito gira e inclina, due dita ingrandiscono e spostano */
-const start = () => ({ tx: kmx(35.59), tz: kmz(32.83), yaw: 0, pitch: .42, dist: 30 });
-let cam = start(), M4, queued = false;
+/* ---- camera e disegno (coordinate relative al punto guardato, per non tremare) ---- */
+const hashPos = location.hash.slice(1).split('_').map(Number);
+const cam = { u: mu(35.59), v: mv(32.83), dist: 45, yaw: 0, pitch: .55 };
+if (hashPos.length === 3 && hashPos.every(isFinite)) { cam.u = clamp(mu(hashPos[0]), bb.u0, bb.u1); cam.v = clamp(mv(hashPos[1]), bb.v0, bb.v1); cam.dist = clamp(hashPos[2], 5, 4000); }
+let queued = false;
 const draw = () => { if (!queued) { queued = true; requestAnimationFrame(render); } };
-function render() {
-  queued = false;
-  const dpr = Math.min(devicePixelRatio || 1, 2), W = innerWidth, Hh = innerHeight;
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); }
-  const { tx, tz, yaw, pitch, dist } = cam, ty = LIVELLO * EX / 1000;
-  const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
-  const eye = [tx + sy * cp * dist, ty + sp * dist, tz + cy * cp * dist];
-  const X = [cy, 0, -sy], Y = [-sy * sp, cp, -cy * sp], Zv = [sy * cp, sp, cy * cp];
-  const dot = a => a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2];
-  const f = 1.8, asp = W / Hh, fx = asp < 1 ? f : f / asp, fy = asp < 1 ? f * asp : f, near = .3, far = 400;
-  const A = (far + near) / (near - far), B = 2 * far * near / (near - far);
-  M4 = new Float32Array([
-    fx * X[0], fy * Y[0], A * Zv[0], -Zv[0], fx * X[1], fy * Y[1], A * Zv[1], -Zv[1],
-    fx * X[2], fy * Y[2], A * Zv[2], -Zv[2], -fx * dot(X), -fy * dot(Y), -A * dot(Zv) + B, dot(Zv)]);
-  gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.uniformMatrix4fv(gl.getUniformLocation(pr, 'M'), false, M4); gl.uniform3fv(gl.getUniformLocation(pr, 'eye'), eye);
-  gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_INT, 0);
-  const hy = clamp(50 - 50 * fy * Math.tan(pitch), 0, 60);      // orizzonte
-  document.getElementById('sky').style.background = `linear-gradient(#6c90c0 0, rgb(${T.foschia.colore}) ${hy + 2}%, rgb(${T.foschia.colore}) 100%)`;
-  const used = [];
-  for (const { e, p } of labels) {
-    const w = M4[3] * p[0] + M4[7] * p[1] + M4[11] * p[2] + M4[15];
-    const x = ((M4[0] * p[0] + M4[4] * p[1] + M4[8] * p[2] + M4[12]) / w + 1) / 2 * W;
-    const y = (1 - (M4[1] * p[0] + M4[5] * p[1] + M4[9] * p[2] + M4[13]) / w) / 2 * Hh;
-    const show = w > 0 && x > 30 && x < W - 30 && y > 80 && y < Hh - 30 && !used.some(q => Math.abs(q[0] - x) < 70 && Math.abs(q[1] - y) < 24);
-    e.style.display = show ? '' : 'none';
-    if (show) { e.style.left = x + 'px'; e.style.top = y + 3 + 'px'; used.push([x, y]); }
-  }
+function ground(u, v) {
+  for (let z = 12; z >= 4; z--) { const n = 2 ** z, t = tiles.get(z + '/' + Math.floor(u * n) + '/' + Math.floor(v * n));
+    if (t && t.ok) return t.h[(Math.floor((v * n % 1) * 256)) * 256 + Math.floor((u * n % 1) * 256)] / 1000; }
+  return 0;
 }
+const seen = new Set();
+const PL = places.places.filter(p => p.ll && p.c === 's').sort((a, b) => b.v.length - a.v.length).map(p => ({ n: p.n, u: mu(p.ll[0]), v: mv(p.ll[1]) }));
+const pool = Array.from({ length: 16 }, () => { const e = document.createElement('div'); e.className = 'lb'; e.style.display = 'none'; document.body.append(e); return e; });
+
+function render() {
+  queued = false; frameNo++;
+  for (let i = 0; i < 1 && ready.length; i++) { const [t, img] = ready.shift(); loading--; try { const t0 = performance.now(); build(t, img); built.push(performance.now() - t0); } catch (e) { console.error(e); } }
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const { dist, yaw } = cam, pitch = Math.max(cam.pitch, .25 + .85 * clamp((dist - 300) / 1700, 0, 1)), ex = clamp(T.accento * Math.sqrt(dist / 30), T.accento, 7);
+  const ty = ground(cam.u, cam.v) * ex, cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const eye = [sy * cp * dist, ty + sp * dist, cy * cp * dist];
+  const X = [cy, 0, -sy], Y = [-sy * sp, cp, -cy * sp], Z = [sy * cp, sp, cy * cp];
+  const dot = a => a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2];
+  const f = 1.8, asp = W / H, fx = asp < 1 ? f : f / asp, fy = asp < 1 ? f * asp : f, near = dist * .03, far = dist * 9 + 100;
+  const A = (far + near) / (near - far), B = 2 * far * near / (near - far);
+  const P = [fx * X[0], fy * Y[0], A * Z[0], -Z[0], fx * X[1], fy * Y[1], A * Z[1], -Z[1], fx * X[2], fy * Y[2], A * Z[2], -Z[2], -fx * dot(X), -fy * dot(Y), -A * dot(Z) + B, dot(Z)];
+
+  // scelta dei riquadri: piu' dettaglio vicino all'occhio, niente fuori dallo schermo
+  const list = []; want = [];
+  const visible = (x, z, s, hi) => {
+    const out = [0, 0, 0, 0, 0];
+    for (let i = 0; i < 8; i++) {
+      const p = [x + (i & 1) * s, i & 4 ? hi * ex + 1 : -1, z + (i >> 1 & 1) * s];
+      const cxp = P[0] * p[0] + P[4] * p[1] + P[8] * p[2] + P[12], cyp = P[1] * p[0] + P[5] * p[1] + P[9] * p[2] + P[13], w = P[3] * p[0] + P[7] * p[1] + P[11] * p[2] + P[15];
+      if (cxp < -w) out[0]++; if (cxp > w) out[1]++; if (cyp < -w) out[2]++; if (cyp > w) out[3]++; if (w > far) out[4]++;
+    }
+    return !out.includes(8);
+  };
+  const visit = t => {
+    const s = 1 / 2 ** t.z, u = t.x * s, v = t.y * s;
+    if (u + s < bb.u0 || u > bb.u1 || v + s < bb.v0 || v > bb.v1) return;
+    const x = (u - cam.u) * M, z = (v - cam.v) * M, size = s * M;
+    if (!visible(x, z, size, t.ok ? t.hi : 6)) return;
+    t.used = frameNo;
+    const dx = Math.max(x - eye[0], 0, eye[0] - x - size), dz = Math.max(z - eye[2], 0, eye[2] - z - size);
+    const d = Math.hypot(dx, dz, Math.max(0, eye[1] - 2 * ex));
+    if (t.z < 12 && d < size * 1.35) {
+      const kids = [0, 1, 2, 3].map(i => get(t.z + 1, 2 * t.x + (i & 1), 2 * t.y + (i >> 1)));
+      const needed = kids.filter(k => { const q = s / 2, ku = k.x * q, kv = k.y * q; return !(ku + q < bb.u0 || ku > bb.u1 || kv + q < bb.v0 || kv > bb.v1); });
+      if (needed.every(k => k.ok)) return needed.forEach(visit);
+      needed.forEach(k => { k.used = frameNo; if (!k.ok && !k.busy) want.push([d, k]); });
+    }
+    if (t.ok) list.push(t); else if (!t.busy) want.push([d, t]);
+  };
+  for (let x = Math.floor(bb.u0 * 16); x <= Math.floor(bb.u1 * 16); x++) for (let y = Math.floor(bb.v0 * 16); y <= Math.floor(bb.v1 * 16); y++) visit(get(4, x, y));
+  want.sort((a, b) => a[1].z - b[1].z || a[0] - b[0]);
+  for (const [, t] of want) { if (loading >= 8) break; load(t); }
+
+  gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(U.P, false, P); gl.uniform3fv(U.eye, eye); gl.uniform1f(U.ex, ex); gl.uniform1f(U.far, dist * 2 + 30);
+  gl.uniform2f(U.ph, (cam.u * M) % 100, (cam.v * M) % 100);
+  for (const t of list) {
+    const s = 1 / 2 ** t.z;
+    gl.uniform3f(U.off, (t.x * s - cam.u) * M, 0, (t.y * s - cam.v) * M);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.mask);
+    gl.bindVertexArray(t.vao); gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+  }
+  gl.bindVertexArray(null);
+  if (list.length) msg.hidden = true;
+  const hy = clamp(50 - 50 * fy * Math.tan(pitch), 0, 60);
+  sky.style.background = `linear-gradient(#6c90c0 0, rgb(${T.foschia.colore}) ${hy + 2}%, rgb(${T.foschia.colore}) 100%)`;
+  // nomi: prima i luoghi piu' citati, senza sovrapposizioni
+  const used = []; let k = 0;
+  for (const p of PL) {
+    if (k >= pool.length) break;
+    const x0 = (p.u - cam.u) * M, z0 = (p.v - cam.v) * M;
+    if (Math.hypot(x0, z0) > dist * 2.5 || used.some(q => q[2] === p.n)) continue;
+    const y0 = ground(p.u, p.v) * ex, w = P[3] * x0 + P[7] * y0 + P[11] * z0 + P[15];
+    const x = ((P[0] * x0 + P[4] * y0 + P[8] * z0 + P[12]) / w + 1) / 2 * W, y = (1 - (P[1] * x0 + P[5] * y0 + P[9] * z0 + P[13]) / w) / 2 * H;
+    if (!(w > 0 && x > 30 && x < W - 30 && y > 90 && y < H - 60) || used.some(q => Math.abs(q[0] - x) < 80 && Math.abs(q[1] - y) < 28)) continue;
+    const e = pool[k++]; used.push([x, y, p.n]); if (e.textContent !== p.n) e.textContent = p.n;
+    e.style.display = ''; e.style.left = x + 'px'; e.style.top = y + 3 + 'px';
+  }
+  for (; k < pool.length; k++) pool[k].style.display = 'none';
+  sweep();
+  if (ready.length) draw();
+}
+
+/* ---- comandi: un dito sposta; due dita ingrandiscono, ruotano e (insieme su/giu') inclinano ---- */
 const pts = new Map();
-const zoom = k => { cam.dist = clamp(cam.dist * k, 5, 90); };
+const zoom = k => { cam.dist = clamp(cam.dist * k, 5, 4000); };
 const pan = (dx, dy) => {
-  const s = cam.dist / innerHeight, c = Math.cos(cam.yaw), q = Math.sin(cam.yaw);
-  cam.tx = clamp(cam.tx - (dx * c + dy * q) * s, -18, 18); cam.tz = clamp(cam.tz - (-dx * q + dy * c) * s, -25, 40);
+  const s = cam.dist * 1.1 / Math.max(innerWidth, innerHeight) / M, c = Math.cos(cam.yaw), q = Math.sin(cam.yaw), f = dy / Math.max(.45, Math.sin(cam.pitch));
+  cam.u = clamp(cam.u - (dx * c + f * q) * s, bb.u0, bb.u1); cam.v = clamp(cam.v - (-dx * q + f * c) * s, bb.v0, bb.v1);
 };
+const tilt = d => { cam.pitch = clamp(cam.pitch + d, .25, 1.5); };
+cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); });
 const up = e => pts.delete(e.pointerId);
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('pointermove', e => {
   const old = pts.get(e.pointerId); if (!old) return;
-  const now = [e.clientX, e.clientY];
+  const now = [e.clientX, e.clientY], dx = now[0] - old[0], dy = now[1] - old[1];
   if (pts.size === 1) {
-    if (e.shiftKey) pan(now[0] - old[0], now[1] - old[1]);
-    else { cam.yaw -= (now[0] - old[0]) * .006; cam.pitch = clamp(cam.pitch + (now[1] - old[1]) * .004, .2, 1.4); }
+    if (e.shiftKey || e.buttons === 2) { cam.yaw -= dx * .006; tilt(dy * .004); } else pan(dx, dy);
   } else {
-    const other = [...pts].find(([id]) => id !== e.pointerId)[1];
-    zoom(Math.hypot(old[0] - other[0], old[1] - other[1]) / Math.max(20, Math.hypot(now[0] - other[0], now[1] - other[1])));
-    pan((now[0] - old[0]) / 2, (now[1] - old[1]) / 2);
+    const o = [...pts].find(([id]) => id !== e.pointerId)[1];
+    const a = [old[0] - o[0], old[1] - o[1]], b = [now[0] - o[0], now[1] - o[1]];
+    zoom(Math.hypot(...a) / Math.max(20, Math.hypot(...b)));
+    let turn = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]); turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    cam.yaw += turn;
+    if (Math.abs(a[0]) > Math.abs(a[1])) tilt(dy * .002);      // due dita affiancate che salgono o scendono
   }
   pts.set(e.pointerId, now); draw();
 });
-cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); draw(); }, { passive: false });
-document.getElementById('reset').onclick = () => { cam = start(); draw(); };
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .0012)); draw(); }, { passive: false });
+document.getElementById('north').onclick = () => { cam.yaw = 0; draw(); };
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('La vista 3D si è interrotta. Ricarica la pagina oppure torna alla mappa.'); });
 addEventListener('resize', draw);
-msg.hidden = true; draw();
+window.__tre = { cam, draw, built, pending: () => loading + ready.length };
+draw();
 })().catch(e => { console.error(e); const m = document.getElementById('msg'); m.hidden = false; m.textContent = 'La vista 3D non è partita. La mappa normale funziona come sempre.'; });
 </script>
 </body>

@@ -17,7 +17,7 @@ window.STILE = {
     pergamena: { riva: ['#cfe2cc', .60], largo: ['#557f82', .35], sabbia: '#ead7a6', schiuma: '#fbf5e3', onda: '#fbf5e3', linea: '#8a7650' },
     dark:      { riva: ['#3f8188', .60], largo: ['#0d2230', .25], sabbia: '#6d6448', schiuma: '#6f969d', onda: '#8fc0ca', linea: '#8fb0a8' },
   },
-  tre: {   // vista 3D del lago di Galilea (3d.html): illustrativa, solo le quote vengono dai dati
+  tre: {   // vista 3D di tutta la mappa (3d.html): illustrativa, solo le quote vengono dai dati
     accento: 1.9,                       // quanto si alzano i rilievi (1 = proporzioni vere)
     sole: { direzione: 255, altezza: 20 },
     terra: { base: [156, 134, 84], verde: [90, 110, 50], secco: [188, 160, 108], roccia: [134, 110, 90], neve: [240, 243, 248], riva: [202, 182, 130] },
