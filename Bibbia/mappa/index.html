@@ -310,12 +310,15 @@ body{touch-action:manipulation}
 #boot .sp{width:26px;height:26px;margin:0 auto 12px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#panel,#toast{transition:none}.sp{animation:none}}
-#rbar{position:absolute;z-index:7;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 62px + var(--topx,0px));display:flex;gap:4px;align-items:center;padding:6px 8px 6px 16px;border-radius:99px;background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;white-space:nowrap}
-#rbar[hidden]{display:none}
-#rbar button{border:0;background:none;color:inherit;font:inherit;padding:6px 8px;border-radius:99px;cursor:pointer}
-#rbar button:disabled{opacity:.4;cursor:default}
-#rbar #rend{color:var(--accent);font-weight:700}
-@media(min-width:820px){#rbar{top:auto;bottom:24px;left:62%;font-size:14px}}
+.mbar{position:absolute;z-index:7;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 62px + var(--topx,0px));display:flex;gap:4px;align-items:center;padding:6px 8px 6px 16px;border-radius:99px;background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;white-space:nowrap}
+.mbar[hidden]{display:none}
+.mbar button{border:0;background:none;color:inherit;font:inherit;padding:6px 8px;border-radius:99px;cursor:pointer}
+.mbar button:disabled{opacity:.4;cursor:default}
+.mbar .end{color:var(--accent);font-weight:700}
+@media(min-width:820px){.mbar{top:auto;bottom:24px;left:62%;font-size:14px}}
+.mbar .sw{width:22px;height:22px;padding:0;background:var(--c);border:2px solid var(--bg)}
+.mbar .sw[aria-pressed="true"]{outline:2px solid var(--ink)}
+.mbar .sw[data-c="#ffd60a"]{--c:#ffd60a}.mbar .sw[data-c="#34c759"]{--c:#34c759}.mbar .sw[data-c="#ff5fa2"]{--c:#ff5fa2}
 </style>
 <style>
 /* pulsanti da 40px come nel resto dell'app, icone nel colore dominante */
@@ -372,7 +375,9 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
   <div id="eraflag" hidden role="status"></div>
   <button id="pshow" class="cb" aria-label="Mostra il pannello" title="Mostra il pannello (P)"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/></svg></button>
 
-  <div id="rbar" hidden><b id="rinfo" aria-live="polite"></b><button type="button" id="rundo">Annulla punto</button><button type="button" id="rclear">Cancella</button><button type="button" id="rend">Fine</button></div>
+  <div class="mbar" id="rbar" hidden><b id="rinfo" aria-live="polite"></b><button type="button" id="rundo">Annulla punto</button><button type="button" id="rclear">Cancella</button><button type="button" class="end" id="rend">Fine</button></div>
+<div class="mbar" id="obar" hidden><b id="oinfo" aria-live="polite"></b><button type="button" id="oall">Mostra tutti</button><button type="button" id="oreg" aria-pressed="false">Mostra regioni</button><button type="button" class="end" id="oend">Fine</button></div>
+<div class="mbar" id="pbar" hidden><button type="button" class="sw" data-c="#ffd60a" aria-label="Giallo" aria-pressed="true"></button><button type="button" class="sw" data-c="#34c759" aria-label="Verde"></button><button type="button" class="sw" data-c="#ff5fa2" aria-label="Rosa"></button><button type="button" id="mundo">Annulla</button><button type="button" id="mclear">Cancella</button><button type="button" class="end" id="mend">Fine</button></div>
 <div id="ctl">
     <div class="cg">
       <button class="cb" id="zin" aria-label="Ingrandisci"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -380,6 +385,8 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
     </div>
     <button class="cb" id="home" aria-label="Terra d'Israele"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/><circle cx="12" cy="12" r="1.5"/></svg></button>
     <button class="cb" id="lbtn" aria-label="Livelli e legenda" aria-expanded="false" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+    <button class="cb" id="only" aria-pressed="false" aria-label="Solo i miei luoghi" title="Solo i miei luoghi"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><path d="M9 10l2 2 4-4"/></svg></button>
+    <button class="cb" id="pen" aria-pressed="false" aria-label="Evidenziatore" title="Evidenziatore"><svg class="i" viewBox="0 0 24 24"><path d="M15 4l5 5-9 9H6v-5zM4 21h16"/></svg></button>
     <button class="cb" id="route" aria-pressed="false" aria-label="Disegna un percorso" title="Disegna un percorso"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg></button>
     <button class="cb" id="shot" aria-label="Salva l’immagine della mappa" title="Salva l’immagine della mappa"><svg class="i" viewBox="0 0 24 24"><path d="M4 8.500a2 2 0 0 1 2-2h1.500l1.500-2h6l1.500 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.500" r="3.500"/></svg></button>
   </div>
@@ -1155,19 +1162,20 @@ function draw(offscreen) {
   const grid = new Grid();
   drawSeaLabels(grid);
   if (prefs.borders) drawCountryLabels(grid);
-  drawTerrLabels(grid, 'big');
+  if (!filtering() || showReg) drawTerrLabels(grid, 'big');
 
   // ---- itinerario sotto ai simboli
   if (S.journey) drawJourneyLines();
 
   // ---- luoghi, poi i nomi delle regioni negli spazi liberi
   drawPlaces(vb, grid);
-  drawRegionLabels(vb, grid);
-  drawTerrLabels(grid, 'small');
+  if (!filtering() || showReg) drawRegionLabels(vb, grid);
+  if (!filtering() || showReg) drawTerrLabels(grid, 'small');
 
   // ---- selezione
   if (S.sel) drawSelection();
   if (S.journey) drawJourneyStops(grid);
+  drawMarks();
   drawRoute();
 
   if (!offscreen) { drawVignette(); updateScale(); }
@@ -1333,10 +1341,11 @@ function drawPlaces(vb, grid) {
   const chap = S.chapter, jr = S.journey;
   for (const p of P) {
     if (!p.ll || p.c === 'r' && p.id in GEO) continue;
-    if (!placeVisible(p)) continue;
+    if (filtering() && !chosen.has(p.id)) continue;
+    if (!chosen.has(p.id) && !placeVisible(p)) continue;
     if (jr && jr.set.has(p.id)) continue;       // le tappe hanno simbolo e nome propri
     const f = forced(p);
-    if (!f) {
+    if (!f && !chosen.has(p.id)) {
       if (chap) continue;
       if (jr && z < p.z0 + 1.2) continue;
       if (z < p.z0) continue;
@@ -1653,7 +1662,7 @@ const endPtr = e => {
   if (ptrs.size === 1) { const [p] = [...ptrs.values()]; drag = { x: p.x, y: p.y, t: performance.now(), vx: 0, vy: 0, sx: p.x, sy: p.y }; }
 };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-cv.addEventListener('dblclick', e => { if (routeOn) return; const r = cv.getBoundingClientRect(); zoomAnimated(S.z + 1, e.clientX - r.left, e.clientY - r.top); });
+cv.addEventListener('dblclick', e => { if (routeOn || pickOn || penOn) return; const r = cv.getBoundingClientRect(); zoomAnimated(S.z + 1, e.clientX - r.left, e.clientY - r.top); });
 cv.addEventListener('wheel', e => {
   e.preventDefault(); S.inertia = null;
   const r = cv.getBoundingClientRect();
@@ -1747,12 +1756,65 @@ function drawRoute() {
   });
   ctx.restore();
 }
-$('#route').onclick = () => { routeOn = !routeOn; syncRoute(); };
+$('#route').onclick = () => tool(routeOn ? '' : 'route');
 $('#rend').onclick = () => { routeOn = false; syncRoute(); };
 $('#rundo').onclick = () => { route.pop(); syncRoute(); };
 $('#rclear').onclick = () => { route.length = 0; syncRoute(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && routeOn) { routeOn = false; syncRoute(); } });
+/* solo i miei luoghi ed evidenziatore */
+const chosen = new Set(), marks = [];
+let pickOn = false, showReg = false, penOn = false, penCol = '#ffd60a', stroke = null;
+const filtering = () => !pickOn && chosen.size > 0;
+function syncPick() {
+  $('#obar').hidden = !pickOn; $('#only').setAttribute('aria-pressed', pickOn || chosen.size > 0);
+  $('#oinfo').textContent = chosen.size ? `${chosen.size} ${chosen.size === 1 ? 'luogo scelto' : 'luoghi scelti'}` : 'Clicca i luoghi da tenere';
+  $('#oreg').textContent = showReg ? 'Nascondi regioni' : 'Mostra regioni';
+  dirty();
+}
+function togglePick(p) { chosen.has(p.id) ? chosen.delete(p.id) : chosen.add(p.id); syncPick(); }
+function syncPen() { $('#pbar').hidden = !penOn; $('#pen').setAttribute('aria-pressed', penOn); cv.style.cursor = penOn ? 'crosshair' : ''; dirty(); }
+/* un solo strumento attivo alla volta */
+function tool(t) {
+  if (pickOn && t !== 'only' && S.sel && !chosen.has(S.sel.id)) S.sel = null;
+  pickOn = t === 'only'; penOn = t === 'pen'; routeOn = t === 'route'; stroke = null;
+  if (pickOn && !chosen.size) route.forEach(([u, v]) => { const q = hitAt(toX(u), toY(v)); if (q) chosen.add(q.p.id); });   // parte dalle tappe del percorso
+  syncPick(); syncPen(); syncRoute();
+}
+$('#only').onclick = () => { const on = !pickOn; if (!on && S.sel && !chosen.has(S.sel.id)) S.sel = null; tool(on ? 'only' : ''); };
+$('#pen').onclick = () => tool(penOn ? '' : 'pen');
+$('#oend').onclick = () => { if (S.sel && !chosen.has(S.sel.id)) S.sel = null; tool(''); };
+$('#mend').onclick = () => tool('');
+$('#oall').onclick = () => { chosen.clear(); syncPick(); };
+$('#oreg').onclick = () => { showReg = !showReg; syncPick(); };
+$('#mundo').onclick = () => { marks.pop(); dirty(); };
+$('#mclear').onclick = () => { marks.length = 0; dirty(); };
+$$('#pbar .sw').forEach(b => b.onclick = () => { penCol = b.dataset.c; $$('#pbar .sw').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && (pickOn || penOn)) tool(''); });
+const penPt = e => { const r = cv.getBoundingClientRect(); return [S.u + (e.clientX - r.left - S.W / 2) / sz(), S.v + (e.clientY - r.top - S.H / 2) / sz()]; };
+/* in cattura: con il pennarello attivo la mappa non deve trascinarsi */
+cv.addEventListener('pointerdown', e => {
+  if (!penOn || e.button !== 0) return;
+  e.stopImmediatePropagation(); if (stroke) return;
+  cv.setPointerCapture(e.pointerId); cancelAnim(); S.inertia = null;
+  stroke = { id: e.pointerId, c: penCol, pts: [penPt(e)] }; marks.push(stroke); dirty();
+}, true);
+cv.addEventListener('pointermove', e => { if (stroke && e.pointerId === stroke.id) { e.stopImmediatePropagation(); stroke.pts.push(penPt(e)); dirty(); } }, true);
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, e => { if (stroke && e.pointerId === stroke.id) stroke = null; }, true));
+function drawMarks() {
+  ctx.save(); ctx.globalAlpha = .42; ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = 16; ctx.setLineDash([]);
+  marks.forEach(m => {
+    ctx.strokeStyle = m.c; ctx.beginPath(); m.pts.forEach(([u, v], i) => i ? ctx.lineTo(toX(u), toY(v)) : ctx.moveTo(toX(u), toY(v)));
+    if (m.pts.length === 1) ctx.lineTo(toX(m.pts[0][0]) + .1, toY(m.pts[0][1]));
+    ctx.stroke();
+  });
+  ctx.restore();
+  if (!pickOn) return;
+  ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = '#c2362b'; ctx.setLineDash([]);
+  for (const p of P) if (p.ll && chosen.has(p.id)) { ctx.beginPath(); ctx.arc(toX(p.x), toY(p.y), 11, 0, 7); ctx.stroke(); }
+  ctx.restore();
+}
 function clickAt(x, y) {
+  if (pickOn) { const q = hitAt(x, y); if (q) togglePick(q.p); return; }
   if (routeOn) { route.push([S.u + (x - S.W / 2) / sz(), S.v + (y - S.H / 2) / sz()]); syncRoute(); return; }
   const h2 = hitAt(x, y);
   if (h2) {
@@ -2026,6 +2088,7 @@ function setChapter(ch, fit) {
 
 /* scheda di un luogo */
 function selectPlace(p, o = {}) {
+  if (pickOn) togglePick(p);
   if (panelOff()) setPanel(false);          // la scheda del luogo sta nel pannello: lo riapro
   S.sel = p; S.detail = p; S.bloom = 1;
   if (!wide()) setSheet('mid');
