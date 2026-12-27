@@ -24,7 +24,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 <body>
 <div id="sky"></div>
 <canvas id="c"></canvas>
-<div id="stat">v22 · prova: in attesa</div>
+<div id="stat">v24 · prova: in attesa</div>
 <div id="msg">Carico il terreno…</div>
 <a class="b" id="back" href="index.html">Torna alla mappa</a>
 <button class="b" id="north" type="button">Nord in alto</button>
@@ -149,14 +149,20 @@ void main(){
 /* 2) a ogni fotogramma: solo immagine pronta, acqua, ricostruzione provvisoria e foschia */
 const mostra = programma(`#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec2 t; layout(location=2) in float y0;
-uniform mat4 P; uniform vec3 off; uniform float ex, nuovo; out vec2 vt; out vec3 vp;
-void main(){ vt=t; vp=vec3(p.x+off.x, mix(y0,p.y,nuovo)*ex+off.y, p.z+off.z); gl_Position=P*vec4(vp,1.); }`, `#version 300 es
-precision highp float; in vec2 vt; in vec3 vp; uniform sampler2D B, W, G; uniform vec3 eye, sub; uniform float far, finta, nuovo; uniform vec2 ph; out vec4 o;
+uniform mat4 P; uniform vec3 off, cella; uniform vec4 lati; uniform float ex, nuovo; out vec2 vt; out vec3 vp;
+void main(){ vt=t; vec2 c=clamp((t-cella.xy)/cella.z,0.,1.);
+  vec4 b=lati*(1.-smoothstep(vec4(0.),vec4(.22),vec4(c.x,1.-c.x,c.y,1.-c.y)));
+  float k=nuovo*(1.-max(max(b.x,b.y),max(b.z,b.w)));
+  vp=vec3(p.x+off.x, mix(y0,p.y,k)*ex+off.y, p.z+off.z); gl_Position=P*vec4(vp,1.); }`, `#version 300 es
+precision highp float; in vec2 vt; in vec3 vp; uniform sampler2D B, W, G; uniform vec3 eye, sub; uniform float far, finta, nuovo; uniform vec4 lati; uniform vec3 cella; uniform vec2 ph; out vec4 o;
 ${RUMORE}
 void main(){
   vec3 d=vp-eye; float dist=length(d); vec3 v=-d/dist; vec2 w=vp.xz+ph; px=max(length(fwidth(vp.xz))*.7,1e-4);
   vec4 m=texture(W,vt); vec3 col=texture(B,vt).rgb;
-  if(nuovo<1.) col=mix(texture(G,sub.xy+vt*sub.z).rgb,col,nuovo);
+  vec2 cc=clamp((vt-cella.xy)/cella.z,0.,1.);
+  vec4 bb4=lati*(1.-smoothstep(vec4(0.),vec4(.22),vec4(cc.x,1.-cc.x,cc.y,1.-cc.y)));
+  float misto=nuovo*(1.-max(max(bb4.x,bb4.y),max(bb4.z,bb4.w)));
+  if(misto<1.) col=mix(texture(G,sub.xy+vt*sub.z).rgb,col,misto);
   col*=1.+det(w,14.)*.08;
   if(finta>0.){        // dati non ancora dettagliati: rugosita' e solchi inventati
     float a=1.-abs(det(w+vec2(det(w,.15),det(w+9.,.15))*2.,.35)), b=1.-abs(det(w,1.3));
@@ -176,7 +182,7 @@ void main(){
   }
   float a=1.-exp(-max(dist-far*.2,0.)/(far*1.7));
   o=vec4(mix(col,mix(${f3(T.foschia.vicina)},${f3(T.foschia.colore)},a),a),1.);
-}`, ['P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph']);
+}`, ['P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph', 'lati', 'cella']);
 gl.useProgram(cuoci.p); gl.uniform1i(cuoci.u.S, 0); gl.uniform1i(cuoci.u.W, 1);
 gl.useProgram(mostra.p); gl.uniform1i(mostra.u.B, 0); gl.uniform1i(mostra.u.W, 1); gl.uniform1i(mostra.u.G, 2);
 const fbo = gl.createFramebuffer();
@@ -205,7 +211,7 @@ function upload(t, o, piano) {
     for (let i = 0; i < y0.length; i++) {
       const u = o.uv[2 * i], v = o.uv[2 * i + 1], x = Math.min(255, ((t.x & 1) + u) * 128), y = Math.min(255, ((t.y & 1) + v) * 128);
       const lv = t.y * s + o.pos[3 * i + 2] / M;
-      y0[i] = padre.h[(y | 0) * 256 + (x | 0)] * .001 * Math.cos(33 * Math.PI / 180) / Math.cos(latOf(lv));
+      y0[i] = padre.h[(y | 0) * 256 + (x | 0)] * .001 * Math.cos(33 * Math.PI / 180) / Math.cos(latOf(lv)) - (i >= W1 * W1 ? s * M * .03 : 0);
     }
   } else if (!(t.z === RADICI && !piano)) for (let i = 0; i < y0.length; i++) y0[i] = o.pos[3 * i + 1];
   t.vao = gl.createVertexArray(); gl.bindVertexArray(t.vao);
@@ -301,7 +307,7 @@ function conta(manca) {
   else prima = 0;
   if (manca && !inizio) inizio = ora;
   if (!manca && inizio && !moving) { secondi = (ora - inizio) / 1000; inizio = 0; }
-  const txt = 'v22 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
+  const txt = 'v24 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
   if (stat.textContent !== txt) stat.textContent = txt;
 }
 let ultimoU = cam.u, ultimoV = cam.v, dirU = 0, dirV = 0;
@@ -392,17 +398,25 @@ function render() {
   gl.useProgram(mostra.p); const U = mostra.u;
   gl.uniformMatrix4fv(U.P, false, P); gl.uniform3fv(U.eye, eye); gl.uniform1f(U.ex, ex); gl.uniform1f(U.far, dist * 2 + 30);
   gl.uniform2f(U.ph, (cam.u * M) % 2048, (cam.v * M) % 2048);
+  const disegnati = new Map();                       // area disegnata -> livello di dettaglio
+  const area = (t, q) => q === undefined || q < 0 ? [t.z, t.x, t.y] : [t.z + 1, 2 * t.x + (q & 1), 2 * t.y + (q >> 1)];
+  for (const [t, , q] of list) disegnati.set(area(t, q).join('/'), t.z);
+  const livello = (z, x, y) => { for (; z >= RADICI; z--, x >>= 1, y >>= 1) { const l = disegnati.get(z + '/' + x + '/' + y); if (l !== undefined) return l; } return null; };
   const ora = performance.now(); let sfuma = false;
   for (const [t, finta, quarto] of list) {
     const s = 1 / 2 ** t.z;
     const padre = t.z > RADICI ? tiles.get((t.z - 1) + '/' + (t.x >> 1) + '/' + (t.y >> 1)) : null;
     let nuovo = t.nato ? Math.min(1, (ora - t.nato) / 350) : 1; if (nuovo < 1) sfuma = true;
     gl.uniform3f(U.off, (t.x * s - cam.u) * M, 0, (t.y * s - cam.v) * M);
-    gl.uniform1f(U.nuovo, nuovo); gl.uniform1f(U.finta, t.vero ? finta : 1);
+    gl.uniform1f(U.nuovo, nuovo); gl.uniform1f(U.finta, t.vero ? 0 : 1);
     gl.activeTexture(gl.TEXTURE2);
     if (padre && padre.ok) { gl.bindTexture(gl.TEXTURE_2D, padre.cotto); gl.uniform3f(U.sub, (t.x & 1) * .5, (t.y & 1) * .5, .5); }
     else { gl.bindTexture(gl.TEXTURE_2D, t.cotto); gl.uniform3f(U.sub, 0, 0, 1); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.cotto); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.mask);
+    { const [z, x, y] = area(t, quarto), meta = quarto < 0 ? 1 : .5;
+      gl.uniform3f(U.cella, quarto < 0 ? 0 : (quarto & 1) * .5, quarto < 0 ? 0 : (quarto >> 1) * .5, meta);
+      const v = padre && padre.ok ? [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([a, b]) => { const l = livello(z, x + a, y + b); return l !== null && l < t.z ? 1 : 0; }) : [0, 0, 0, 0];
+      gl.uniform4f(U.lati, ...v); }
     gl.bindVertexArray(t.vao); if (quarto < 0) gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
     else gl.drawElements(gl.TRIANGLES, QUARTO, gl.UNSIGNED_SHORT, quarto * QUARTO * 2);
   }

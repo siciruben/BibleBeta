@@ -24,7 +24,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 <body>
 <div id="sky"></div>
 <canvas id="c"></canvas>
-<div id="stat">materiali · in attesa</div>
+<div id="stat">v24 · materiali · in attesa</div>
 <div id="msg">Carico il terreno…</div>
 <a class="b" id="back" href="3d.html">Versione attuale</a>
 <button class="b" id="north" type="button">Nord in alto</button>
@@ -121,7 +121,7 @@ void main(){
   // roccia sui versanti e sulle creste; nel deserto e' piu' scura, con strati
   float strati=det(vec2(q*.022+n2*.8,q*.003),1.);
   float roc=clamp((ripido-.09+arido*.03+n2*.08+n3*.06)*5.+cresta*.7,0.,1.);
-  vec3 roccia=mix(${f3(C.roccia)},${f3(C.rocciaScura)},clamp(arido*.75+strati*.2+n3*.4+n2*.2,0.,1.));
+  vec3 roccia=mix(${f3([176, 143, 106])},${f3([134, 104, 76])},clamp(arido*.75+strati*.2+n3*.4+n2*.2,0.,1.));
   col=mix(col,roccia,roc);
   // letti dei torrenti e conche: sabbia e ghiaia chiare; nelle zone verdi, vegetazione fitta
   float letto=clamp(valle*(1.3+n3*.6)-.15,0.,1.);
@@ -135,21 +135,25 @@ void main(){
   col*=1.+n3*.05;
   col=mix(col,${f3(C.neve)},smoothstep(2200.,2700.,q+n2*250.-valle*300.-ripido*200.));
   col=mix(col,${f3(C.riva)},clamp(m.b*1.7-.75,0.,1.)*.7);
+  col*=vec3(1.035,1.,.93);
   // luce: pendenza vera accentuata, ombre portate, cielo nelle parti in ombra
   vec2 gd=g*rilievo+vec2(det(wp,6.)-det(wp+17.,6.),det(wp+5.,6.)-det(wp+41.,6.))*(.025+roc*.12);
   vec3 Nn=normalize(vec3(-gd.x,1.,-gd.y));
-  float sole=max(dot(Nn,vec3(${L.map(x => x.toFixed(4)).join()})),0.)*(1.-m.a*.65);
-  float occl=clamp(1.+(d4.a-.502)*.8+(d4.b-.502)*.7,.6,1.2);
-  col*=(vec3(.54,.59,.73)*(.7+.3*Nn.y)+vec3(${T.luce.sole.map(x => x.toFixed(3)).join()})*sole)*occl;
+  float sole=max(dot(Nn,vec3(${L.map(x => x.toFixed(4)).join()})),0.)*(1.-m.a*.35);
+  float occl=clamp(1.+(d4.a-.502)*.5+(d4.b-.502)*.4,.82,1.12);
+  col*=(vec3(.68,.72,.84)*(.75+.25*Nn.y)+vec3(1.09,.97,.78)*sole)*occl;
   o=vec4(col,roc);
 }`, ['tile', 'ph', 'S', 'W', 'rilievo', 'passo']);
 
 /* 2) a ogni fotogramma: solo immagine pronta, acqua, ricostruzione provvisoria e foschia */
 const mostra = programma(`#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec2 t; layout(location=2) in float y0;
-uniform mat4 P; uniform vec3 off; uniform float ex, nuovo; out vec2 vt; out vec3 vp;
-void main(){ vt=t; vp=vec3(p.x+off.x, mix(y0,p.y,nuovo)*ex+off.y, p.z+off.z); gl_Position=P*vec4(vp,1.); }`, `#version 300 es
-precision highp float; in vec2 vt; in vec3 vp; uniform sampler2D B, W, G; uniform vec3 eye, sub; uniform float far, finta, nuovo; uniform vec2 ph; out vec4 o;
+uniform mat4 P; uniform vec3 off, cella; uniform vec4 lati; uniform float ex, nuovo; out vec2 vt; out vec3 vp;
+void main(){ vt=t; vec2 c=clamp((t-cella.xy)/cella.z,0.,1.);
+  vec4 b=lati*(1.-smoothstep(vec4(0.),vec4(.22),vec4(c.x,1.-c.x,c.y,1.-c.y)));
+  float k=nuovo*(1.-max(max(b.x,b.y),max(b.z,b.w)));
+  vp=vec3(p.x+off.x, mix(y0,p.y,k)*ex+off.y, p.z+off.z); gl_Position=P*vec4(vp,1.); }`, `#version 300 es
+precision highp float; in vec2 vt; in vec3 vp; uniform sampler2D B, W, G; uniform vec3 eye, sub; uniform float far, finta, nuovo; uniform vec4 lati; uniform vec3 cella; uniform vec2 ph; out vec4 o;
 uniform mediump sampler2DArray M; uniform highp ivec2 orgI[6]; uniform highp vec2 orgF[6];
 ${RUMORE}
 /* Ogni foto e' stesa a tasselli esagonali: ognuno prende un pezzo diverso, girato a caso, e sfuma nei vicini.
@@ -186,7 +190,10 @@ void stendi(int k, float T, vec2 ddx, vec2 ddy, vec4 peso, float forza, inout ma
 void main(){
   vec3 d=vp-eye; float dist=length(d); vec3 v=-d/dist; vec2 w=vp.xz+ph; px=max(length(fwidth(vp.xz))*.7,1e-4);
   vec4 m=texture(W,vt); vec3 col=texture(B,vt).rgb;
-  if(nuovo<1.) col=mix(texture(G,sub.xy+vt*sub.z).rgb,col,nuovo);
+  vec2 cc=clamp((vt-cella.xy)/cella.z,0.,1.);
+  vec4 bb4=lati*(1.-smoothstep(vec4(0.),vec4(.22),vec4(cc.x,1.-cc.x,cc.y,1.-cc.y)));
+  float misto=nuovo*(1.-max(max(bb4.x,bb4.y),max(bb4.z,bb4.w)));
+  if(misto<1.) col=mix(texture(G,sub.xy+vt*sub.z).rgb,col,misto);
   float bordo0=max(fwidth(m.r),.02), terra=smoothstep(.5-bordo0,.5+bordo0,m.r);
   vec2 ddx=dFdx(vp.xz), ddy=dFdy(vp.xz);
   float pxm=max(sqrt(length(ddx)*length(ddy)),1e-5);
@@ -207,10 +214,10 @@ void main(){
     vec3 d3=ris*p;
     d3=mix(d3,ris[2],p.y*smoothstep(-.35,.45,det(w,1.1)+det(w,4.3)*.5));
     float luce=dot(d3.yz,vec2(${L[0].toFixed(4)},${L[2].toFixed(4)}));
-    float contrasto=dot(p,vec4(1.05,.42,1.,.95));
-    float chiaro=.93+d3.x*contrasto+luce*dot(p,vec4(1.1,.3,.8,.6));
+    float contrasto=dot(p,vec4(.85,.42,.85,.8));
+    float chiaro=.93+d3.x*contrasto+luce*dot(p,vec4(.75,.25,.6,.45));
     vec3 tinta=mix(vec3(.94,.97,1.05),vec3(1.06,1.,.92),clamp(.5+luce*2.,0.,1.));   // al sole caldo, in ombra freddo
-    col*=mix(vec3(1.),max(chiaro,.35)*tinta,quanto);
+    col*=mix(vec3(1.),max(chiaro,.62)*tinta,quanto);
     col*=1.+det(w,.3)*.07*quanto;
   }
   if(finta>0.){        // dati non ancora dettagliati: rugosita' e solchi inventati
@@ -224,27 +231,29 @@ void main(){
   col*=1.-.22*smoothstep(.22,.5,riva)*(1.-acqua);          // terra bagnata
   if(acqua>0.){
     // onde di tre misure, sempre visibili alla distanza da cui si guarda
-    float e=clamp(pxm*9.,.02,2.5);
+    float passo=length(fwidth(vp.xz));
+    float e=clamp(passo*9.,.02,6.), calma=smoothstep(.03,.4,v.y)*(1.-smoothstep(far*.15,far*.9,dist)*.85);
     vec2 r=vec2(0.);
     r+=vec2(nz(w/e),nz(w/e+31.))*.1;
     r+=vec2(nz(w/(e*3.7)+7.),nz(w/(e*3.7)+53.))*.06;
     r+=vec2(nz(w/(e*13.)+19.),nz(w/(e*13.)+71.))*.02;
+    r*=.25+.75*calma;
     vec3 N=normalize(vec3(r.x,1.,r.y)), R=reflect(-v,N);
     float fr=clamp(.03+.97*pow(1.-max(dot(N,v),0.),5.),0.,.8);
     vec3 cielo=mix(${f3(T.foschia.colore)},${f3(T.foschia.zenit)},sqrt(clamp(R.y*3.,0.,1.)));
     float basso=smoothstep(.12,.85,riva+det(w,1.3)*.07+det(w,6.)*.03);
     vec3 mare=mix(vec3(.055,.17,.24),vec3(.12,.34,.36),smoothstep(0.,.65,basso));
     mare=mix(mare,col*vec3(.62,.86,.82),smoothstep(.5,1.,basso)*.75);      // a riva si vede il fondo
-    mare*=1.+det(w,.09)*.1+det(w,.4)*.07+(r.x+r.y)*1.1;       // increspature e scie del vento
+    mare*=1.+det(w,.09)*.1+det(w,.4)*.07+(r.x+r.y)*.45*calma;       // increspature e scie del vento
     vec3 sole=vec3(${L.map(x => x.toFixed(4)).join()});
     float sp=max(dot(R,sole),0.);
-    mare=mix(mare,cielo,fr)+vec3(1.,.87,.62)*(pow(sp,220.)*1.3+pow(sp,30.)*.16);
+    mare=mix(mare,cielo,fr)+vec3(1.,.87,.62)*(pow(sp,220.)*.7*calma+pow(sp,30.)*.14);
     mare+=smoothstep(.62,.9,riva)*smoothstep(.0,.6,det(w,11.)+det(w,4.))*.06;     // schiuma leggera
     col=mix(col,mare,acqua);
   }
   float a=1.-exp(-max(dist-far*.2,0.)/(far*1.7));
   o=vec4(mix(col,mix(${f3(T.foschia.vicina)},${f3(T.foschia.colore)},a),a),1.);
-}`, ['P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph', 'M', 'orgI[0]', 'orgF[0]']);
+}`, ['P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph', 'lati', 'cella', 'M', 'orgI[0]', 'orgF[0]']);
 gl.useProgram(cuoci.p); gl.uniform1i(cuoci.u.S, 0); gl.uniform1i(cuoci.u.W, 1);
 gl.useProgram(mostra.p); gl.uniform1i(mostra.u.B, 0); gl.uniform1i(mostra.u.W, 1); gl.uniform1i(mostra.u.G, 2); gl.uniform1i(mostra.u.M, 3);
 /* le quattro foto dei materiali */
@@ -284,7 +293,7 @@ function upload(t, o, piano) {
     for (let i = 0; i < y0.length; i++) {
       const u = o.uv[2 * i], v = o.uv[2 * i + 1], x = Math.min(255, ((t.x & 1) + u) * 128), y = Math.min(255, ((t.y & 1) + v) * 128);
       const lv = t.y * s + o.pos[3 * i + 2] / M;
-      y0[i] = padre.h[(y | 0) * 256 + (x | 0)] * .001 * Math.cos(33 * Math.PI / 180) / Math.cos(latOf(lv));
+      y0[i] = padre.h[(y | 0) * 256 + (x | 0)] * .001 * Math.cos(33 * Math.PI / 180) / Math.cos(latOf(lv)) - (i >= W1 * W1 ? s * M * .03 : 0);
     }
   } else if (!(t.z === RADICI && !piano)) for (let i = 0; i < y0.length; i++) y0[i] = o.pos[3 * i + 1];
   t.vao = gl.createVertexArray(); gl.bindVertexArray(t.vao);
@@ -380,7 +389,7 @@ function conta(manca) {
   else prima = 0;
   if (manca && !inizio) inizio = ora;
   if (!manca && inizio && !moving) { secondi = (ora - inizio) / 1000; inizio = 0; }
-  const txt = 'materiali · ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
+  const txt = 'v24 · materiali · ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
   if (stat.textContent !== txt) stat.textContent = txt;
 }
 let ultimoU = cam.u, ultimoV = cam.v, dirU = 0, dirV = 0;
@@ -477,6 +486,10 @@ function render() {
     orgI[2 * i] = Math.floor(a); orgI[2 * i + 1] = Math.floor(b); orgF[2 * i] = a - Math.floor(a); orgF[2 * i + 1] = b - Math.floor(b);
   }
   gl.uniform2iv(U['orgI[0]'], orgI); gl.uniform2fv(U['orgF[0]'], orgF);
+  const disegnati = new Map();                       // area disegnata -> livello di dettaglio
+  const area = (t, q) => q === undefined || q < 0 ? [t.z, t.x, t.y] : [t.z + 1, 2 * t.x + (q & 1), 2 * t.y + (q >> 1)];
+  for (const [t, , q] of list) disegnati.set(area(t, q).join('/'), t.z);
+  const livello = (z, x, y) => { for (; z >= RADICI; z--, x >>= 1, y >>= 1) { const l = disegnati.get(z + '/' + x + '/' + y); if (l !== undefined) return l; } return null; };
   const ora = performance.now(); let sfuma = false;
   for (const [t, finta, quarto] of list) {
     const s = 1 / 2 ** t.z;
@@ -488,6 +501,10 @@ function render() {
     if (padre && padre.ok) { gl.bindTexture(gl.TEXTURE_2D, padre.cotto); gl.uniform3f(U.sub, (t.x & 1) * .5, (t.y & 1) * .5, .5); }
     else { gl.bindTexture(gl.TEXTURE_2D, t.cotto); gl.uniform3f(U.sub, 0, 0, 1); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.cotto); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.mask);
+    { const [z, x, y] = area(t, quarto), meta = quarto < 0 ? 1 : .5;
+      gl.uniform3f(U.cella, quarto < 0 ? 0 : (quarto & 1) * .5, quarto < 0 ? 0 : (quarto >> 1) * .5, meta);
+      const v = padre && padre.ok ? [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([a, b]) => { const l = livello(z, x + a, y + b); return l !== null && l < t.z ? 1 : 0; }) : [0, 0, 0, 0];
+      gl.uniform4f(U.lati, ...v); }
     gl.bindVertexArray(t.vao); if (quarto < 0) gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
     else gl.drawElements(gl.TRIANGLES, QUARTO, gl.UNSIGNED_SHORT, quarto * QUARTO * 2);
   }
