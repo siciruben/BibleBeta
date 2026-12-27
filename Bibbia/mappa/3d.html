@@ -30,7 +30,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 <button class="b" id="north" type="button">Nord in alto</button>
 <div id="note">Disegno illustrativo sul terreno di oggi, rilievi accentuati: non è una foto. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Materiali: Poly Haven (CC0). Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
 <script src="stile.js?v=5"></script>
-<script src="tre-lavoro.js?v=7"></script>
+<script src="tre-lavoro.js?v=8"></script>
 <script>
 'use strict';
 (async () => {
@@ -352,7 +352,7 @@ const diretto = q => self.riquadro(q.t, T.sole, q.k, q.piano).then(o => arrivato
 if (window.Worker && window.OffscreenCanvas && window.createImageBitmap) {
   try {
     workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => {
-      const w = new Worker('tre-lavoro.js?v=7');
+      const w = new Worker('tre-lavoro.js?v=8');
       w.onmessage = e => arrivato(e.data.k, e.data.o, e.data.errore, e.data.annullato);
       w.onerror = () => { workers = []; [...pending.values()].forEach(diretto); };      // ripiego: si lavora nella pagina
       return w;
@@ -727,10 +727,10 @@ document.getElementById('north').onclick = () => { slancio = vola = null; cam.ya
 const qui = () => `${(cam.u * 360 - 180).toFixed(4)}_${(latOf(cam.v) * 180 / Math.PI).toFixed(4)}_${Math.round(cam.dist)}`;
 /* pulsante provvisorio: si sceglie un punto e si apre la vista a 360 gradi (360.html) */
 { const b = document.createElement('button'), velo = document.createElement('div');
-  b.type = 'button'; b.className = 'b'; b.textContent = 'Clicca qui: vista 360°';
+  b.type = 'button'; b.className = 'b'; b.textContent = 'Clicca qui: cammina';
   b.style.cssText = 'left:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:5';
   velo.style.cssText = 'position:fixed;inset:0;z-index:4;display:none;cursor:crosshair';
-  b.onclick = () => { const on = velo.style.display === 'none'; velo.style.display = on ? 'block' : 'none'; b.textContent = on ? 'Tocca un punto (o annulla qui)' : 'Clicca qui: vista 360°'; };
+  b.onclick = () => { const on = velo.style.display === 'none'; velo.style.display = on ? 'block' : 'none'; b.textContent = on ? 'Tocca un punto (o annulla qui)' : 'Clicca qui: cammina'; };
   velo.onclick = e => { slancio = vola = null; const p = sotto(e.clientX, e.clientY); history.replaceState(null, '', '#' + qui());
     location.href = `360.html#${(p.u * 360 - 180).toFixed(5)}_${(latOf(p.v) * 180 / Math.PI).toFixed(5)}_${Math.round(cam.dist)}`; };
   document.body.append(velo, b); }

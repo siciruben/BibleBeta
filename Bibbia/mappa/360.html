@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vista a 360°</title>
+<title>Cammina nel paesaggio</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#141a22;color:#fff;font:14px system-ui,sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
@@ -10,270 +10,237 @@ p{position:fixed;left:12px;right:12px;text-align:center;text-shadow:0 1px 3px #0
 #msg{top:48%}#note{bottom:calc(8px + env(safe-area-inset-bottom,0px));font-size:11px}
 </style></head><body>
 <canvas id="c"></canvas><a id="back" href="3d.html">Torna alla mappa</a>
+<button id="dl" type="button" style="position:fixed;z-index:2;right:12px;top:calc(12px + env(safe-area-inset-top,0px));border:0;border-radius:22px;padding:11px 16px;font-weight:600">Scarica Israele (circa 100 MB)</button>
 <p id="msg">Carico il terreno…</p>
-<p id="note">Scena illustrativa: rilievo di oggi, primo piano, acqua vicina e cielo inventati. Quote: Terrain Tiles.</p>
-<script src="tre-lavoro.js?v=7"></script>
+<p id="note">Frecce per camminare (Maiusc: corri), trascina per guardare. Scena illustrativa sul rilievo di oggi. Quote: Terrain Tiles.</p>
 <script>
 'use strict';
 (async () => {
-const msg = document.getElementById('msg'), cv = document.getElementById('c');
+const $ = id => document.getElementById(id), msg = $('msg'), cv = $('c');
 const [lon = 35.59, lat = 32.83, dist = 45] = location.hash.slice(1).split('_').filter(Boolean).map(Number);
-document.getElementById('back').href = `3d.html#${lon}_${lat}_${dist}`;
-const gl = cv.getContext('webgl2');
-if (!gl) { msg.textContent = 'Questo dispositivo non riesce a mostrare la vista a 360°.'; return; }
-const u = (lon + 180) / 360, sn = Math.sin(lat * Math.PI / 180), v = .5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI);
-const M = 40075016 * Math.cos(lat * Math.PI / 180);
-const az = 255 * Math.PI / 180, el = 13 * Math.PI / 180;
-const SOLE = [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
+const mu = lo => (lo + 180) / 360, mv = la => { const s = Math.sin(la * Math.PI / 180); return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+const latDi = v => Math.atan(Math.sinh(Math.PI * (1 - 2 * v))) * 180 / Math.PI;
+const u0 = mu(lon), v0 = mv(lat), M = 40075016 * Math.cos(lat * Math.PI / 180);
+$('back').href = `3d.html#${lon}_${lat}_${dist}`;
 
-/* due mosaici 3x3 di quote: vicino (z13) e lontano (z10) */
-async function mosaico(z) {
-  const n = 2 ** z, x0 = Math.floor(u * n) - 1, y0 = Math.floor(v * n) - 1, d = new Float32Array(768 * 768 * 4);
-  await Promise.all([0, 1, 2, 3, 4, 5, 6, 7, 8].map(async i => {
-    const a = i % 3, b = i / 3 | 0;
-    const o = await self.riquadro({ z, x: x0 + a, y: y0 + b }, { direzione: 255, altezza: 13 }, z + '-' + i);
-    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
-      const s = y * 256 + x, k = ((b * 256 + y) * 768 + a * 256 + x) * 4;
-      d[k] = o.h[s]; d[k + 1] = 1 - o.mask[4 * s] / 255; d[k + 2] = o.mask[4 * s + 1] / 255;
-    }
-  }));
-  return { d, box: [(x0 / n - u) * M, (y0 / n - v) * M, 3 / n * M] };
+/* ---- tutto Israele sul telefono ---- */
+$('dl').onclick = async () => {
+  const b = $('dl'); b.disabled = true;
+  try {
+    const c = await caches.open('bibbia-israele-v1'); navigator.storage?.persist?.();
+    const lista = [];
+    for (const z of [9, 12]) { const n = 2 ** z;
+      for (let x = Math.floor(mu(34.2) * n); x <= Math.floor(mu(35.95) * n); x++) for (let y = Math.floor(mv(33.35) * n); y <= Math.floor(mv(29.45) * n); y++)
+        lista.push(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`); }
+    let fatti = 0, byte = 0, i = 0;
+    await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while (i < lista.length) { const url = lista[i++];
+      let r = await c.match(url);
+      if (!r) { r = await fetch(url); if (!r.ok) throw Error(r.status); await c.put(url, r.clone()); }
+      byte += (await r.blob()).size; b.textContent = `Scarico ${++fatti}/${lista.length} · ${Math.round(byte / 1e6)} MB`; } }));
+    b.textContent = `Israele scaricato (${Math.round(byte / 1e6)} MB)`;
+  } catch (e) { b.disabled = false; b.textContent = 'Interrotto: tocca per riprendere'; }
+};
+
+const gl = cv.getContext('webgl2', { antialias: true });
+if (!gl) { msg.textContent = 'Questo dispositivo non riesce a mostrare la vista.'; return; }
+
+/* ---- quote: riquadri preparati da tre-lavoro.js, uniti in due mosaici 4x4 ---- */
+const az = 255 * Math.PI / 180, SOLE = [Math.sin(az) * .974, .225, -Math.cos(az) * .974];
+const lavoro = new Worker('tre-lavoro.js?v=8'), attese = new Map(), pronti = new Map();
+lavoro.onmessage = e => { const a = attese.get(e.data.k); attese.delete(e.data.k); if (e.data.o) a[0](e.data.o); else a[1](Error(e.data.errore)); };
+function riquadro(z, x, y) {
+  const k = `${z}/${x}/${y}`;
+  if (!pronti.has(k)) pronti.set(k, new Promise((ok, no) => { attese.set(k, [ok, no]); lavoro.postMessage({ k, t: { z, x, y }, sole: { direzione: 255, altezza: 13 } }); })
+    .then(o => ({ h: o.h, mask: o.mask })).catch(e => { pronti.delete(k); throw e; }));
+  if (pronti.size > 60) pronti.delete(pronti.keys().next().value);
+  return pronti.get(k);
 }
-const foto = i => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = `mat/m${i}.jpg`; });
-let vicino, lontano, mat;
-try { [vicino, lontano, ...mat] = await Promise.all([mosaico(13), mosaico(10), foto(0), foto(1), foto(2), foto(3)]); }
-catch (e) { msg.textContent = 'Non riesco a scaricare il terreno. Controlla la connessione.'; return; }
+const W = 1024;
+const tex = unit => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+  for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); return t; };
+const T = [tex(0), tex(1)], mosaici = [null, null];
+async function mosaico(i, z, px, pz) {
+  const n = 2 ** z, x0 = Math.floor((u0 + px / M) * n - 1.5), y0 = Math.floor((v0 + pz / M) * n - 1.5), k = x0 + '_' + y0;
+  if (mosaici[i]?.k === k) return;
+  const d = new Float32Array(W * W * 4);
+  await Promise.all(Array.from({ length: 16 }, async (_, j) => {
+    const a = j % 4, b = j >> 2, o = await riquadro(z, x0 + a, y0 + b);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const s = y * 256 + x, q = ((b * 256 + y) * W + a * 256 + x) * 4;
+      d[q] = o.h[s]; d[q + 1] = 1 - o.mask[4 * s] / 255; d[q + 2] = o.mask[4 * s + 1] / 255; }
+  }));
+  const box = [(x0 / n - u0) * M, (y0 / n - v0) * M, 4 / n * M], cella = box[2] / W;
+  // ombre delle montagne, una volta sola
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const q = (y * W + x) * 4; let ombra = 0;
+    for (let p = 2; p < 120; p *= 1.45) { const a = Math.round(x + SOLE[0] * p), b = Math.round(y + SOLE[2] * p); if (a < 0 || b < 0 || a >= W || b >= W) break;
+      ombra = Math.max(ombra, (d[(b * W + a) * 4] - d[q]) * 1.35 - p * cella * .23); }
+    d[q + 3] = Math.min(1, ombra / 25); }
+  gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, T[i]);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, W, W, 0, gl.RGBA, gl.FLOAT, d);
+  mosaici[i] = { k, d, box };
+}
 
-const at = (x, y) => { const b = vicino.box, i = Math.floor(-b[0] / b[2] * 768) + x, j = Math.floor(-b[1] / b[2] * 768) + y; return (j * 768 + i) * 4; };
-const h0 = vicino.d[at(0, 0)];
-for (const m of [vicino, lontano]) for (let i = 0; i < m.d.length; i += 4) m.d[i] = (m.d[i] - h0) * 1.35;
-
-const lega = (unit, target) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(target, t);
-  for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(target, p, gl.LINEAR); return t; };
-[vicino, lontano].forEach((m, i) => { lega(i, gl.TEXTURE_2D);
-  for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 768, 768, 0, gl.RGBA, gl.FLOAT, m.d); });
-lega(2, gl.TEXTURE_2D_ARRAY);
-gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, 512, 512, 4);
-mat.forEach((im, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, 512, 512, 1, gl.RGBA, gl.UNSIGNED_BYTE, im));
-gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+/* rumore identico qui e nella scheda grafica, cosi' si cammina esattamente sul suolo disegnato */
+const R = new Uint8Array(65536); for (let i = 0, s = 7; i < 65536; i++) { s = (s * 1664525 + 1013904223) >>> 0; R[i] = s >>> 24; }
+tex(2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, R);
+for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR);
+const nz = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, r = (p, q) => R[(q & 255) * 256 + (p & 255)] / 255;
+  return (r(i, j) * (1 - a) + r(i + 1, j) * a) * (1 - b) + (r(i, j + 1) * (1 - a) + r(i + 1, j + 1) * a) * b; };
+const fb = (x, y) => .65 * nz(x, y) + .35 * nz(x * 2.03 + 17, y * 2.03 + 17);
+function suolo(px, pz) {
+  const m = mosaici[0], x = (px - m.box[0]) / m.box[2] * W - .5, y = (pz - m.box[1]) / m.box[2] * W - .5, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j;
+  const g = c => { const at = (p, q) => m.d[(q * W + p) * 4 + c]; return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b; };
+  const acqua = g(1), det = (fb(px / 17, pz / 17) - .5) * 3 + (fb(px / 3.1, pz / 3.1) - .5) * .5 + (fb(px / 190, pz / 190) - .5) * 14;
+  return g(0) * 1.35 + (acqua > .5 ? 0 : det * (1 - 2 * acqua));
+}
 
 const TESTA = `#version 300 es
-precision highp float; precision highp sampler2D; precision highp sampler2DArray;
-uniform sampler2D V, L; uniform vec3 bv, bl, sole; uniform float arido; uniform vec2 pos; float occhio;
-float hs(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-float nz(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y); }
-float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*nz(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s; }
-vec3 dati(vec2 p){
-  p+=pos;
-  vec2 a=(p-bv.xy)/bv.z; float k=smoothstep(.0,.08,min(min(a.x,a.y),min(1.-a.x,1.-a.y)));
-  vec3 lo=textureLod(L,(p-bl.xy)/bl.z,0.).rgb;
-  return k>0. ? mix(lo,textureLod(V,a,0.).rgb,k) : lo;
+precision highp float; precision highp sampler2D;
+uniform sampler2D V, L, N; uniform vec3 bv, bl, eye, F, Rg, Up, sole; uniform vec2 f; uniform float arido, ora;
+float nz(vec2 p){ return textureLod(N,(p+.5)/256.,0.).r; }
+float fb(vec2 p){ return .65*nz(p)+.35*nz(p*2.03+17.); }
+vec4 leggi(sampler2D s, vec2 a){ vec2 x=a*1024.-.5, k=fract(x); ivec2 i=clamp(ivec2(floor(x)),ivec2(0),ivec2(1022));
+  return mix(mix(texelFetch(s,i,0),texelFetch(s,i+ivec2(1,0),0),k.x), mix(texelFetch(s,i+ivec2(0,1),0),texelFetch(s,i+ivec2(1),0),k.x), k.y); }
+vec4 dati(vec2 p){ vec2 a=(p-bv.xy)/bv.z; return all(greaterThan(a,vec2(0.)))&&all(lessThan(a,vec2(1.))) ? leggi(V,a) : leggi(L,clamp((p-bl.xy)/bl.z,0.,1.)); }
+float alto(vec2 p, vec4 d){
+  float r=length(p-eye.xz);
+  float det=(fb(p/17.)-.5)*3.*(1.-smoothstep(150.,500.,r))+(fb(p/3.1)-.5)*.5*(1.-smoothstep(30.,90.,r))+(fb(p/190.)-.5)*14.;
+  return d.x*1.35+(d.y>.5?0.:det*(1.-2.*d.y));
 }
-/* x: suolo, y: pelo dell'acqua, z: 1 se lago o mare */
-vec3 terra(vec2 p){
-  vec3 d=dati(p); p+=pos; float r=length(p), lago=step(.5,d.y);
-  float m=(fbm(p/17.)-.47)*3.2 + (fbm(p/3.1)-.47)*.5;
-  m*=mix(.25,1.,smoothstep(1.,9.,r));
-  float lontani=smoothstep(30.,250.,r);
-  m+=lontani*(pow(1.-abs(fbm(p/190.)*2.-1.),2.)-.5)*22.;
-  float g=d.x+m*(1.-d.y)-d.y*2.;
-  float pozza = d.x-.55-step(.55,arido)*5. - smoothstep(60.,120.,r)*20.;
-  return vec3(g-d.y*d.y*d.y*d.y*d.y*d.y*d.y, lago>0.?d.x:pozza, lago);
-}
-float alto(vec2 p){ vec3 t=terra(p); return max(t.x,t.y) - dot(p,p)/12742000.; }
-float altezzaOcchi(){ vec3 s=terra(vec2(0.)); return max(s.x,s.y)+2.3; }
-float prof(float t){ return t/(t+200.); }
-`;
-const CIELO = `
+vec4 proietta(vec3 w){ vec3 q=w-eye; q.y-=dot(q.xz,q.xz)/12742000.;
+  float z=dot(q,F), n=.4, fa=90000.; return vec4(dot(q,Rg)*f.x, dot(q,Up)*f.y, z*(fa+n)/(fa-n)-2.*fa*n/(fa-n), z); }
 vec3 cielo(vec3 d){
   float y=max(d.y,0.), s=max(dot(d,sole),0.);
-  vec3 c=mix(vec3(.72,.74,.72),vec3(.13,.25,.38),pow(y,.55));
-  c+=vec3(1.,.72,.42)*(pow(s,6.)*.45+pow(s,80.)*.5)+vec3(1.,.95,.8)*pow(s,1500.)*3.;
-  vec2 q=d.xz/(y+.12);
-  float n=fbm(q*1.3+fbm(q*3.)*.8), nube=smoothstep(.45,.75,n)*smoothstep(0.,.12,d.y)*(1.-smoothstep(.35,.8,d.y));
-  return mix(c, mix(vec3(.55,.6,.66),vec3(1.15,.98,.76),pow(s,2.)*.8+smoothstep(.45,.6,n)*.3), nube*.85);
+  vec3 c=mix(vec3(.72,.74,.72),vec3(.13,.25,.38),pow(y,.55))+vec3(1.,.72,.42)*(pow(s,6.)*.45+pow(s,80.)*.5)+vec3(1.,.95,.8)*pow(s,1500.)*3.;
+  vec2 q=d.xz/(y+.12)*9.;
+  float n=fb(q+fb(q*2.3)*3.)*.7+fb(q*3.7)*.3, nube=smoothstep(.45,.7,n)*smoothstep(0.,.12,d.y)*(1.-smoothstep(.35,.8,d.y));
+  return mix(c, mix(vec3(.55,.6,.66),vec3(1.15,.98,.76),s*s*.8+.2), nube*.85);
 }
-vec3 aria(vec3 c, vec3 d, float t){
-  float s=max(dot(d,sole),0.), bassa=exp(-max(occhio+d.y*t,0.)/350.);
-  float f=1.-exp(-t/14000.*(1.+bassa*1.8));
-  return mix(c, mix(vec3(.50,.60,.70),vec3(1.05,.86,.60),pow(s,3.)), f);
-}
+vec3 aria(vec3 c, vec3 w){ vec3 q=w-eye; float t=length(q), s=max(dot(q/t,sole),0.);
+  return mix(c, mix(vec3(.50,.60,.70),vec3(1.05,.86,.60),s*s*s), 1.-exp(-t/22000.)); }
 `;
-const FONDO = TESTA + CIELO + `
-uniform vec3 F,R,U; uniform sampler2DArray M; in vec2 q; out vec4 o;
+const prog = (vs, fs) => { const p = gl.createProgram();
+  for (const [t, src] of [[gl.VERTEX_SHADER, TESTA + vs], [gl.FRAGMENT_SHADER, TESTA + fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); return p; };
+
+const sfondo = prog(`out vec2 q; void main(){ q=vec2(gl_VertexID%2,gl_VertexID/2)*2.-1.; gl_Position=vec4(q,0.,1.); }`,
+  `in vec2 q; out vec4 o; void main(){ o=vec4(cielo(normalize(F+q.x/f.x*Rg+q.y/f.y*Up)),1.); }`);
+
+/* terreno: lo stesso reticolo ripetuto ad anelli, ogni anello con maglie larghe il doppio */
+const terreno = prog(`
+layout(location=0) in vec2 g; uniform float passo; uniform vec2 centro; out vec3 w; out vec3 nn; out vec4 dd;
 void main(){
-  occhio=altezzaOcchi();
-  vec3 d=normalize(F+q.x*R+q.y*U), e=vec3(0.,occhio,0.);
-  float t=.3, prima=.3; bool preso=false;
-  for(int i=0;i<320;i++){
-    vec3 p=e+d*t; float g=p.y-alto(p.xz);
-    if(g<0.){ preso=true; break; }
-    if(t>60000.||(p.y>5000.&&d.y>0.)) break;
-    prima=t; t+=max(t*.006+.03, g*.35);
-  }
-  if(!preso){ o=vec4(cielo(d),1.); gl_FragDepth=.999999; return; }
-  for(int i=0;i<7;i++){ float m=(prima+t)*.5; vec3 p=e+d*m; if(p.y<alto(p.xz)) t=m; else prima=m; }
-  vec3 p=e+d*t, s=terra(p.xz); float passo=max(.08,t*.003);
-  vec3 n=normalize(vec3(alto(p.xz-vec2(passo,0.))-alto(p.xz+vec2(passo,0.)), 2.*passo, alto(p.xz-vec2(0.,passo))-alto(p.xz+vec2(0.,passo))));
-  float ombra=1., k=2.;
-  for(int i=0;i<28;i++){ vec3 r=p+sole*k; float g=r.y-alto(r.xz); ombra=min(ombra,clamp(.5+g*6./k,0.,1.)); if(ombra<.05) break; k*=1.3; }
-  vec3 c; float rio=dati(p.xz).z; vec2 w0=p.xz+pos;
-  if(s.y>s.x || rio>.6){
-    vec2 w=vec2(nz(w0*.7),nz(w0*.7+31.))-.5;
-    vec3 nw=normalize(vec3(w.x*.06,1.,w.y*.06)), rr=reflect(d,nw); rr.y=abs(rr.y);
-    float fr=.12+.88*pow(1.-max(dot(-d,nw),0.),4.);
-    c=mix(vec3(.04,.09,.09),cielo(rr),fr);
+  vec2 p=centro+g*passo;
+  float m=smoothstep(.72,.94,max(abs(g.x),abs(g.y))/64.);
+  p=mix(p, floor(p/(passo*2.)+.5)*passo*2., m);
+  dd=dati(p); float h=alto(p,dd), e=max(passo,.6);
+  vec2 px=p+vec2(e,0.), pz=p+vec2(0.,e);
+  nn=normalize(vec3(h-alto(px,dati(px)), e, h-alto(pz,dati(pz))));
+  w=vec3(p.x,h,p.y); gl_Position=proietta(w);
+}`, `
+in vec3 w; in vec3 nn; in vec4 dd; uniform vec4 buco; out vec4 o;
+void main(){
+  if(max(abs(w.x-buco.x),abs(w.z-buco.y))<buco.z) discard;
+  vec3 n=normalize(nn), d=normalize(w-eye), c; vec2 p=w.xz;
+  if(dd.y>.5 || dd.z>.6){
+    vec3 nw=normalize(vec3((nz(p*.7+ora*.4)-.5)*.08,1.,(nz(p*.7+31.-ora*.3)-.5)*.08)), r=reflect(d,nw); r.y=abs(r.y);
+    c=mix(vec3(.04,.11,.12),cielo(r),.12+.88*pow(1.-max(dot(-d,nw),0.),4.));
   } else {
-    float pend=1.-n.y, macchia=fbm(w0/45.);
-    float roc=clamp(smoothstep(.12,.34,pend+(fbm(w0/7.)-.5)*.25),0.,1.);
-    vec3 erba=mix(vec3(.07,.13,.02),vec3(.24,.25,.05),macchia);
-    vec3 secco=mix(vec3(.40,.29,.16),vec3(.55,.43,.25),macchia);
-    c=mix(erba,secco,clamp(arido+(macchia-.5),0.,1.));
-    float lod=log2(max(t*.0012*128.,1.));
-    float tr=textureLod(M,vec3(w0/5.,0.),lod).r, tv=textureLod(M,vec3((vec2(w0.x,p.y)+vec2(w0.y,p.y))/23.,0.),lod).r;
-    c=mix(c,mix(vec3(.20,.17,.13),vec3(.38,.29,.19),arido)*(.4+mix(tr,tv,roc)*1.3),roc);
-    c*=.6+textureLod(M,vec3(w0/2.3,arido>.5?1.:3.),lod).r*.8;
-    float luce=max(dot(n,sole),0.)*ombra;
+    float macchia=fb(p/45.), fine=fb(p*1.7), grana=fb(p*9.);
+    float roc=smoothstep(.1,.3,1.-n.y+(fb(p/7.)-.5)*.2);
+    c=mix(mix(vec3(.07,.13,.02),vec3(.24,.25,.05),macchia), mix(vec3(.40,.29,.16),vec3(.55,.43,.25),macchia), clamp(arido+(macchia-.5)*2.,0.,1.));
+    c=mix(c, mix(vec3(.20,.17,.13),vec3(.40,.30,.19),arido)*(.6+fb(vec2(p.x+p.y,w.y*4.)/3.)), roc);
+    float vicino=1.-smoothstep(20.,120.,length(w-eye));
+    c*=1.+vicino*((fine-.5)*.7+(grana-.5)*.5);
+    float luce=max(dot(n,sole),0.)*(1.-dd.a);
     c*=vec3(.45,.55,.72)*(.5+.5*n.y)+vec3(2.1,1.55,.95)*luce;
   }
-  o=vec4(aria(c,d,t),1.); gl_FragDepth=prof(t);
-}`;
-const FILI_V = TESTA + `
-uniform vec3 F,R,U; out vec3 wp; out float h; out vec2 caso; out float luceO;
-void main(){
-  float id=float(gl_InstanceID); vec2 c=vec2(mod(id,500.),floor(id/500.));
-  float ciuffo=floor(id/12.); vec2 r=vec2(hs(vec2(ciuffo,1.3)),hs(vec2(ciuffo,7.7)));
-  float lato_q=mod(ciuffo,2.)<1.?30.:110.;
-  vec2 p=mod(r*lato_q-pos,lato_q)-lato_q*.5 + (vec2(hs(c+3.),hs(c+9.))-.5)*.45;
-  float raggio=length(p);
-  occhio=altezzaOcchi();
-  vec3 s=terra(p); caso=vec2(hs(c),hs(c+17.));
-  float via=step(s.y+.02,s.x)*step(arido*.85,hs(vec2(ciuffo,4.)))*step(dati(p).z,.5)*step(.7,raggio);
-  h=float(gl_VertexID/2)*.5;
-  float lung=(.14+.42*nz((p+pos)/4.)+.14*caso.y)*via*(1.-smoothstep(40.,56.,raggio));
-  float a=caso.x*6.2831853, lato=(float(gl_VertexID%2)-.5)*.018*(1.-h)*(1.+raggio*.06)*via;
-  vec2 piega=vec2(cos(a),sin(a))*lung*.5*h*h;
-  wp=vec3(p.x+piega.x-sin(a)*lato, s.x+lung*h*(1.-.2*h), p.y+piega.y+cos(a)*lato);
-  luceO=nz((p+pos)/11.);
-  vec3 q=wp-vec3(0.,occhio,0.);
-  gl_Position=vec4(dot(q,R),dot(q,U),0.,dot(q,F));
-}`;
-const FILI_F = TESTA + CIELO + `
-in vec3 wp; in float h; in vec2 caso; in float luceO; out vec4 o;
-void main(){
-  occhio=altezzaOcchi();
-  vec3 q=wp-vec3(0.,occhio,0.); float t=length(q); vec3 d=q/t;
-  vec3 c=mix(vec3(.10,.17,.02),vec3(.36,.34,.07),caso.y);
-  c=mix(c,vec3(.58,.44,.19),clamp(arido+(caso.x-.7)*.5,0.,1.));
-  float sol=smoothstep(.35,.65,luceO), contro=pow(max(dot(d,sole),0.),3.);
-  c*=(.18+h*1.1)*(vec3(.5,.6,.7)+vec3(1.7,1.3,.7)*sol*(.5+contro*h*1.5));
-  o=vec4(aria(c,d,t),1.); gl_FragDepth=prof(t);
-}`;
-const prog = (vs, fs) => { const p = gl.createProgram();
-  for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
-  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); return p; };
-const QUAD = `#version 300 es
-out vec2 q; void main(){ q=vec2(gl_VertexID%2,gl_VertexID/2)*2.-1.; gl_Position=vec4(q,0.,1.); }`;
-const fondo = prog(QUAD, FONDO), fili = prog(FILI_V, FILI_F);
-const arido = Math.min(.92, Math.max(.12, (32.9 - lat) / 2.2 + (lon > 35.9 ? .3 : 0)));
-const U = (p, n) => gl.getUniformLocation(p, n);
-for (const p of [fondo, fili]) { gl.useProgram(p); gl.uniform1i(U(p, 'V'), 0); gl.uniform1i(U(p, 'L'), 1); gl.uniform1i(U(p, 'M'), 2);
-  gl.uniform3fv(U(p, 'bv'), vicino.box); gl.uniform3fv(U(p, 'bl'), lontano.box); gl.uniform3fv(U(p, 'sole'), SOLE);
-  gl.uniform1f(U(p, 'arido'), arido); }
-
-/* la scena si calcola sulle sei facce di un cubo, a piccoli pezzi: prima veloce, poi nitida */
-const MAX = gl.getParameter(gl.MAX_CUBE_MAP_TEXTURE_SIZE);
-function tela(lato) {
-  const cubo = lega(3, gl.TEXTURE_CUBE_MAP); gl.texStorage2D(gl.TEXTURE_CUBE_MAP, 1, gl.RGBA8, lato, lato);
-  const fbo = gl.createFramebuffer(), rb = gl.createRenderbuffer();
-  gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, lato, lato);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
-  return { cubo, fbo, lato };
-}
-const veloci = [tela(Math.min(640, MAX)), tela(Math.min(640, MAX))], nitida = tela(Math.min(1280, MAX));
-const FACCE = [[[1,0,0],[0,0,-1],[0,-1,0]], [[-1,0,0],[0,0,1],[0,-1,0]], [[0,1,0],[1,0,0],[0,0,1]], [[0,-1,0],[1,0,0],[0,0,-1]], [[0,0,1],[1,0,0],[0,-1,0]], [[0,0,-1],[-1,0,0],[0,-1,0]]];
-const respiro = () => new Promise(requestAnimationFrame);
-const pos = [0, 0]; let passi = 0, mostrata = null, occupato = false;
-async function cuoci(T, dove, lascia, testo) {
-  const P = 8, s = Math.ceil(T.lato / P);
-  const prepara = (p, f) => {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, T.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, T.cubo, 0);
-    gl.viewport(0, 0, T.lato, T.lato); gl.enable(gl.DEPTH_TEST); gl.useProgram(p);
-    ['F', 'R', 'U'].forEach((n, i) => gl.uniform3fv(U(p, n), FACCE[f][i])); gl.uniform2fv(U(p, 'pos'), dove);
-  };
-  for (let f = 0; f < 6; f++) {
-    for (let i = 0; i < P * P; i += 2) {
-      prepara(fondo, f); if (!i) gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.enable(gl.SCISSOR_TEST);
-      for (const j of [i, i + 1]) { gl.scissor((j % P) * s, (j / P | 0) * s, s, s); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-      gl.disable(gl.SCISSOR_TEST);
-      msg.textContent = `${testo} ${Math.round((f + i / (P * P)) / 6 * 100)}%`;
-      await respiro(); if (lascia()) return false;
-    }
-    if (f !== 2) { prepara(fili, f); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 6, 90000); await respiro(); if (lascia()) return false; }
-  }
-  return true;
-}
-let turno = 0;
-async function lavora() {
-  if (occupato) return;
-  occupato = true;
-  let n;
-  do {
-    n = passi;
-    const dove = [...pos], T = veloci[turno ^= 1];
-    await cuoci(T, dove, () => false, mostrata ? 'Cammino…' : 'Preparo il paesaggio…'); mostrata = T; chiedi();
-    if (n === passi && await cuoci(nitida, dove, () => n !== passi, 'Affino…')) { mostrata = nitida; chiedi(); }
-  } while (n !== passi);
-  msg.textContent = ''; occupato = false;
-}
-/* un passo di 20 metri rispetto a dove si guarda */
-const PASSO = 20;
-function cammina(avanti, destra) {
-  pos[0] += (Math.sin(yaw) * avanti + Math.cos(yaw) * destra) * PASSO;
-  pos[1] += (-Math.cos(yaw) * avanti + Math.sin(yaw) * destra) * PASSO;
-  passi++;
-  const la = Math.atan(Math.sinh(Math.PI * (1 - 2 * (v + pos[1] / M)))) * 180 / Math.PI, lo = (u + pos[0] / M) * 360 - 180;
-  const qui = `${lo.toFixed(5)}_${la.toFixed(5)}_${dist}`;
-  history.replaceState(null, '', '#' + qui); document.getElementById('back').href = '3d.html#' + qui;
-  if (Math.hypot(...pos) > 2500) return location.reload();      // troppo lontano: si ricaricano le quote da qui
-  lavora();
-}
-
-/* guardarsi intorno */
-const vista = prog(QUAD, `#version 300 es
-precision highp float; uniform samplerCube C; uniform float yaw, pitch; uniform vec2 k; in vec2 q; out vec4 o;
-void main(){
-  vec3 d=vec3(q*k,-1.); float cp=cos(pitch), sp=sin(pitch), cy=cos(yaw), sy=sin(yaw);
-  d=vec3(d.x, d.y*cp-d.z*sp, d.y*sp+d.z*cp); d=vec3(d.x*cy-d.z*sy, d.y, d.x*sy+d.z*cy);
-  vec3 c=texture(C,d).rgb; c=mix(c,c*c*(3.-2.*c),.4); c*=1.-.22*dot(q*.7,q*.7); o=vec4(c,1.);
+  o=vec4(aria(c,w),1.);
 }`);
-let yaw = az - .6, pitch = .02, fov = 1.15, atteso = false;
-const disegna = () => { atteso = false; if (!mostrata) return;
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST);
-  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_CUBE_MAP, mostrata.cubo);
-  const r = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
-  cv.width = W * r; cv.height = H * r; gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(vista);
-  const t = Math.tan(fov / 2), a = W / H;
-  gl.uniform1i(U(vista, 'C'), 3); gl.uniform1f(U(vista, 'yaw'), yaw); gl.uniform1f(U(vista, 'pitch'), pitch);
-  gl.uniform2f(U(vista, 'k'), t * Math.min(a, 1.6), t * Math.min(a, 1.6) / a);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
-const chiedi = () => { if (!atteso) { atteso = true; requestAnimationFrame(disegna); } };
-let dito = null;
-cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); dito = e; };
-cv.onpointermove = e => { if (!dito || e.pointerId !== dito.pointerId) return; const k = fov / cv.clientHeight;
-  yaw -= (e.clientX - dito.clientX) * k; pitch = Math.max(-1.3, Math.min(1.3, pitch + (e.clientY - dito.clientY) * k)); dito = e; chiedi(); };
-cv.onpointerup = cv.onpointercancel = () => { dito = null; };
-cv.onwheel = e => { fov = Math.max(.6, Math.min(1.5, fov + e.deltaY * .001)); chiedi(); };
-addEventListener('resize', chiedi);
-for (const [testo, a, d, x, y] of [['▲', 1, 0, 0, 1], ['◀', 0, -1, -1, 0], ['▼', -1, 0, 0, 0], ['▶', 0, 1, 1, 0]]) {
-  const b = document.createElement('button'); b.type = 'button'; b.textContent = testo;
-  b.style.cssText = `position:fixed;z-index:2;width:52px;height:52px;border:0;border-radius:26px;background:rgba(250,248,244,.85);color:#2d2a26;font-size:18px;left:calc(50% - 26px + ${x * 60}px);bottom:calc(${44 + y * 60}px + env(safe-area-inset-bottom,0px))`;
-  b.onclick = () => cammina(a, d); document.body.append(b);
+const G = 128, verts = [], ind = [];
+for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) verts.push(i - G / 2, j - G / 2);
+for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const k = j * (G + 1) + i; ind.push(k, k + G + 1, k + 1, k + 1, k + G + 1, k + G + 2); }
+const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ind), gl.STATIC_DRAW);
+const vuoto = gl.createVertexArray();
+
+/* erba: ciuffi fissi nel mondo, solo attorno a chi cammina, mossi dal vento */
+const erba = prog(`
+out vec3 w; out float h; out float caso;
+void main(){
+  float id=float(gl_InstanceID), c=floor(id/10.);
+  vec2 r=vec2(nz(vec2(mod(c,251.),floor(c/251.)+40.)), nz(vec2(floor(c/251.)+90.,mod(c,251.))));
+  float lato=mod(c,2.)<1.?28.:90.;
+  vec2 k=vec2(mod(id,253.),floor(id/253.)), sp=vec2(nz(k),nz(k+101.));
+  vec2 p=eye.xz+mod(r*lato-eye.xz,lato)-lato*.5+(sp-.5)*.6;
+  vec4 d=dati(p); float t=length(p-eye.xz);
+  float via=step(d.y,.2)*step(arido*.85,nz(vec2(mod(c,241.),7.)));
+  h=float(gl_VertexID/2)*.5; caso=sp.x;
+  float lung=(.12+.45*nz(p/4.)+.14*sp.y)*via*(1.-smoothstep(lato*.35,lato*.5,t));
+  float a=sp.x*6.2831853, largo=(float(gl_VertexID%2)-.5)*.02*(1.-h)*(1.+t*.05)*via;
+  vec2 piega=(vec2(cos(a),sin(a))*.4+vec2(.25,.1)*(.5+sin(ora*1.6+p.x*.4+p.y*.3)))*lung*h*h;
+  w=vec3(p.x+piega.x-sin(a)*largo, alto(p,d)-.02+lung*h*(1.-.2*h), p.y+piega.y+cos(a)*largo);
+  gl_Position=proietta(w);
+}`, `
+in vec3 w; in float h; in float caso; out vec4 o;
+void main(){
+  vec3 c=mix(mix(vec3(.10,.17,.02),vec3(.36,.34,.07),caso), vec3(.58,.44,.19), clamp(arido+(caso-.7)*.5,0.,1.));
+  float contro=pow(max(dot(normalize(w-eye),sole),0.),3.);
+  c*=(.18+h*1.1)*(vec3(.5,.6,.7)+vec3(1.7,1.3,.7)*(.5+contro*h*1.5));
+  o=vec4(aria(c,w),1.);
+}`);
+const programmi = [sfondo, terreno, erba], nomi = ['V', 'L', 'N', 'bv', 'bl', 'eye', 'F', 'Rg', 'Up', 'sole', 'f', 'arido', 'ora', 'passo', 'centro', 'buco'];
+const U = programmi.map(p => Object.fromEntries(nomi.map(n => [n, gl.getUniformLocation(p, n)])));
+
+/* ---- cammino ---- */
+const pos = [0, 0], tasti = new Set(); let yaw = az - .6, pitch = -.03, carico = false, prima = 0, dito = null, riprova = 0;
+async function aggiorna() {
+  if (carico || performance.now() < riprova) return; carico = true;
+  try { await Promise.all([mosaico(0, 12, ...pos), mosaico(1, 9, ...pos)]); if (mosaici[0]) msg.textContent = ''; }
+  catch (e) { riprova = performance.now() + 4000; msg.textContent = 'Non riesco a scaricare il terreno qui.'; }
+  carico = false;
 }
-addEventListener('keydown', e => { const m = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key]; if (m) { e.preventDefault(); cammina(...m); } });
-lavora();
-})().catch(e => { console.error(e); document.getElementById('msg').textContent = 'La vista a 360° non è partita: ' + String(e.message || e).slice(0, 200); });
+addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) e.preventDefault(); tasti.add(e.key); });
+addEventListener('keyup', e => tasti.delete(e.key)); addEventListener('blur', () => tasti.clear());
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); dito = e; };
+cv.onpointermove = e => { if (!dito || e.pointerId !== dito.pointerId) return; const k = 1.15 / cv.clientHeight;
+  yaw -= (e.clientX - dito.clientX) * k; pitch = Math.max(-1.3, Math.min(1.3, pitch + (e.clientY - dito.clientY) * k)); dito = e; };
+cv.onpointerup = cv.onpointercancel = () => { dito = null; };
+let salvato = 0;
+function giro(t) {
+  requestAnimationFrame(giro);
+  const dt = Math.min(.05, (t - prima) / 1000 || 0); prima = t;
+  aggiorna();
+  if (!mosaici[0] || !mosaici[1]) return;
+  const tasto = k => tasti.has(k) ? 1 : 0, v = 6 * (tasti.has('Shift') ? 10 : 1) * dt;
+  const av = tasto('ArrowUp') - tasto('ArrowDown'), de = tasto('ArrowRight') - tasto('ArrowLeft');
+  pos[0] += (Math.sin(yaw) * av + Math.cos(yaw) * de) * v; pos[1] += (-Math.cos(yaw) * av + Math.sin(yaw) * de) * v;
+  if ((av || de) && t - salvato > 500) { salvato = t;
+    const qui = `${((u0 + pos[0] / M) * 360 - 180).toFixed(5)}_${latDi(v0 + pos[1] / M).toFixed(5)}_${dist}`;
+    history.replaceState(null, '', '#' + qui); $('back').href = '3d.html#' + qui; }
+  const r = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const eye = [pos[0], suolo(...pos) + 1.8, pos[1]], cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const fy = 1.55, fx = fy * h / w, qlat = latDi(v0 + pos[1] / M), qlon = (u0 + pos[0] / M) * 360 - 180;
+  const arido = Math.min(.92, Math.max(.12, (32.9 - qlat) / 2.2 + (qlon > 35.4 && qlat < 32.5 ? .2 : 0)));
+  gl.viewport(0, 0, w, h);
+  programmi.forEach((p, i) => { const q = U[i]; gl.useProgram(p);
+    gl.uniform1i(q.V, 0); gl.uniform1i(q.L, 1); gl.uniform1i(q.N, 2); gl.uniform3fv(q.bv, mosaici[0].box); gl.uniform3fv(q.bl, mosaici[1].box);
+    gl.uniform3fv(q.eye, eye); gl.uniform3f(q.F, sy * cp, sp, -cy * cp); gl.uniform3f(q.Rg, cy, 0, sy); gl.uniform3f(q.Up, -sy * sp, cp, cy * sp);
+    gl.uniform3fv(q.sole, SOLE); gl.uniform2f(q.f, fx, fy); gl.uniform1f(q.arido, arido); gl.uniform1f(q.ora, t / 1000 % 1000); });
+  gl.disable(gl.DEPTH_TEST); gl.useProgram(sfondo); gl.bindVertexArray(vuoto); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(terreno); gl.bindVertexArray(vao);
+  let dentro = [0, 0, -1];
+  for (let l = 0; l < 12; l++) {
+    const passo = .5 * 2 ** l, c = pos.map(x => Math.round(x / (passo * 2)) * passo * 2);
+    gl.uniform1f(U[1].passo, passo); gl.uniform2fv(U[1].centro, c); gl.uniform4f(U[1].buco, ...dentro, 0);
+    gl.drawElements(gl.TRIANGLES, ind.length, gl.UNSIGNED_SHORT, 0);
+    dentro = [...c, passo * G / 2 - passo * .5];
+  }
+  gl.useProgram(erba); gl.bindVertexArray(vuoto); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 6, 40000);
+}
+requestAnimationFrame(giro);
+})().catch(e => { console.error(e); document.getElementById('msg').textContent = 'La vista non è partita: ' + String(e.message || e).slice(0, 200); });
 </script></body></html>

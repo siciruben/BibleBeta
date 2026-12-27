@@ -125,7 +125,7 @@ async function sfoltisci(c) {
 const scarica = async (t, signal) => {
   const url = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${t.z}/${t.x}/${t.y}.png`;
   let c = null, r = null;
-  try { c = await caches.open('bibbia-tre-v1'); r = await c.match(url); } catch (e) {}
+  try { c = await caches.open('bibbia-tre-v1'); r = await (await caches.open('bibbia-israele-v1')).match(url) || await c.match(url); } catch (e) {}
   if (!r) {
     r = await fetch(url, { mode: 'cors', signal });
     if (!r.ok) throw new Error('quote ' + r.status);
