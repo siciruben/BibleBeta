@@ -46,8 +46,9 @@ async function costruisci(t, img, sole) {
   const hit = b => !(b[2] < tu - size * .1 || b[0] > tu + size * 1.1 || b[3] < tv - size * .1 || b[1] > tv + size * 1.1);
   const path = (list, closed) => { const q = new Path2D(); for (const r of list) { if (!hit(r.b)) continue; const a = r.p, m = a.length;
     if (!closed) { q.moveTo(X(a[0]), Y(a[1])); for (let i = 2; i < m - 2; i += 2) q.quadraticCurveTo(X(a[i]), Y(a[i + 1]), (X(a[i]) + X(a[i + 2])) / 2, (Y(a[i + 1]) + Y(a[i + 3])) / 2); q.lineTo(X(a[m - 2]), Y(a[m - 1])); continue; }
-    q.moveTo(X((a[m - 2] + a[0]) / 2), Y((a[m - 1] + a[1]) / 2));
-    for (let i = 0; i < m; i += 2) { const x = X(a[i]), y = Y(a[i + 1]), nx = X(a[(i + 2) % m]), ny = Y(a[(i + 3) % m]); q.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2); }
+    const P = i => [a[(i + m) % m], a[(i + 1 + m) % m]];
+    for (let i = 0; i < m; i += 2) { const p = P(i), verso = o => { const k = Math.min(.5, .0015 / (Math.hypot(o[0] - p[0], o[1] - p[1]) || 1)); return [X(p[0] + (o[0] - p[0]) * k), Y(p[1] + (o[1] - p[1]) * k)]; };
+      const s = verso(P(i - 2)), e = verso(P(i + 2)); if (i) q.lineTo(...s); else q.moveTo(...s); q.quadraticCurveTo(X(p[0]), Y(p[1]), ...e); }
     q.closePath(); } return q; };
   const land = path(D.land[lod], true), lakes = path(D.lakes[lod], true);
   wg.fillStyle = '#000'; wg.fillRect(0, 0, 256, 256);

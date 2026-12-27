@@ -24,14 +24,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 <body>
 <div id="sky"></div>
 <canvas id="c"></canvas>
-<div id="stat">v26 · prova: in attesa</div>
+<div id="stat">v27 · prova: in attesa</div>
 <div id="msg">Carico il terreno…</div>
 <a class="b" id="back" href="index.html">Torna alla mappa</a>
 <button class="b" id="north" type="button">Nord in alto</button>
-<a class="b" id="prova" href="3d-materiali.html" style="right:12px;top:calc(92px + env(safe-area-inset-top,0px))">Prova materiali</a>
-<div id="note">Disegno illustrativo sul terreno di oggi, rilievi accentuati: non è una foto. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
+<div id="note">Disegno illustrativo sul terreno di oggi, rilievi accentuati: non è una foto. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Materiali: Poly Haven (CC0). Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
 <script src="stile.js?v=5"></script>
-<script src="tre-lavoro.js?v=5"></script>
+<script src="tre-lavoro.js?v=6"></script>
 <script>
 'use strict';
 (async () => {
@@ -113,22 +112,26 @@ void main(){
   // clima approssimativo: secco a sud e nell'entroterra d'oriente, verde a nord e sui monti
   float sud=1.-smoothstep(30.6,33.4,lat+n1*.8), est=smoothstep(35.9,37.6,lon+n1)*(1.-smoothstep(36.,38.5,lat));
   float arido=clamp(max(sud,est)+(1.-smoothstep(33.,38.,lat))*.18-smoothstep(900.,1800.,q)*.35,0.,1.);
+  float tropico=1.-smoothstep(10.,18.,lat+n1*2.), alto=smoothstep(1300.,2300.,q)*(1.-smoothstep(16.,20.,lat));
+  arido*=1.-clamp(tropico+alto*.8,0.,1.);
   // suolo
   vec3 col=mix(${f3(C.suolo)},${f3(C.sabbia)},arido);
   col=mix(col,${f3(C.ocra)},clamp(n1*1.4+n2*.5,0.,1.)*.7);
+  arido*=smoothstep(11.,17.,lat+n1);
+  arido*=1.-.7*smoothstep(1400.,2400.,q)*(1.-smoothstep(16.,19.,lat));
   float veg=(1.-arido)*clamp(.5+n1*.7+n2*.9+conca*.5+smoothstep(36.,44.,lat)*.35-ripido*.5,0.,1.);
   col=mix(col,${f3(C.verde)},veg*.85);
   col=mix(col,${f3(C.bosco)},veg*clamp(n2*1.6+n3*1.2+smoothstep(300.,900.,q)*.35-.25,0.,1.));
   // roccia sui versanti e sulle creste; nel deserto e' piu' scura, con strati
   float strati=det(vec2(q*.022+n2*.8,q*.003),1.);
   float roc=clamp((ripido-.09+arido*.03+n2*.08+n3*.06)*5.+cresta*.7,0.,1.);
-  vec3 roccia=mix(${f3(C.roccia)},${f3(C.rocciaScura)},clamp(arido*.75+strati*.2+n3*.4+n2*.2,0.,1.));
+  vec3 roccia=mix(${f3([176, 143, 106])},${f3([134, 104, 76])},clamp(arido*.75+strati*.2+n3*.4+n2*.2,0.,1.));
   col=mix(col,roccia,roc);
   // letti dei torrenti e conche: sabbia e ghiaia chiare; nelle zone verdi, vegetazione fitta
   float letto=clamp(valle*(1.3+n3*.6)-.15,0.,1.);
   col=mix(col,mix(${f3(C.bosco)},${f3(C.ghiaia)},smoothstep(.15,.7,arido)),letto*.8);
   // nelle terre secche i grandi fiumi hanno sponde verdi
-  float sponda=smoothstep(.004,.06,textureLod(W,vt,4.5).g)*(1.-smoothstep(.04,.15,ripido));
+  float sponda=smoothstep(.01,.12,textureLod(W,vt,3.).g)*(1.-smoothstep(.04,.15,ripido));
   col=mix(col,mix(${f3(C.verde)},${f3(C.bosco)},clamp(n3+.4,0.,1.)),sponda*arido*.85);
   // solchi di erosione sui pendii e ciuffi sparsi
   float solco=1.-abs(det(wp+vec2(n2*.25),3.4)+det(wp,8.)*.35);
@@ -138,12 +141,12 @@ void main(){
   col=mix(col,${f3(C.neve)},smoothstep(2200.,2700.,q+n2*250.-valle*300.-ripido*200.));
   col=mix(col,${f3(C.riva)},clamp(m.b*1.7-.75,0.,1.)*.7);
   // luce: pendenza vera accentuata, ombre portate, cielo nelle parti in ombra
-  vec2 gd=g*rilievo+vec2(det(wp,6.)-det(wp+17.,6.),det(wp+5.,6.)-det(wp+41.,6.))*(.06+roc*.35);
+  vec2 gd=g*rilievo+vec2(det(wp,6.)-det(wp+17.,6.),det(wp+5.,6.)-det(wp+41.,6.))*(.025+roc*.12);
   vec3 Nn=normalize(vec3(-gd.x,1.,-gd.y));
-  float sole=max(dot(Nn,vec3(${L.map(x => x.toFixed(4)).join()})),0.)*(1.-m.a*.85);
-  float occl=clamp(1.+(d4.a-.502)*.8+(d4.b-.502)*.7,.6,1.2);
-  col*=(vec3(${T.luce.ombra.join()})*(.7+.3*Nn.y)+vec3(${T.luce.sole.map(x => x.toFixed(3)).join()})*sole)*occl;
-  o=vec4(col, m.r<.5 ? d4.a : 0.);       // nell'acqua la trasparenza conserva la profondita'
+  float sole=max(dot(Nn,vec3(${L.map(x => x.toFixed(4)).join()})),0.)*(1.-m.a*.35);
+  float occl=clamp(1.+(d4.a-.502)*.5+(d4.b-.502)*.4,.82,1.12);
+  col*=(vec3(.68,.72,.84)*(.75+.25*Nn.y)+vec3(1.09,.97,.78)*sole)*occl;
+  o=vec4(col,roc);
 }`, ['tile', 'ph', 'S', 'W', 'rilievo', 'passo']);
 
 /* 2) a ogni fotogramma: solo immagine pronta, acqua, ricostruzione provvisoria e foschia */
@@ -155,38 +158,77 @@ void main(){ vt=t; vec2 c=clamp((t-cella.xy)/cella.z,0.,1.);
   float k=nuovo*(1.-max(max(b.x,b.y),max(b.z,b.w)));
   vp=vec3(p.x+off.x, mix(y0,p.y,k)*ex+off.y, p.z+off.z); gl_Position=P*vec4(vp,1.); }`, `#version 300 es
 precision highp float; in vec2 vt; in vec3 vp; uniform sampler2D B, W, G; uniform vec3 eye, sub; uniform float far, finta, nuovo; uniform vec4 lati, orlo; uniform vec3 cella; uniform vec2 ph; out vec4 o;
+uniform mediump sampler2DArray M; uniform highp ivec2 orgI[6]; uniform highp vec2 orgF[6];
 ${RUMORE}
+/* Ogni foto e' stesa a tasselli esagonali: ognuno prende un pezzo diverso, girato a caso, e sfuma nei vicini.
+   Cosi' non si riconosce nessuna ripetizione. */
+const mat2 SGHEMBO=mat2(1.,0.,-.57735027,1.15470054), DRITTO=mat2(1.,0.,.5,.8660254);
+vec3 caso(ivec2 c,int k){
+  uvec3 q=uvec3(uvec2(c),uint(k)+7u)*1664525u+1013904223u;
+  q.x+=q.y*q.z; q.y+=q.z*q.x; q.z+=q.x*q.y; q^=q>>16u; q.x+=q.y*q.z; q.y+=q.z*q.x; q.z+=q.x*q.y;
+  return vec3(q>>8u)/16777216.;
+}
+/* aggiunge a ris la foto di ogni materiale (colonne: roccia, sabbia, ghiaia, erba; righe: chiaro, pendenza est, pendenza sud) */
+void stendi(int k, float T, vec2 ddx, vec2 ddy, vec4 peso, float forza, inout mat4x3 ris){
+  vec2 uv=vp.xz/T, gx=ddx/T, gy=ddy/T;
+  vec2 sk=SGHEMBO*uv*3.4641016+orgF[k], cella=floor(sk), f=fract(sk);
+  float z=1.-f.x-f.y;
+  ivec2 id[3]; vec3 b;
+  if(z>0.){ b=vec3(z,f.y,f.x); id[0]=ivec2(0); id[1]=ivec2(0,1); id[2]=ivec2(1,0); }
+  else { b=vec3(-z,1.-f.y,1.-f.x); id[0]=ivec2(1); id[1]=ivec2(1,0); id[2]=ivec2(0,1); }
+  b=b*b*b; b=b*b; b/=b.x+b.y+b.z;
+  for(int i=0;i<3;i++){
+    if(b[i]<.02) continue;
+    vec3 h=caso(orgI[k]+ivec2(cella)+id[i],k);
+    float a=h.z*6.2831853, c=cos(a), s=sin(a); mat2 R=mat2(c,s,-s,c);
+    vec2 centro=DRITTO*(cella+vec2(id[i])-orgF[k])/3.4641016;
+    vec2 q=R*(uv-centro)+h.xy, qx=R*gx, qy=R*gy;
+    for(int m=0;m<4;m++){
+      if(peso[m]<.04 && !(m==2 && peso[1]>.2)) continue;
+      vec3 t=textureGrad(M,vec3(q+float(m)*.37,float(m)),qx,qy).rgb;
+      vec2 n=(t.gb*2.-1.)*vec2(1.,-1.);
+      ris[m]+=vec3(t.r-.5, n*R)*b[i]*forza;
+    }
+  }
+}
 void main(){
   vec3 d=vp-eye; float dist=length(d); vec3 v=-d/dist; vec2 w=vp.xz+ph; px=max(length(fwidth(vp.xz))*.7,1e-4);
-  vec4 m=texture(W,vt), base=texture(B,vt);
+  vec4 m=texture(W,vt); vec3 col=texture(B,vt).rgb;
   vec2 cc=clamp((vt-cella.xy)/cella.z,0.,1.);
   vec4 bb4=lati*(1.-smoothstep(vec4(0.),vec4(.22),vec4(cc.x,1.-cc.x,cc.y,1.-cc.y)));
   float misto=nuovo*(1.-max(max(bb4.x,bb4.y),max(bb4.z,bb4.w)));
-  if(misto<1.) base=mix(texture(G,sub.xy+vt*sub.z),base,misto);
-  vec3 col=base.rgb;
-  col*=1.+det(w,14.)*.08;
+  if(misto<1.) col=mix(texture(G,sub.xy+vt*sub.z).rgb,col,misto);
+  float bordo0=max(fwidth(m.r),.02), terra=smoothstep(.5-bordo0,.5+bordo0,m.r);
+  vec2 ddx=dFdx(vp.xz), ddy=dFdy(vp.xz);
+  float pxm=max(sqrt(length(ddx)*length(ddy)),1e-5);
+  float scala=clamp(log2(pxm*900.)*.5,-1.,3.999);            // grana sempre della misura giusta, vicino e lontano
+  float quanto=(1.-smoothstep(3.,4.,log2(pxm*900.)*.5))*terra;
+  if(quanto>0.){
+    float roc=texture(B,vt).a; if(nuovo<1.) roc=mix(texture(G,sub.xy+vt*sub.z).a,roc,nuovo);
+    float macchie=det(w,.55)+det(w,2.1)*.6, verde=clamp((col.g-col.r*.94)*9.,0.,1.);
+    float ghiaia=clamp(smoothstep(.02,.3,roc)*.8+smoothstep(.15,.65,macchie),0.,1.)*(1.-roc);
+    vec4 peso=vec4(roc, 0., ghiaia*(1.-verde), verde*(1.-roc*.7));
+    peso.y=max(1.-peso.x-peso.z-peso.w,0.);
+    int k=int(floor(scala)); float t=smoothstep(.2,.8,scala-float(k));
+    mat4x3 ris=mat4x3(0.);
+    stendi(k+1,pow(4.,float(k)),ddx,ddy,peso,1.-t,ris);
+    stendi(k+2,pow(4.,float(k+1)),ddx,ddy,peso,t,ris);
+    // il materiale piu' "alto" emerge: passaggi frastagliati, non sfumature
+    vec4 p=peso*exp(vec4(ris[0].x,ris[1].x,ris[2].x,ris[3].x)*5.*step(vec4(.04),peso)); p/=p.x+p.y+p.z+p.w;
+    vec3 d3=ris*p;
+    d3=mix(d3,ris[2],p.y*smoothstep(-.35,.45,det(w,1.1)+det(w,4.3)*.5));
+    float luce=dot(d3.yz,vec2(${L[0].toFixed(4)},${L[2].toFixed(4)}));
+    float contrasto=dot(p,vec4(.85,.42,.85,.8));
+    float chiaro=.93+d3.x*contrasto+luce*dot(p,vec4(.75,.25,.6,.45));
+    vec3 tinta=mix(vec3(.94,.97,1.05),vec3(1.06,1.,.92),clamp(.5+luce*2.,0.,1.));   // al sole caldo, in ombra freddo
+    col*=mix(vec3(1.),max(chiaro,.62)*tinta,quanto);
+    col*=1.+det(w,.3)*.07*quanto;
+  }
   if(finta>0.){        // dati non ancora dettagliati: rugosita' e solchi inventati
     float a=1.-abs(det(w+vec2(det(w,.15),det(w+9.,.15))*2.,.35)), b=1.-abs(det(w,1.3));
     float c=1.-abs(det(w+vec2(.12,.05),.35));
     col*=1.+finta*((a-c)*.4+(b*b-.45)*.1);
   }
-  // da vicinissimo: sassi, zolle e cespugli nitidi, calcolati pixel per pixel (illustrativi)
-  float vicino=1.-smoothstep(.016,.05,px);
-  if(vicino>0. && m.r>.45){
-    float verde=clamp((col.g-col.r)*9.+.45,0.,1.);
-    vec2 s=vec2(${L[0].toFixed(4)},${L[2].toFixed(4)});                   // verso il sole
-    vec2 q=w+vec2(det(w,9.),det(w+5.,9.))*.05;
-    mat2 r1=mat2(.8,.6,-.6,.8), r2=mat2(.28,.96,-.96,.28);                // scale ruotate: niente trama regolare
-    float z=det(q,14.), a=det(r1*q+9.,42.), b=det(r2*q+17.,120.), c=det(q+3.,330.);
-    float luce=(z-det(q+s*.012,14.))*.45+(a-det(r1*(q+s*.004)+9.,42.))*.3+(b-det(r2*(q+s*.0015)+17.,120.))*.18;   // rilievo minuto illuminato
-    float ciuffi=smoothstep(.2,.38,det(r2*q+41.,75.)+b*.35+z*.15)*verde;
-    float sassi=smoothstep(.34,.5,det(r1*q+77.,100.)+c*.25)*(1.-verde);
-    vec3 fine=col*(1.+luce*.3+z*.07+a*.1+b*.1+c*.14);
-    fine=mix(fine,fine*vec3(.55,.67,.45),ciuffi*.8);
-    fine=mix(fine,fine*1.28+.025,sassi*.65);
-    col=mix(col,fine,vicino);
-  }
-  col=max(mix(vec3(dot(col,vec3(.299,.587,.114))),col,1.14),0.);           // colori un po' piu' vivi
   float bordo=max(fwidth(m.r),.02), acqua=1.-smoothstep(.5-bordo,.5+bordo,m.r), fiume=smoothstep(.25,.6,m.g)*(1.-clamp(finta*2.5,0.,1.));      // sui dati grossi il fiume sembrerebbe un lago
   float riva=textureLod(W,vt,2.5).b;
   col*=1.-.2*smoothstep(.22,.5,riva)*(1.-acqua);                             // terra bagnata
@@ -229,9 +271,20 @@ void main(){
   a=max(a,1.-smoothstep(0.,clamp(far*.6,40.,400.),min(om.x,om.y)));            // il mondo finisce nella foschia, senza taglio netto
   a=max(a,.32*(1.-exp(-max(dist-6.,0.)/110.)));
   o=vec4(mix(col,mix(${f3(T.foschia.vicina)},${f3(T.foschia.colore)},a),a),1.);
-}`, ['P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph', 'lati', 'cella', 'orlo']);
+}`, ['P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph', 'lati', 'cella', 'orlo', 'M', 'orgI[0]', 'orgF[0]']);
 gl.useProgram(cuoci.p); gl.uniform1i(cuoci.u.S, 0); gl.uniform1i(cuoci.u.W, 1);
-gl.useProgram(mostra.p); gl.uniform1i(mostra.u.B, 0); gl.uniform1i(mostra.u.W, 1); gl.uniform1i(mostra.u.G, 2);
+gl.useProgram(mostra.p); gl.uniform1i(mostra.u.B, 0); gl.uniform1i(mostra.u.W, 1); gl.uniform1i(mostra.u.G, 2); gl.uniform1i(mostra.u.M, 3);
+/* le quattro foto dei materiali */
+try {
+  const foto = await Promise.all([0, 1, 2, 3].map(i => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'mat/m' + i + '.jpg'; })));
+  const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D_ARRAY, x);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, 512, 512, 4);
+  foto.forEach((im, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, 512, 512, 1, gl.RGBA, gl.UNSIGNED_BYTE, im));
+  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  if (aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+  gl.activeTexture(gl.TEXTURE0);
+} catch (e) { return fail('Non riesco a caricare i materiali. Controlla la connessione.'); }
 const fbo = gl.createFramebuffer();
 
 function texture(data, mip = true) {
@@ -299,7 +352,7 @@ const diretto = q => self.riquadro(q.t, T.sole, q.k, q.piano).then(o => arrivato
 if (window.Worker && window.OffscreenCanvas && window.createImageBitmap) {
   try {
     workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => {
-      const w = new Worker('tre-lavoro.js?v=5');
+      const w = new Worker('tre-lavoro.js?v=6');
       w.onmessage = e => arrivato(e.data.k, e.data.o, e.data.errore, e.data.annullato);
       w.onerror = () => { workers = []; [...pending.values()].forEach(diretto); };      // ripiego: si lavora nella pagina
       return w;
@@ -386,7 +439,7 @@ function conta(manca) {
   else prima = 0;
   if (manca && !inizio) inizio = ora;
   if (!manca && inizio && !moving) { secondi = (ora - inizio) / 1000; inizio = 0; }
-  const txt = 'v26 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
+  const txt = 'v27 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
   if (stat.textContent !== txt) stat.textContent = txt;
 }
 let ultimoU = cam.u, ultimoV = cam.v, dirU = 0, dirV = 0;
@@ -477,6 +530,12 @@ function render() {
   gl.uniform2f(U.ph, (cam.u * M) % 2048, (cam.v * M) % 2048);
   const orlo = [mondo.u0, mondo.v0, mondo.u1, mondo.v1].map((c, i) => (Math.floor(c * bb5) + (i > 1 ? 1 : 0)) / bb5);
   gl.uniform4f(U.orlo, (orlo[0] - cam.u) * M, (orlo[1] - cam.v) * M, (orlo[2] - cam.u) * M, (orlo[3] - cam.v) * M);
+  const orgI = new Int32Array(12), orgF = new Float32Array(12);
+  for (let i = 0; i < 6; i++) {
+    const q = 3.4641016 / 4 ** (i - 1), x = cam.u * M * q, y = cam.v * M * q, a = x - .57735027 * y, b = 1.15470054 * y;
+    orgI[2 * i] = Math.floor(a); orgI[2 * i + 1] = Math.floor(b); orgF[2 * i] = a - Math.floor(a); orgF[2 * i + 1] = b - Math.floor(b);
+  }
+  gl.uniform2iv(U['orgI[0]'], orgI); gl.uniform2fv(U['orgF[0]'], orgF);
   const disegnati = new Map();                       // area disegnata -> livello di dettaglio
   const area = (t, q) => q === undefined || q < 0 ? [t.z, t.x, t.y] : [t.z + 1, 2 * t.x + (q & 1), 2 * t.y + (q >> 1)];
   for (const [t, , q] of list) disegnati.set(area(t, q).join('/'), t.z);
@@ -663,7 +722,6 @@ for (const [t, giu, az] of [['+', 190, () => zoomVerso(cv.clientWidth / 2, cv.cl
 }
 document.getElementById('north').onclick = () => { slancio = vola = null; cam.yaw = 0; draw(); };
 const qui = () => `${(cam.u * 360 - 180).toFixed(4)}_${(latOf(cam.v) * 180 / Math.PI).toFixed(4)}_${Math.round(cam.dist)}`;
-document.getElementById('prova').addEventListener('click', e => { e.preventDefault(); location.href = '3d-materiali.html#' + qui(); });
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('La vista 3D si è interrotta. Ricarica la pagina oppure torna alla mappa.'); });
 addEventListener('resize', draw);
 window.__tre = { cam, sotto, vista, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };
