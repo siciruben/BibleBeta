@@ -5,6 +5,21 @@
 const N = 64, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const mu = lo => (lo + 180) / 360, mv = la => { const s = Math.sin(la * Math.PI / 180); return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
 const M = 40075 * Math.cos(33 * Math.PI / 180);
+/* Mar Morto: toglie le punte d'acqua sottili che entrano nella terra (difetti del contorno): bocca stretta, giro lungo */
+function senzaPunte(r) {
+  const lon = (r.b[0] + r.b[2]) * 180 - 180;
+  if (lon < 35.3 || lon > 35.7 || r.b[1] > mv(31) || r.b[3] < mv(31.85)) return r;
+  let P = []; for (let i = 0; i < r.p.length; i += 2) P.push([r.p[i], r.p[i + 1]]);
+  const area = Q => Q.reduce((s, a, i) => { const b = Q[(i + 1) % Q.length]; return s + (a[0] - Q[0][0]) * (b[1] - Q[0][1]) - (b[0] - Q[0][0]) * (a[1] - Q[0][1]); }, 0);
+  const km = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * M, verso = Math.sign(area(P));
+  for (let i = 0; i < P.length; i++) {
+    let giro = 0, fino = 0;
+    for (let j = i + 1; j < P.length && giro < 20; j++) { giro += km(P[j - 1], P[j]); const bocca = km(P[i], P[j]);
+      if (j > i + 1 && bocca < .9 && giro > 1.5 && giro > 4 * bocca && Math.sign(area(P.slice(i, j + 1))) === verso) fino = j; }
+    if (fino) P.splice(i + 1, fino - i - 1);
+  }
+  return { p: Float64Array.from(P.flat()), b: r.b };
+}
 const canvas = () => { if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(256, 256); const c = document.createElement('canvas'); c.width = c.height = 256; return c; };
 let dati = null, wg = null, wc = null;
 function prepara() {
@@ -16,7 +31,7 @@ function prepara() {
     const flat = o => typeof o[0] === 'number' ? [o] : o.flatMap(flat);
     wg = canvas().getContext('2d', { willReadFrequently: true });
     const [o, s, e, n] = base.bbox, g = .25;      // fuori da qui le coste dei dati non ci sono
-    return { dentro: [mu(o + g), mv(n - g), mu(e - g), mv(s + g)], land: base.land.map(l => flat(l).map(unpack)), lakes: base.lakes.map(l => flat(l).map(unpack).filter(r => { const lon = (r.b[0] + r.b[2]) * 180 - 180, v = (r.b[1] + r.b[3]) / 2;
+    return { dentro: [mu(o + g), mv(n - g), mu(e - g), mv(s + g)], land: base.land.map(l => flat(l).map(unpack)), lakes: base.lakes.map(l => flat(l).map(unpack).map(senzaPunte).filter(r => { const lon = (r.b[0] + r.b[2]) * 180 - 180, v = (r.b[1] + r.b[3]) / 2;
       return !(lon > 43 && lon < 44.2 && v > mv(33.4) && v < mv(32.2)); })),      /* niente invasi moderni: lago Razzaza, presso Babilonia */ rivers: base.rivers.map(r => ({ s: r.s, ...unpack(r.p) })) };
   }).catch(e => { dati = null; throw e; }));
 }

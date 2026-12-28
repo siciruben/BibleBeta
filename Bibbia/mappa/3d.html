@@ -31,6 +31,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 body::before,body::after{content:"";position:fixed;z-index:2;left:0;right:0;height:0;background:#000;transition:height .8s ease;pointer-events:none}
 body::before{top:0}body::after{bottom:0}
 .cine body::before,.cine body::after{height:max(52px,8vh)}
+.dentro #ciak,.senzanomi .lb{display:none!important}
 .cine .lb,.cine .b,.cine #stat{display:none!important}
 .cine #note{text-shadow:none;opacity:.65;font-size:9px}
 .cine #ciak{opacity:.55;bottom:calc(var(--giu,0px) + max(60px,9vh))}
@@ -44,7 +45,7 @@ body::before{top:0}body::after{bottom:0}
 <div id="msg">Carico il terreno…</div>
 <div id="note">W A S D: muovi · Frecce: cambia visuale · Maiusc: veloce. C: cinema. Disegno illustrativo sul terreno di oggi, rilievi accentuati: non è una foto. Suolo: © ESA WorldCover 2021, dati Copernicus Sentinel modificati. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Materiali: Poly Haven (CC0). Terreno da lontano: Natural Earth. Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
 <script src="stile.js?v=foto2"></script>
-<script src="tre-lavoro.js?v=11"></script>
+<script src="tre-lavoro.js?v=12"></script>
 <script>
 'use strict';
 const dentro = new URLSearchParams(location.search).has('dentro');
@@ -418,7 +419,7 @@ void main(){
   float banchi=clamp(.65+nz(w*.035+vento*.03)*.6+nz(w*.11)*.3,0.,1.);
   float bassa=exp(-max(quota+.15,0.)/.32)*smoothstep(far*.2,far*1.1,dist)*banchi;
   c=mix(c,orizzonte(raggio)*vec3(1.02,1.,.99),bassa*.34*(1.-a));
-  o=vec4(c,0.);          // alfa 0: non e' cielo (serve ai raggi di sole)
+  o=vec4(c,-acqua*(1.-a));          // alfa <= 0: non e' cielo (serve ai raggi di sole)
 }`, ['K', 'P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph', 'lati', 'cella', 'orlo', 'M', 'orgI[0]', 'orgF[0]', 'NT', 'NL', 'NM', 'qui', 'rT', 'rL', 'natura', 'tempo']);
 gl.useProgram(cuoci.p); gl.uniform1i(cuoci.u.S, 0); gl.uniform1i(cuoci.u.W, 1); gl.uniform1i(cuoci.u.V, 14);
 gl.useProgram(mostra.p); gl.uniform1i(mostra.u.B, 0); gl.uniform1i(mostra.u.W, 1); gl.uniform1i(mostra.u.G, 2); gl.uniform1i(mostra.u.M, 3); gl.uniform1i(mostra.u.K, 4); gl.uniform1i(mostra.u.NT, 5); gl.uniform1i(mostra.u.NL, 6); gl.uniform1i(mostra.u.NM, 7);
@@ -467,10 +468,21 @@ const allarga = programma(SCHERMO, FS(`
   o=vec4(c/16.,1.);`), ['A', 'pass']);
 const raggi = programma(SCHERMO, FS(`
   vec2 passo=(sole.xy-vt)/48.; vec2 q=vt+passo*fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
-  float s=0., peso=1.; for(int i=0;i<48;i++){ s+=texture(A,clamp(q,0.,1.)).a*peso; q+=passo; peso*=.965; }
+  float s=0., peso=1.; for(int i=0;i<48;i++){ s+=max(texture(A,clamp(q,0.,1.)).a,0.)*peso; q+=passo; peso*=.965; }
   o=vec4(vec3(min(s/20.,1.)*sole.z),1.);`), ['A', 'sole']);
 const finale = programma(SCHERMO, FS(`
   vec3 c=texture(A,vt).rgb;
+  float bagnato=clamp(-texture(A,vt).a,0.,1.);
+  if(bagnato>.01){     // riflesso: si risale fino alla riva e si specchia quello che c'e' sopra
+    float y=vt.y, passo=.004; bool riva=false;
+    for(int i=0;i<48;i++){ y+=passo; passo*=1.04; if(y>1.) break; if(texture(A,vec2(vt.x,y)).a>-.3){ riva=true; break; } }
+    if(riva){
+      float giu=y-vt.y, onda=sin(vt.y*610.+grana*.7+sin(vt.x*83.))*.6+sin(vt.y*1370.-grana+vt.x*190.)*.4;
+      vec4 sp=texture(A,vec2(vt.x+onda*(.0012+giu*.02), y+giu*.9+onda*.002));
+      float terra=step(-.2,sp.a)*(1.-step(.5,sp.a));
+      c=mix(c,sp.rgb*vec3(.72,.82,.92),terra*bagnato*.62*(1.-smoothstep(.03,.22,giu)));
+    }
+  }
   c+=texture(B,vt).rgb*.24;
   c+=vec3(1.,.72,.42)*texture(R,vt).r*.26*(1.-c*.75);
   c=mix(c,.70+.28*(1.-exp(-(c-.70)/.28)),step(.70,c));              // spalla morbida: le luci non si bruciano
@@ -527,7 +539,19 @@ function ritocca(sx, sy, forza) {
 
 /* ---- modalita' cinema: giro lento intorno al punto guardato, nuvole e acqua in movimento, fasce nere.
    Qualsiasi tocco o tasto la ferma. A riposo la mappa continua a ridisegnarsi solo quando serve. ---- */
-let cine = null, tempo = 0;
+let cine = null, tempo = 0, senzaNomi = false, reg = null;
+/* registrazione: ogni fotogramma del disegno (senza pulsanti ne' scritte) viene copiato in un quadro Full HD, 30 al secondo */
+function registra() {
+  const q = document.createElement('canvas'), vert = cv.clientHeight > cv.clientWidth;
+  q.width = vert ? 1080 : 1920; q.height = vert ? 1920 : 1080;
+  const g = q.getContext('2d'), tipo = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+  const flusso = q.captureStream(30), mr = new MediaRecorder(flusso, { mimeType: tipo, videoBitsPerSecond: 14e6 }), pezzi = [];
+  mr.ondataavailable = e => e.data.size && pezzi.push(e.data);
+  const finito = new Promise(ok => mr.onstop = () => ok(new Blob(pezzi, { type: tipo.split(';')[0] })));
+  reg = { copia() { const k = Math.max(q.width / cv.width, q.height / cv.height), w = cv.width * k, h = cv.height * k; g.drawImage(cv, (q.width - w) / 2, (q.height - h) / 2, w, h); } };
+  mr.start(1000); draw();
+  return { est: tipo.includes('mp4') ? 'mp4' : 'webm', tipo: tipo.split(';')[0], ferma() { reg = null; mr.stop(); flusso.getTracks().forEach(t => t.stop()); draw(); return finito; } };
+}
 const ciak = document.createElement('button');
 ciak.type = 'button'; ciak.id = 'ciak'; ciak.textContent = 'Cinema'; ciak.setAttribute('aria-pressed', 'false'); ciak.title = 'Ripresa cinematografica (C)';
 document.body.append(ciak);
@@ -536,7 +560,7 @@ function cinema(on) {
   document.documentElement.classList.toggle('cine', on); ciak.setAttribute('aria-pressed', on); ciak.textContent = on ? 'Ferma' : 'Cinema';
   if (on) { riaggancia(); slancio = vola = meta = null; cine = { t: performance.now(), prima: cam.pitch }; }
   else { const p = cine.prima; cine = null; meta = { pitch: p }; }
-  mosso();
+  mosso(); window.__tre && window.__tre.suCinema && window.__tre.suCinema(on);
 }
 ciak.onclick = () => cinema(!cine);
 for (const t of ['pointerdown', 'wheel']) cv.addEventListener(t, () => cinema(false), { capture: true, passive: true });
@@ -637,7 +661,7 @@ const diretto = q => self.riquadro(q.t, T.sole, q.k, q.piano).then(o => arrivato
 if (window.Worker && window.OffscreenCanvas && window.createImageBitmap) {
   try {
     workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => {
-      const w = new Worker('tre-lavoro.js?v=11');
+      const w = new Worker('tre-lavoro.js?v=12');
       w.onmessage = e => arrivato(e.data.k, e.data.o, e.data.errore, e.data.annullato);
       w.onerror = () => { workers = []; [...pending.values()].forEach(diretto); };      // ripiego: si lavora nella pagina
       return w;
@@ -754,7 +778,7 @@ function render() {
   queued = false; frameNo++;
   for (let n = moving ? 1 : 2; n > 0 && ready.length; n--) { const [q, o] = ready.shift(); loading--; if (!(q.piano && q.t.vero)) upload(q.t, o, q.piano); }
   applica(); gira_cinema(); limita();
-  const dpr = Math.min(devicePixelRatio || 1, moving ? 1.25 : cine ? 1.5 : 2.5);
+  const dpr = reg ? Math.min(2.5, 1920 / Math.max(cv.clientWidth, cv.clientHeight, 1)) : Math.min(devicePixelRatio || 1, moving ? 1.25 : cine ? 1.5 : 2.5);
   const { pitch, ex, ty, eye, X, Y, Z, W, H, fx, fy } = vista(), { dist } = cam;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   { const s = vista().serve, a = cam.alza || 0; cam.alza = a + (s - a) * (s > a ? .2 : .06); if (Math.abs(s - a) > .02) draw(); else cam.alza = s; }
@@ -892,6 +916,7 @@ function render() {
   for (const p of vedi ? PL.filter(p => stato(p) === 2).concat(PL) : PL) {
     if (k >= 140) break;
     const come = stato(p); if (!come) continue;
+    if (senzaNomi) continue;
     const x0 = (p.u - cam.u) * M, z0 = (p.v - cam.v) * M;
     if (Math.hypot(x0, z0) > dist * 6 + 20) continue;
     const y0 = ground(p.u, p.v) * ex, w = P[3] * x0 + P[7] * y0 + P[11] * z0 + P[15];
@@ -908,7 +933,8 @@ function render() {
   }
   for (; k < pool.length; k++) pool[k].style.display = 'none';
   sweep();
-  if (ready.length || sfuma || vola || slancio || cine) draw();
+  if (reg) reg.copia();             // subito dopo il disegno, finche' l'immagine e' ancora leggibile
+  if (ready.length || sfuma || vola || slancio || cine || reg) draw();
 }
 
 /* terreno naturale visto da lontano: arriva dopo, senza far aspettare la mappa */
@@ -1172,7 +1198,7 @@ function inclina(u, v, dist, c, fine, ms) {
   const passo = ora => { const t = clamp((ora - t0) / ms, 0, 1); metti(t * t * (3 - 2 * t)); if (t < 1) volo = requestAnimationFrame(passo); };
   volo = requestAnimationFrame(passo);
 }
-window.__tre = { posa, scala, inclina, cinema, dallAlto: () => vista().pitch > 1.2, piega: () => cinema(false) || gira({ pitch: vista().pitch > 1.2 ? .45 : 1.5 }), aSchermo: id => scritte.some(s => s.id === id), vai, rotta: () => -cam.yaw, nord: () => { cinema(false); toccata = true; gira({ yaw: 0 }); }, mossa: () => toccata, zoom: f => { cinema(false); toccata = true; zoomVerso(cv.clientWidth / 2, cv.clientHeight / 2, f, 180); }, cam, sotto, vista, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };
+window.__tre = { registra, nomi: () => { senzaNomi = !senzaNomi; document.documentElement.classList.toggle('senzanomi', senzaNomi); draw(); return senzaNomi; }, posa, scala, inclina, cinema, dallAlto: () => vista().pitch > 1.2, piega: () => cinema(false) || gira({ pitch: vista().pitch > 1.2 ? .45 : 1.5 }), aSchermo: id => scritte.some(s => s.id === id), vai, rotta: () => -cam.yaw, nord: () => { cinema(false); toccata = true; gira({ yaw: 0 }); }, mossa: () => toccata, zoom: f => { cinema(false); toccata = true; zoomVerso(cv.clientWidth / 2, cv.clientHeight / 2, f, 180); }, cam, sotto, vista, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };
 draw();
 })().catch(e => { console.error(e); const m = document.getElementById('msg'); m.hidden = false; m.textContent = 'La vista 3D non è partita. La mappa normale funziona come sempre.'; });
 </script>

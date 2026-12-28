@@ -385,6 +385,10 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
 .vframe{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;background:#222a33}
 .vframe[hidden]{display:none}
 #ctl #bussola[hidden],#ctl #piega[hidden]{display:none}
+#ctl .solo3d{display:none}
+body.vista-tre #ctl .solo3d{display:grid}
+#ctl #rec.on{background:#c0392b;color:#fff;animation:rec 1s ease-in-out infinite alternate}
+@keyframes rec{to{opacity:.6}}
 #ctl #piega{font:700 14px Inter,system-ui,sans-serif}
 body.vista #scale,body.vista #attr{display:none!important}
 body.vista #ctl #only,body.vista #ctl #pen,body.vista #ctl #route,body.vista #ctl #shot{display:none!important}
@@ -427,6 +431,9 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
     <button class="cb" id="pen" aria-pressed="false" aria-label="Evidenziatore" title="Evidenziatore"><svg class="i" viewBox="0 0 24 24"><path d="M15 4l5 5-9 9H6v-5zM4 21h16"/></svg></button>
     <button class="cb" id="route" aria-pressed="false" aria-label="Disegna un percorso" title="Disegna un percorso"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg></button>
     <button class="cb" id="shot" aria-label="Salva l’immagine della mappa" title="Salva l’immagine della mappa"><svg class="i" viewBox="0 0 24 24"><path d="M4 8.500a2 2 0 0 1 2-2h1.500l1.500-2h6l1.500 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.500" r="3.500"/></svg></button>
+    <button class="cb solo3d" id="cine" aria-pressed="false" aria-label="Cinema" title="Cinema (C)"><svg class="i" viewBox="0 0 24 24"><path d="M4 10h16v10H4zM4 10l-1-4 15-3 1 4zM8 5l3 4M13 4l3 4"/></svg></button>
+    <button class="cb solo3d" id="rec" aria-pressed="false" aria-label="Registra video" title="Registra video"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg></button>
+    <button class="cb solo3d" id="nomi" aria-pressed="false" aria-label="Nascondi le scritte" title="Nascondi le scritte"><svg class="i" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-7 7zM7.5 8.5h.01"/></svg></button>
   </div>
 
   <div id="layers" hidden role="dialog" aria-label="Livelli e legenda">
@@ -472,7 +479,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 </div>
 
 <script src="stile.js?v=5"></script>
-<script src="viste.js?v=7"></script>
+<script src="viste.js?v=8"></script>
 <script>
 'use strict';
 (() => {

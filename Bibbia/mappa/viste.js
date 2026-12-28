@@ -118,8 +118,36 @@ window.creaViste = function (M) {
     const c = centro(), s = 256 * 2 ** S.z; return { u: S.u + (c.x - S.W / 2) / s, v: S.v + (c.y - S.H / 2) / s, d: km(S.z) };
   }
 
+  /* pulsanti del 3D nella colonna di destra */
+  const $id = i => document.getElementById(i), tre3 = () => tre && tre.contentWindow.__tre;
+  const acceso = (b, on) => b.setAttribute('aria-pressed', on);
+  let video = null;
+  $id('cine').onclick = () => { const T = tre3(); if (!T) return;
+    T.suCinema = on => acceso($id('cine'), on);
+    T.cinema($id('cine').getAttribute('aria-pressed') !== 'true'); tre.contentWindow.focus(); };
+  $id('nomi').onclick = () => { const T = tre3(); if (T) acceso($id('nomi'), T.nomi()); };
+  const tasto = on => { const b = $id('rec'); b.classList.toggle('on', on); acceso(b, on); b.title = on ? 'Ferma e salva' : 'Registra video'; b.setAttribute('aria-label', b.title); };
+  async function salva() {
+    const v = video; video = null; tasto(false);
+    const nome = `mappa-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.${v.est}`;
+    const fine = v.ferma();
+    let file = null;            // la finestra «Salva» va chiesta subito, mentre il tocco vale ancora
+    if (window.showSaveFilePicker) try { file = await showSaveFilePicker({ suggestedName: nome, types: [{ description: 'Video', accept: { [v.tipo]: ['.' + v.est] } }] }); } catch (e) {}
+    const blob = await fine;
+    if (file) { const w = await file.createWritable(); await w.write(blob); await w.close(); return; }
+    const f = new File([blob], nome, { type: v.tipo });
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) try { await navigator.share({ files: [f] }); return; } catch (e) {}
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  $id('rec').onclick = () => {
+    if (video) return salva();
+    const T = tre3(); if (!T) return;
+    try { video = T.registra(); tasto(true); tre.contentWindow.focus(); } catch (e) { alert('Questo browser non riesce a registrare il video.'); }
+  };
+
   function passa(k) {
     if (k === vista) return;
+    if (video) salva();
     const da = vista, dove = qui();
     /* in 3D: il nome scelto e' tra quelli sullo schermo? */
     const inVista = da === 'tre' && !!(S.sel && tre && tre.contentWindow.__tre && tre.contentWindow.__tre.aSchermo(S.sel.id));
