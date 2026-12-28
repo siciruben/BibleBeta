@@ -310,6 +310,9 @@ void main(){
   float acqua=1.-terra, fiume=smoothstep(.25,.6,m.g)*(1.-clamp(finta*2.5,0.,1.));      // sui dati grossi il fiume sembrerebbe un lago
   float riva=textureLod(W,vt,2.5).b;
   col*=1.-.07*smoothstep(.3,.6,riva)*(1.-acqua);                             // terra bagnata
+  float ripido=1.-abs(normalize(cross(dFdx(vp),dFdy(vp))).y);                 // pareti di roccia sulle coste ripide
+  float roccia=smoothstep(.45,.82,riva+det(w,6.)*.12)*smoothstep(.025,.16,ripido)*(1.-acqua);
+  col=mix(col,vec3(.50,.45,.37)*(.8+.45*det(w,14.)+.3*det(w,45.)+.2*sin(vp.y*260.+det(w,5.)*5.)),roccia*.85);
   float sponde=smoothstep(.04,.18,m.g+det(w,3.)*.04+det(w,11.)*.025)*(1.-fiume)*step(.5,mr);
   col=mix(col,col*vec3(.72,.9,.62),sponde*.7*(1.-clamp(finta*2.5,0.,1.)));
   if(fiume>0.){
@@ -333,6 +336,9 @@ void main(){
     vec3 N=normalize(vec3(r.x,1.,r.y)), R=reflect(-v,N);
     float fr=clamp(.03+.97*pow(1.-max(dot(N,v),0.),5.),0.,.8);
     vec3 cielo=mix(${f3(T.foschia.colore)},${f3(T.foschia.zenit)},sqrt(clamp(R.y*3.,0.,1.)));
+    vec2 q=R.xz/(max(R.y,0.)+.16)*1.7;                          // nuvole riflesse
+    float nu=smoothstep(.02,.6,nz(q)+.5*nz(q*2.3+5.)+.25*nz(q*5.1+9.))*smoothstep(.0,.12,R.y);
+    cielo=mix(cielo,vec3(.82,.72,.68),nu*.75);
     float basso=smoothstep(.62,1.12,riva+det(w,1.3)*.07+det(w,6.)*.03);
     vec3 mare=mix(mix(vec3(.028,.125,.31),vec3(.045,.19,.42),clamp(.5+det(w,.013)*.9+det(w,.05)*.4,0.,1.)),vec3(.07,.38,.50),smoothstep(0.,.75,basso));
     mare=mix(mare,col*vec3(.62,.86,.82),smoothstep(.5,1.,basso)*.75);      // a riva si vede il fondo
@@ -341,6 +347,14 @@ void main(){
     float sp=max(dot(R,sole),0.);
     mare=mix(mare,cielo,fr*(1.-.75*smoothstep(.45,.95,v.y)))+vec3(1.,.87,.62)*(pow(sp,220.)*.7*calma+pow(sp,30.)*.14);
     mare+=smoothstep(.62,.9,riva)*smoothstep(.0,.6,det(w,11.)+det(w,4.))*.06;     // schiuma leggera
+    float vicino=1.-lontano;
+    // chiazze turchesi sui bassi fondali
+    mare=mix(mare,vec3(.05,.44,.46),smoothstep(.56,.9,riva+det(w,2.)*.12)*smoothstep(-.15,.55,det(w,.7)+det(w,3.1)*.5)*.55*vicino);
+    // schiuma spezzata contro la riva, a ciuffi
+    float battigia=smoothstep(.80,.97,riva+det(w,8.)*.16+det(w,26.)*.10);
+    mare=mix(mare,vec3(.84,.90,.91),battigia*smoothstep(-.15,.45,det(w,2.3)+det(w,13.)*.6)*.85*vicino);
+    // scintillio del sole sulle increspature
+    mare+=vec3(1.,.90,.68)*pow(sp,40.)*smoothstep(.3,.75,nz(w/(e*2.5)+3.))*calma*.3;
     vec3 fondale=texture(NM,tT).rgb;
     fondale*=vec3(.62,.80,.90);
     fondale*=1.+det(w,.012)*.10+det(w,.06)*.07+det(w,.3)*.05;
@@ -480,6 +494,25 @@ const radici = [];
 const mondo = { u0: bb.u0 - 1 / bb5, u1: bb.u1 + 1 / bb5, v0: bb.v0 - 1 / bb5, v1: bb.v1 + 1 / bb5 };    // un anello in piu' attorno ai dati
 for (let x = Math.floor(mondo.u0 * bb5); x <= Math.floor(mondo.u1 * bb5); x++) for (let y = Math.floor(mondo.v0 * bb5); y <= Math.floor(mondo.v1 * bb5); y++) radici.push(get(RADICI, x, y));
 
+/* nuvole: un panorama che si richiude su se stesso, piu' schiacciato verso l'orizzonte */
+var NUBI;
+function nuvole() {
+  const w = 1024, h = 256, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'), im = g.createImageData(w, h);
+  const hs = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const nz = (x, y, P) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, k = y - j, a = f * f * (3 - 2 * f), b = k * k * (3 - 2 * k), m = v => ((v % P) + P) % P;
+    return (hs(m(i), j) * (1 - a) + hs(m(i + 1), j) * a) * (1 - b) + (hs(m(i), j + 1) * (1 - a) + hs(m(i + 1), j + 1) * a) * b; };
+  const dens = (x, y) => { const v = Math.pow(Math.max(0, y) / h, 1.5) * 4; let s = 0, a = .5;
+    for (let o = 0, P = 7; o < 5; o++, P *= 2, a *= .55) s += a * nz(x / w * P, v * (1 << o) + o * 17, P);
+    return Math.max(0, Math.min(1, (s - .47) * 4.2)); };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const d = dens(x, y), luce = Math.max(0, Math.min(1, .5 + (d - dens(x, y - 7)) * 1.6)), k = (y * w + x) * 4;
+    im.data.set([140 + 115 * luce, 143 + 89 * luce, 166 + 42 * luce, 235 * d * Math.min(1, (h - y) / 30)], k);
+  }
+  g.putImageData(im, 0, 0); return c.toDataURL();
+}
+NUBI = nuvole();
+
 /* ---- camera e disegno (coordinate relative al punto guardato, per non tremare) ---- */
 const hashPos = location.hash.slice(1).split('_').map(Number);
 const cam = { u: mu(35.59), v: mv(32.83), h: null, dist: 45, yaw: 0, pitch: .45 };
@@ -493,21 +526,26 @@ const draw = () => { if (!queued) { queued = true; requestAnimationFrame(render)
 var versione = 0;
 const bosco = programma(`#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec4 a; layout(location=2) in vec2 b;
-uniform mat4 P; uniform vec2 off; uniform float ex, raggio; out vec3 n; out vec3 pos; out float tinta, alto;
+uniform mat4 P; uniform vec2 off; uniform float ex, raggio, ombra; out vec3 n; out vec3 pos; out float tinta, alto;
 void main(){
-  float r=a.w*(1.-smoothstep(.7,1.,length(a.xz)/raggio)), h=b.y;
+  float r=a.w*(1.-smoothstep(.7,1.,length(a.xz)/raggio)), h=abs(b.y);
+  bool casa=b.y<0.;
   float k=1.+.28*sin(dot(p,vec3(12.9,7.3,5.1))+b.x*40.);      // chioma irregolare
-  pos=vec3(a.x+off.x, a.y*ex, a.z+off.y)+vec3(p.x,p.y*h+h*.75,p.z)*r*k;
-  n=normalize(vec3(p.x,p.y/h,p.z)); tinta=b.x; alto=p.y; gl_Position=P*vec4(pos,1.);
+  vec3 q=casa?clamp(p*1.7,-1.,1.):p*vec3(k,k,k);
+  if(!casa && b.y>1.3) q.xz*=1.25-.95*(p.y*.5+.5);              // pini e cipressi a punta
+  pos=vec3(a.x+off.x, a.y*ex, a.z+off.y)+vec3(q.x,q.y*h+h*.75,q.z)*r;
+  if(ombra>0.) pos=vec3(a.x+off.x, a.y*ex, a.z+off.y)+vec3(q.x*r-(${(L[0]).toFixed(3)})*r*1.3*(q.y+1.), r*.18, q.z*r-(${(L[2]).toFixed(3)})*r*1.3*(q.y+1.));
+  n=casa?p:normalize(vec3(p.x,p.y/h,p.z)); tinta=casa?2.+b.x:b.x; alto=p.y; gl_Position=P*vec4(pos,1.);
 }`, `#version 300 es
-precision highp float; in vec3 n; in vec3 pos; in float tinta, alto; uniform vec3 eye; uniform float far; out vec4 o;
+precision highp float; in vec3 n; in vec3 pos; in float tinta, alto; uniform vec3 eye; uniform float far, ombra; out vec4 o;
 void main(){
   vec3 c=mix(vec3(.11,.20,.08),vec3(.36,.40,.22),tinta);
+  if(tinta>1.5) c=mix(vec3(.55,.47,.36),vec3(.78,.70,.56),tinta-2.);
   float s=max(dot(normalize(n),vec3(${L.map(x => x.toFixed(4)).join()})),0.);
   c*=(vec3(.50,.55,.72)+vec3(1.36,1.09,.77)*s)*(.8+.2*alto);
   c=mix(c,${f3(T.foschia.colore)},smoothstep(far*.4,far*1.6,length(pos-eye))*.85);
-  o=vec4(c,1.);
-}`, ['P', 'off', 'ex', 'raggio', 'eye', 'far']);
+  o=ombra>0.?vec4(.02,.04,.07,.3):vec4(c,1.);
+}`, ['ombra', 'P', 'off', 'ex', 'raggio', 'eye', 'far']);
 const chioma = (() => {
   const g = 1.618, v = [[-1,g,0],[1,g,0],[-1,-g,0],[1,-g,0],[0,-1,g],[0,1,g],[0,-1,-g],[0,1,-g],[g,0,-1],[g,0,1],[-g,0,-1],[-g,0,1]].map(p => p.map(x => x / Math.hypot(1, g)));
   const fc = [0,11,5,0,5,1,0,1,7,0,7,10,0,10,11,1,5,9,5,11,4,11,10,2,10,7,6,7,1,8,3,9,4,3,4,2,3,2,6,3,6,8,3,8,9,4,9,5,2,4,11,6,2,10,8,6,7,9,8,1];
@@ -521,27 +559,38 @@ const chioma = (() => {
 })();
 const sorte = (i, j, k) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k, 1274126177); h = Math.imul(h ^ h >>> 13, 1103515245); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 function pianta(s) {
-  const R = 90, ci = Math.round(cam.u * M / s / 8) * 8, cj = Math.round(cam.v * M / s / 8) * 8, dati = [];
+  const R = 120, ci = Math.round(cam.u * M / s / 8) * 8, cj = Math.round(cam.v * M / s / 8) * 8, dati = [];
   chioma.u = ci * s / M; chioma.v = cj * s / M; chioma.raggio = R * s;
   for (let j = -R; j < R; j++) for (let i = -R; i < R; i++) {
     if (i * i + j * j > R * R) continue;
-    const gi = ci + i, gj = cj + j, u = (gi + sorte(gi, gj, 1)) * s / M, v = (gj + sorte(gi, gj, 2)) * s / M;
+    const gi = ci + i, gj = cj + j, filari = sorte(gi >> 4, gj >> 4, 8) < .45, sparso = filari ? .12 : 1;
+    const u = (gi + .5 + (sorte(gi, gj, 1) - .5) * sparso) * s / M, v = (gj + .5 + (sorte(gi, gj, 2) - .5) * sparso) * s / M;
     let t; for (let z = 13; z >= RADICI; z--) { const n = 2 ** z, q = tiles.get(z + '/' + Math.floor(u * n) + '/' + Math.floor(v * n)); if (q && q.ok && q.px) { t = q; break; } }
     if (!t) continue;
     const n = 2 ** t.z, k = Math.floor((v * n % 1) * 256) * 256 + Math.floor((u * n % 1) * 256), m = 4 * k;
     if (t.terra[m] < 200 || t.terra[m + 1] > 60 || t.terra[m + 2] > 200) continue;      // mare, laghi, fiumi, spiaggia
     const r = t.px[m], g = t.px[m + 1], verde = clamp((g / (r + 1) - .82) * 4, 0, 1);
     const macchia = sorte(gi >> 3, gj >> 3, 3);
-    if (sorte(gi, gj, 4) > .015 + verde * (.45 + .55 * macchia)) continue;
-    const pino = macchia > .55 && verde > .4, y = t.h[k] / 1000 * Math.cos(33 * Math.PI / 180) / Math.cos(latOf(v));
-    dati.push((u - chioma.u) * M, y, (v - chioma.v) * M, s * (.46 + .32 * sorte(gi, gj, 5)),
-      pino ? .25 * sorte(gi, gj, 6) : .55 + .45 * sorte(gi, gj, 6), pino ? 1.6 : .85);
+    const attorno = (t.h[Math.max(0, k - 5)] + t.h[Math.min(65535, k + 5)] + t.h[Math.max(0, k - 1280)] + t.h[Math.min(65535, k + 1280)]) / 4;
+    const valle = clamp((attorno - t.h[k]) / 30, 0, 1);
+    if (sorte(gi, gj, 4) > .015 + verde * (.4 + .5 * macchia) + valle * .6) continue;
+    const pino = (macchia > .55 && verde > .4) || (valle > .6 && verde > .5), cespuglio = !pino && !filari && sorte(gi, gj, 7) < .4, y = t.h[k] / 1000 * Math.cos(33 * Math.PI / 180) / Math.cos(latOf(v));
+    dati.push((u - chioma.u) * M, y, (v - chioma.v) * M, s * (.46 + .32 * sorte(gi, gj, 5)) * (cespuglio ? .6 : 1),
+      pino ? .25 * sorte(gi, gj, 6) : .55 + .45 * sorte(gi, gj, 6), pino ? 1.6 : cespuglio ? .55 : .85);
   }
+  // case in pietra presso le localita' (disegno illustrativo, non edifici documentati)
+  if (s < .12) PL.forEach((p, a) => {
+    if (p.tipo || p.via || Math.abs(p.u - cam.u) * M > R * s || Math.abs(p.v - cam.v) * M > R * s) return;
+    for (let c = 0; c < 14; c++) {
+      const u = p.u + (sorte(a, c, 11) - .5) * .6 / M, v = p.v + (sorte(a, c, 12) - .5) * .6 / M;
+      dati.push((u - chioma.u) * M, ground(u, v) * Math.cos(33 * Math.PI / 180) / Math.cos(latOf(v)), (v - chioma.v) * M, .028 + .018 * sorte(a, c, 13), sorte(a, c, 14), -.8);
+    }
+  });
   chioma.n = dati.length / 6;
   gl.bindBuffer(gl.ARRAY_BUFFER, chioma.ist); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dati), gl.DYNAMIC_DRAW);
 }
 function alberi(P, eye, ex, dist) {
-  if (dist > 30) return;
+  if (dist > 34) return;
   const s = .05 * 1.41 ** Math.round(Math.log(Math.max(1, dist / 6)) / Math.log(1.41));
   const chiave = [s, Math.round(cam.u * M / s / 8), Math.round(cam.v * M / s / 8), versione].join();
   const ora = performance.now();
@@ -549,7 +598,10 @@ function alberi(P, eye, ex, dist) {
   gl.useProgram(bosco.p); const U = bosco.u;
   gl.uniformMatrix4fv(U.P, false, P); gl.uniform3fv(U.eye, eye); gl.uniform1f(U.ex, ex); gl.uniform1f(U.far, dist * 2 + 30);
   gl.uniform1f(U.raggio, chioma.raggio); gl.uniform2f(U.off, (chioma.u - cam.u) * M, (chioma.v - cam.v) * M);
-  gl.bindVertexArray(chioma.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 60, chioma.n); gl.bindVertexArray(null);
+  gl.bindVertexArray(chioma.vao);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(U.ombra, 1);
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 60, chioma.n);
+  gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(U.ombra, 0); gl.drawArraysInstanced(gl.TRIANGLES, 0, 60, chioma.n); gl.bindVertexArray(null);
 }
 function ground(u, v) {
   for (let z = 13; z >= RADICI; z--) { const n = 2 ** z, t = tiles.get(z + '/' + Math.floor(u * n) + '/' + Math.floor(v * n));
@@ -750,11 +802,10 @@ function render() {
   const avanti = [-Math.sin(cam.yaw), -Math.cos(cam.yaw)], destra = [X[0], X[2]];
   const rel = Math.atan2(L[0] * destra[0] + L[2] * destra[1], L[0] * avanti[0] + L[2] * avanti[1]);
   const sx = Math.abs(rel) < 2.1 ? clamp(50 + 40 * rel, 6, 94) : -60, o = -cam.yaw * 40;
-  const nube = (x, y, w, h, a) => `radial-gradient(${w}% ${h}% at ${(((x + o) % 130) + 130) % 130 - 15}% ${y}%, rgba(255,226,190,${a}), rgba(255,226,190,0) 70%)`;
   sky.style.background = [
     `radial-gradient(3% ${Math.max(2, hy * .22)}% at ${sx}% ${hy * .62}%, #fff8e6, rgba(255,226,160,.9) 35%, rgba(255,200,120,0) 100%)`,
     `radial-gradient(42% ${hy + 8}% at ${sx}% ${hy}%, rgba(255,190,100,.85), rgba(255,190,100,0) 100%)`,
-    nube(12, hy * .35, 16, hy * .16, .8), nube(27, hy * .55, 9, hy * .1, .7), nube(52, hy * .28, 13, hy * .12, .6), nube(71, hy * .6, 18, hy * .11, .65), nube(95, hy * .4, 11, hy * .14, .55),
+    `url(${NUBI}) ${(cam.yaw * .4 * innerWidth).toFixed(0)}px 0 / 125.66% ${Math.max(1, hy)}% repeat-x`,
     `linear-gradient(rgb(${T.foschia.zenit}) 0, rgb(${T.foschia.colore}) ${hy + 1}%, rgb(${T.foschia.colore}) 100%)`].join();
   conta(manca);
   // nomi: prima i luoghi piu' citati, senza sovrapposizioni
