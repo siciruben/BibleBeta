@@ -52,12 +52,12 @@ window.creaViste = function (M) {
 
   function apriTre(u, v, d) {
     if (!tre) {
-      tre = riquadro(`3d.html?dentro=33#${lon(u).toFixed(4)}_${lat(v).toFixed(4)}_${Math.round(d)}`, 'Mappa in 3D');
+      tre = riquadro(`3d.html?dentro=35#${lon(u).toFixed(4)}_${lat(v).toFixed(4)}_${Math.round(d)}`, 'Mappa in 3D');
     } else tre.hidden = false;
     pronta(tre, '__tre', w => { w.__tre.mostra = mostra; margini(); w.__tre.vai(u, v, d, centro(), 0); partenza = null; w.focus(); });
   }
   function apriPiedi(u, v) {
-    const src = `360.html?dentro=33&n=${Date.now()}#${lon(u).toFixed(5)}_${lat(v).toFixed(5)}_45`;
+    const src = `360.html?dentro=35&n=${Date.now()}#${lon(u).toFixed(5)}_${lat(v).toFixed(5)}_45`;
     if (piedi) piedi.contentWindow.location.replace(src);
     else piedi = riquadro(src, 'A piedi nel paesaggio');
     partenza = { u, v };
@@ -94,11 +94,34 @@ window.creaViste = function (M) {
     if (k === 'piedi') {
       pannelloPrima = document.body.classList.contains('phidden');
       if (largo()) M.setPanel(true); else M.setSheet('hidden');
-      const s = S.sel && S.sel.ll && S.sel.c !== 'r' ? { u: S.sel.x, v: S.sel.y } : qua;
+      /* il luogo scelto, ma solo se lo si sta ancora guardando; altrimenti il centro della vista */
+      const vicino = S.sel && S.sel.ll && S.sel.c !== 'r' && Math.hypot(S.sel.x - qua.u, S.sel.y - qua.v) * 40075 * .84 < qua.d * .6;
+      const s = vicino ? { u: S.sel.x, v: S.sel.y } : qua;
       apriPiedi(s.u, s.v);
     }
+    bussola.hidden = k === 'mappa';          // la mappa piana ha sempre il nord in alto
+    if (k !== 'mappa') requestAnimationFrame(ago);
     if (k === 'mappa') M.draw();
   }
+
+  /* bussola: l'ago rosso segna il nord; premendola ci si gira verso nord */
+  const bussola = document.getElementById('bussola'), lancetta = document.getElementById('ago');
+  const aperta = () => vista === 'tre' ? tre.contentWindow.__tre : vista === 'piedi' ? piedi.contentWindow.__piedi : null;
+  function ago() {
+    if (vista === 'mappa') return;
+    const a = aperta(); if (a && a.rotta) lancetta.setAttribute('transform', `rotate(${(-a.rotta() * 180 / Math.PI).toFixed(1)} 12 12)`);
+    requestAnimationFrame(ago);
+  }
+  bussola.onclick = () => { const a = aperta(); if (a && a.nord) a.nord(); };
+
+  /* W A S D e frecce valgono anche dopo aver usato il pannello o i pulsanti (non mentre si scrive) */
+  for (const tipo of ['keydown', 'keyup']) addEventListener(tipo, e => {
+    if (vista === 'mappa' || e.ctrlKey || e.metaKey || e.altKey || !/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) return;
+    if (tipo === 'keydown' && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    const w = (vista === 'tre' ? tre : piedi).contentWindow;
+    if (!e.code.startsWith('Shift')) { e.preventDefault(); e.stopPropagation(); }
+    w.dispatchEvent(new w.KeyboardEvent(tipo, { code: e.code, key: e.key, shiftKey: e.shiftKey, bubbles: true, cancelable: true }));
+  }, true);
 
   /* + e − nella vista 3D muovono la camera */
   for (const [id, f] of [['zin', .6], ['zout', 1.7]]) {

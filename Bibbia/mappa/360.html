@@ -3,19 +3,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cammina nel paesaggio</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#141a22;color:#fff;font:14px system-ui,sans-serif}
+html,body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;margin:0;height:100%;overflow:hidden;background:#141a22;color:#fff;font:14px system-ui,sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-a{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:2;border-radius:22px;padding:11px 16px;background:rgba(250,248,244,.92);color:#2d2a26;font-weight:600;text-decoration:none}
 p{position:fixed;left:12px;right:12px;text-align:center;text-shadow:0 1px 3px #000;margin:0}
 #msg{top:48%}
-.dentro #back{display:none}
-.dentro #dl{top:auto!important;bottom:calc(var(--giu,0px) + 46px)}
 .dentro #note{left:var(--sx,12px);bottom:calc(var(--giu,0px) + 6px)}
 #note{bottom:calc(8px + env(safe-area-inset-bottom,0px));font-size:11px}
 </style></head><body>
-<canvas id="c"></canvas><a id="back" href="3d.html">Torna alla mappa</a>
-<button id="dl" type="button" style="position:fixed;z-index:2;right:12px;top:calc(12px + env(safe-area-inset-top,0px));border:0;border-radius:22px;padding:11px 16px;font-weight:600">Scarica Israele (circa 100 MB)</button>
+<canvas id="c"></canvas>
 <p id="msg">Carico il terreno…</p>
+<p id="passo" hidden style="top:calc(72px + env(safe-area-inset-top,0px));font-weight:600;pointer-events:none">▲ Cammini</p>
 <p id="note">W A S D per camminare (Maiusc: corri), frecce o trascinamento per guardare. Scena illustrativa sul rilievo di oggi; i muretti a secco sono una ricostruzione. Quote: Terrain Tiles.</p>
 <script src="flora.js?v=2"></script>
 <script src="fauna.js?v=1"></script>
@@ -31,28 +28,10 @@ const [lon = 35.59, lat = 32.83, dist = 45] = location.hash.slice(1).split('_').
 const mu = lo => (lo + 180) / 360, mv = la => { const s = Math.sin(la * Math.PI / 180); return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
 const latDi = v => Math.atan(Math.sinh(Math.PI * (1 - 2 * v))) * 180 / Math.PI;
 const u0 = mu(lon), v0 = mv(lat), M = 40075016 * Math.cos(lat * Math.PI / 180);
-$('back').href = `3d.html#${lon}_${lat}_${dist}`;
 
 if (matchMedia('(pointer: coarse)').matches)
   $('note').textContent = 'Tieni premuto per camminare e muovi il dito per guardare. Trascina subito per guardare e basta. Scena illustrativa sul rilievo di oggi; i muretti a secco sono una ricostruzione. Quote: Terrain Tiles.';
 
-/* ---- tutto Israele sul telefono ---- */
-$('dl').onclick = async () => {
-  const b = $('dl'); b.disabled = true;
-  try {
-    const c = await caches.open('bibbia-israele-v1'); navigator.storage?.persist?.();
-    const lista = [];
-    for (const z of [9, 12]) { const n = 2 ** z;
-      for (let x = Math.floor(mu(34.2) * n); x <= Math.floor(mu(35.95) * n); x++) for (let y = Math.floor(mv(33.35) * n); y <= Math.floor(mv(29.45) * n); y++)
-        lista.push(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`); }
-    let fatti = 0, byte = 0, i = 0;
-    await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while (i < lista.length) { const url = lista[i++];
-      let r = await c.match(url);
-      if (!r) { r = await fetch(url); if (!r.ok) throw Error(r.status); await c.put(url, r.clone()); }
-      byte += (await r.blob()).size; b.textContent = `Scarico ${++fatti}/${lista.length} · ${Math.round(byte / 1e6)} MB`; } }));
-    b.textContent = `Israele scaricato (${Math.round(byte / 1e6)} MB)`;
-  } catch (e) { b.disabled = false; b.textContent = 'Interrotto: tocca per riprendere'; }
-};
 
 const gl = cv.getContext('webgl2', { antialias: false });
 if (!gl) { msg.textContent = 'Questo dispositivo non riesce a mostrare la vista.'; return; }
@@ -415,28 +394,42 @@ const vel = { av: 0, de: 0, gira: 0, alza: 0 };
 let mira = yaw, miraAlto = pitch, quota = null, camminava = false;
 const insegui = (a, b, dt, tau) => a + (b - a) * (1 - Math.exp(-dt / tau));
 const limite = x => Math.max(-1.3, Math.min(1.3, x));
-/* Mouse: trascinando si guarda. Dito: se resta fermo un attimo si cammina in avanti, e muovendolo intanto si gira lo sguardo;
-   se si muove subito, si guarda e basta. Col dito non si corre e non si va indietro. */
-const ATTESA = 250, TREMITO = 10;      // millisecondi per «tenere premuto» e pixel di tolleranza del dito fermo
+/* Mouse: trascinando si guarda. Dito: se resta appoggiato quasi fermo un attimo si cammina in avanti, e muovendolo intanto si gira
+   lo sguardo; se scorre subito, si guarda e basta. Col dito non si corre e non si va indietro.
+   Il dito si legge con gli eventi touch e se ne blocca il comportamento del telefono (lente, selezione, menu della pressione lunga),
+   che altrimenti puo' interrompere il tocco proprio mentre si tiene premuto. */
+const ATTESA = 250, TREMITO = 18;      // millisecondi per «tenere premuto» e pixel di tolleranza del polpastrello
 let premuto = false, attesa = 0, inizio = null;
-const lascia = () => { clearTimeout(attesa); dito = null; premuto = false; };
-cv.onpointerdown = e => {
-  if (dito || e.button > 0) return;      // un secondo dito non cambia niente
-  try { cv.setPointerCapture(e.pointerId); } catch {}
-  dito = inizio = e;
-  if (e.pointerType !== 'mouse') attesa = setTimeout(() => { premuto = true; }, ATTESA);
-};
-cv.onpointermove = e => { if (!dito || e.pointerId !== dito.pointerId) return; const k = 1.15 / cv.clientHeight;
+const segno = $('passo');
+const cammino = v => { premuto = v; segno.hidden = !v; };
+const lascia = () => { clearTimeout(attesa); dito = null; cammino(false); };
+const giraCon = p => { const k = 1.15 / cv.clientHeight; mira -= (p.clientX - dito.clientX) * k; miraAlto = limite(miraAlto + (p.clientY - dito.clientY) * k); };
+const tocco = (e, t) => ({ id: t.identifier, clientX: t.clientX, clientY: t.clientY, t: e.timeStamp });
+cv.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (dito && [...e.touches].some(t => t.identifier === dito.id)) return;      // un secondo dito non cambia niente
+  lascia(); dito = inizio = tocco(e, e.changedTouches[0]);
+  attesa = setTimeout(() => cammino(true), ATTESA);
+}, { passive: false });
+cv.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const t = dito && [...e.changedTouches].find(t => t.identifier === dito.id); if (!t) return;
   // conta l'ora del tocco, non quella in cui arriva: con il telefono in affanno il timer puo' scattare prima del movimento
-  if (e.timeStamp - inizio.timeStamp < ATTESA && Math.hypot(e.clientX - inizio.clientX, e.clientY - inizio.clientY) > TREMITO) { clearTimeout(attesa); premuto = false; }
-  mira -= (e.clientX - dito.clientX) * k; miraAlto = limite(miraAlto + (e.clientY - dito.clientY) * k); dito = e; };
-cv.onpointerup = cv.onpointercancel = cv.onlostpointercapture = e => { if (dito && e.pointerId === dito.pointerId) lascia(); };
+  if (e.timeStamp - inizio.t < ATTESA && Math.hypot(t.clientX - inizio.clientX, t.clientY - inizio.clientY) > TREMITO) { clearTimeout(attesa); cammino(false); }
+  giraCon(t); dito = tocco(e, t);
+}, { passive: false });
+for (const tipo of ['touchend', 'touchcancel']) cv.addEventListener(tipo, e => { if (dito && [...e.changedTouches].some(t => t.identifier === dito.id)) lascia(); });
+cv.onpointerdown = e => { if (e.pointerType === 'touch' || e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch {} dito = e; };
+cv.onpointermove = e => { if (e.pointerType === 'touch' || !dito || e.pointerId !== dito.pointerId) return; giraCon(e); dito = e; };
+cv.onpointerup = cv.onpointercancel = e => { if (e.pointerType !== 'touch') lascia(); };
 cv.oncontextmenu = e => e.preventDefault();
 addEventListener('blur', lascia); document.addEventListener('visibilitychange', () => { if (document.hidden) lascia(); });
 let salvato = 0;
+/* per la bussola di index.html: direzione dello sguardo (0 = nord, in senso orario) e giro verso nord per la via piu' breve */
+window.__piedi = { rotta: () => yaw, nord: () => { mira = yaw - Math.atan2(Math.sin(yaw), Math.cos(yaw)); } };
 function giro(t) {
   requestAnimationFrame(giro);
-  const dt = Math.min(.05, (t - prima) / 1000 || 0); prima = t;
+  const vero = Math.min(.25, (t - prima) / 1000 || 0), dt = Math.min(.05, vero); prima = t;
   aggiorna();
   if (!mosaici[0] || !mosaici[1]) return;
   const tasto = k => tasti.has(k) ? 1 : 0, corre = tasti.has('ShiftLeft') || tasti.has('ShiftRight');
@@ -448,11 +441,11 @@ function giro(t) {
   vel.alza = insegui(vel.alza, (tasto('ArrowUp') - tasto('ArrowDown')) * 1.1, dt, .12);
   mira += vel.gira * dt; miraAlto = limite(miraAlto + vel.alza * dt);
   yaw = insegui(yaw, mira, dt, .06); pitch = insegui(pitch, miraAlto, dt, .06);
-  pos[0] += (Math.sin(yaw) * vel.av + Math.cos(yaw) * vel.de) * dt; pos[1] += (-Math.cos(yaw) * vel.av + Math.sin(yaw) * vel.de) * dt;
+  pos[0] += (Math.sin(yaw) * vel.av + Math.cos(yaw) * vel.de) * vero; pos[1] += (-Math.cos(yaw) * vel.av + Math.sin(yaw) * vel.de) * vero;
   const cammina = Math.hypot(vel.av, vel.de) > .15;
   if ((cammina && t - salvato > 500) || (camminava && !cammina)) { salvato = t;
     const qui = `${((u0 + pos[0] / M) * 360 - 180).toFixed(5)}_${latDi(v0 + pos[1] / M).toFixed(5)}_${dist}`;
-    history.replaceState(null, '', '#' + qui); $('back').href = '3d.html#' + qui; }
+    history.replaceState(null, '', '#' + qui); }
   camminava = cammina;
   vita.urta(pos);
   const r = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r);

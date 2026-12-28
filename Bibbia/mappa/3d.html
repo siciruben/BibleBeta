@@ -10,9 +10,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#222a33;font:14px Inte
 #sky{position:fixed;inset:0}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 .b{position:fixed;z-index:3;border:0;border-radius:22px;padding:11px 16px;background:rgba(250,248,244,.92);color:#2d2a26;font:600 14px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
-#back{left:12px;top:calc(12px + env(safe-area-inset-top,0px))}
 #reset{display:none}
-#north{right:12px;top:calc(12px + env(safe-area-inset-top,0px))}
 #stat{position:fixed;z-index:3;left:50%;transform:translateX(-50%);top:calc(60px + env(safe-area-inset-top,0px));white-space:nowrap;color:#fff;font-size:11px;background:rgba(20,26,34,.45);border-radius:10px;padding:3px 9px}
 #note{position:fixed;z-index:3;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));color:#fff;font-size:11px;text-shadow:0 1px 3px #000}
 #msg{position:fixed;z-index:2;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff}
@@ -26,18 +24,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 .lb::after{background:#ff9a3c;box-shadow:0 0 0 1.5px #20160c}.lb.mon::after{background:none;box-shadow:none;border-bottom-color:#ffd9a0}
 .lb.scelto{font-size:14px;color:#ffe2a8;z-index:2}
 /* dentro la mappa (index.html): ricerca e pulsanti sono quelli della mappa */
-.dentro .b:not(#north),.dentro #stat{display:none!important}
-.dentro #north{top:auto;right:12px;bottom:calc(var(--giu,0px) + 14px)}
-.dentro #note{left:var(--sx,12px);right:140px;bottom:calc(var(--giu,0px) + 6px);font-size:10px}
+.dentro .b,.dentro #stat{display:none!important}
+.dentro #note{left:var(--sx,12px);right:12px;bottom:calc(var(--giu,0px) + 6px);font-size:10px}
 </style>
 </head>
 <body>
 <div id="sky"></div>
 <canvas id="c"></canvas>
-<div id="stat">v33 · prova: in attesa</div>
+<div id="stat">v35 · prova: in attesa</div>
 <div id="msg">Carico il terreno…</div>
-<a class="b" id="back" href="index.html">Torna alla mappa</a>
-<button class="b" id="north" type="button">Nord in alto</button>
 <div id="note">W A S D: muovi · Frecce: cambia visuale · Maiusc: veloce. Disegno illustrativo sul terreno di oggi, rilievi accentuati: non è una foto. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Materiali: Poly Haven (CC0). Terreno da lontano: Natural Earth. Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
 <script src="stile.js?v=7"></script>
 <script src="tre-lavoro.js?v=10"></script>
@@ -523,7 +518,7 @@ function conta(manca) {
   else prima = 0;
   if (manca && !inizio) inizio = ora;
   if (!manca && inizio && !moving) { secondi = (ora - inizio) / 1000; inizio = 0; }
-  const txt = 'v33 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
+  const txt = 'v35 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
   if (stat.textContent !== txt) stat.textContent = txt;
 }
 let ultimoU = cam.u, ultimoV = cam.v, dirU = 0, dirV = 0;
@@ -895,7 +890,6 @@ for (const [testo, giu, k] of [['+', 190, .55], ['−', 138, 1.8]]) {
   e.addEventListener('contextmenu', ev => ev.preventDefault());
 }
 pulsante('2D / 3D', 86).onclick = () => gira({ pitch: cam.pitch > 1.2 ? .4 : 1.5 });
-document.getElementById('north').onclick = () => { toccata = true; gira({ yaw: 0 }); };
 const qui = () => `${(cam.u * 360 - 180).toFixed(4)}_${(latOf(cam.v) * 180 / Math.PI).toFixed(4)}_${Math.round(cam.dist)}`;
 /* pulsante provvisorio: si sceglie un punto e si apre la vista a 360 gradi (360.html) */
 { const b = document.createElement('button'), velo = document.createElement('div');
@@ -926,7 +920,7 @@ function vai(u, v, dist, c, ms = 900) {
     if (t < 1) volo = requestAnimationFrame(passo); };
   volo = requestAnimationFrame(passo);
 }
-window.__tre = { vai, mossa: () => toccata, zoom: f => { toccata = true; zoomVerso(cv.clientWidth / 2, cv.clientHeight / 2, f, 180); }, cam, sotto, vista, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };
+window.__tre = { vai, rotta: () => -cam.yaw, nord: () => { toccata = true; gira({ yaw: 0 }); }, mossa: () => toccata, zoom: f => { toccata = true; zoomVerso(cv.clientWidth / 2, cv.clientHeight / 2, f, 180); }, cam, sotto, vista, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };
 draw();
 })().catch(e => { console.error(e); const m = document.getElementById('msg'); m.hidden = false; m.textContent = 'La vista 3D non è partita. La mappa normale funziona come sempre.'; });
 </script>
