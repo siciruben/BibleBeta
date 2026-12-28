@@ -18,12 +18,12 @@ window.STILE = {
     dark:      { riva: ['#3f8188', .60], largo: ['#0d2230', .25], sabbia: '#6d6448', schiuma: '#6f969d', onda: '#8fc0ca', linea: '#8fb0a8' },
   },
   tre: {   // vista 3D (3d.html): disegno che imita il paesaggio; solo le quote vengono dai dati, il resto e' illustrativo
-    accento: 1.5,                       // quanto si alzano i rilievi da vicino (1 = proporzioni vere)
-    sole: { direzione: 265, altezza: 21 },
-    terra: { suolo: [170, 140, 96], sabbia: [216, 180, 126], ocra: [180, 128, 78], verde: [88, 122, 44], bosco: [40, 80, 30],
+    accento: 1.3,                       // quanto si alzano i rilievi da vicino (1 = proporzioni vere)
+    sole: { direzione: 255, altezza: 16 },
+    terra: { suolo: [152, 126, 78], sabbia: [216, 180, 126], ocra: [172, 130, 70], verde: [92, 104, 52], bosco: [40, 62, 34],
              roccia: [138, 116, 98], rocciaScura: [82, 66, 62], ghiaia: [224, 210, 182], neve: [242, 245, 250], riva: [212, 196, 158] },
-    luce: { ombra: [.43, .48, .63], sole: [1.42, 1.24, .98] },
-    foschia: { vicina: [150, 164, 186], colore: [222, 214, 210], zenit: [80, 124, 188] },
-    acqua: { fondo: [13, 40, 76], medio: [23, 70, 112], riva: [52, 132, 146] },
+    luce: { ombra: [.36, .43, .64], sole: [1.62, 1.22, .76] },
+    foschia: { vicina: [132, 150, 182], colore: [206, 206, 216], zenit: [92, 132, 186] },
+    acqua: { fondo: [12, 32, 62], medio: [22, 54, 94], riva: [42, 104, 126] },
   },
 };

@@ -144,18 +144,36 @@ const scarica = async (t, signal) => {
 };
 const fermi = new Map();
 self.annulla = k => { const c = fermi.get(k); if (c) c.abort(); };
+/* copertura reale del suolo (ESA WorldCover 2021): colore naturale e, in trasparenza, quanto e' alberato (0 = nessun dato) */
+const CLASSI = [[0,100,0, 50,68,34, 255], [255,187,34, 108,104,62, 120], [255,255,76, 156,138,82, 36], [240,150,255, 134,132,66, 60],
+  [250,0,0, 158,146,130, 40], [180,180,180, 186,160,118, 20], [240,240,240, 238,242,248, 16], [0,150,160, 74,96,60, 70], [0,207,117, 48,78,42, 230], [250,230,160, 142,138,96, 24]];
+async function suolo(t, signal) {
+  if (t.z < 7 || t.z > 14) return null;
+  try {
+    const stop = new AbortController(), via = () => stop.abort(); signal && signal.addEventListener('abort', via); const tempo = setTimeout(via, 7000);
+    const r = await fetch(`https://mapproxy.terrascope.be/mapproxy/wmts/esa-worldcover-map-10m-2021-v2_map/webmercator/${String(t.z).padStart(2, '0')}/${t.x}/${t.y}.png`, { mode: 'cors', signal: stop.signal });
+    clearTimeout(tempo); if (!r.ok) return null;
+    const img = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const c = canvas(), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 256, 256);
+    const d = g.getImageData(0, 0, 256, 256).data, out = new Uint8Array(d.length);
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue;
+      const k = CLASSI.find(k => Math.abs(d[i] - k[0]) + Math.abs(d[i + 1] - k[1]) + Math.abs(d[i + 2] - k[2]) < 24);
+      if (k) { out[i] = k[3]; out[i + 1] = k[4]; out[i + 2] = k[5]; out[i + 3] = k[6]; } }
+    return out;
+  } catch (e) { return null; }
+}
 self.riquadro = async (t, sole, k, piano) => {
   const c = new AbortController(); fermi.set(k, c);
   try {
     const img = piano ? null : await scarica(t, c.signal);
     if (c.signal.aborted) throw new DOMException('annullato', 'AbortError');
-    const out = await costruisci(t, img, sole); if (img && img.close) img.close(); return out;
+    const uso = suolo(t); const out = await costruisci(t, img, sole); out.uso = await uso; if (img && img.close) img.close(); return out;
   } finally { fermi.delete(k); }
 };
 if (typeof document === 'undefined') onmessage = async e => {
   const { k, t, sole, piano, annulla } = e.data;
   if (annulla) return self.annulla(annulla);
-  try { const o = await self.riquadro(t, sole, k, piano); postMessage({ k, o }, [o.h.buffer, o.data.buffer, o.mask.buffer, o.pos.buffer, o.uv.buffer, o.costa.buffer]); }
+  try { const o = await self.riquadro(t, sole, k, piano); postMessage({ k, o }, [o.h.buffer, o.data.buffer, o.mask.buffer, o.pos.buffer, o.uv.buffer, o.costa.buffer, ...(o.uso ? [o.uso.buffer] : [])]); }
   catch (err) { postMessage({ k, errore: String(err && err.message || err), annullato: err && err.name === 'AbortError' }); }
 };
 })();
