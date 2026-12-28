@@ -50,7 +50,7 @@ if (!gl) { msg.textContent = 'Questo dispositivo non riesce a mostrare la vista.
 
 /* ---- quote: riquadri preparati da tre-lavoro.js, uniti in due mosaici 4x4 ---- */
 const az = 262 * Math.PI / 180, SOLE = [Math.sin(az) * .99, .14, -Math.cos(az) * .99];
-const lavoro = new Worker('tre-lavoro.js?v=8'), attese = new Map(), pronti = new Map();
+const lavoro = new Worker('tre-lavoro.js?v=9'), attese = new Map(), pronti = new Map();
 lavoro.onmessage = e => { const a = attese.get(e.data.k); attese.delete(e.data.k); if (e.data.o) a[0](e.data.o); else a[1](Error(e.data.errore)); };
 function riquadro(z, x, y) {
   const k = `${z}/${x}/${y}`;

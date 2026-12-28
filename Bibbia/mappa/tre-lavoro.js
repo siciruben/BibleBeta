@@ -6,7 +6,7 @@ const N = 64, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const mu = lo => (lo + 180) / 360, mv = la => { const s = Math.sin(la * Math.PI / 180); return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
 const M = 40075 * Math.cos(33 * Math.PI / 180);
 const canvas = () => { if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(256, 256); const c = document.createElement('canvas'); c.width = c.height = 256; return c; };
-let dati = null, wg = null;
+let dati = null, wg = null, wc = null;
 function prepara() {
   return dati || (dati = fetch('data/base.json').then(r => r.json()).then(base => {
     const unpack = a => { const p = new Float64Array(a.length); let x = 0, y = 0; const b = [9, 9, -9, -9];
@@ -59,6 +59,12 @@ async function costruisci(t, img, sole) {
   wg.strokeStyle = 'rgb(0,12,0)'; for (const km of [1.3, .85, .45]) { wg.lineWidth = km / kmpx; wg.stroke(fiumi); }
   wg.strokeStyle = '#0f0'; wg.lineWidth = Math.max(1.3, .09 / kmpx); wg.stroke(fiumi);
   const mask = new Uint8Array(wg.getImageData(0, 0, 256, 256).data);
+  // la linea di costa a risoluzione doppia, a parte: confini netti senza appesantire il resto
+  if (!wc) { const c = canvas(); c.width = c.height = 512; wc = c.getContext('2d', { willReadFrequently: true }); }
+  wc.setTransform(1, 0, 0, 1, 0, 0); wc.fillStyle = '#000'; wc.fillRect(0, 0, 512, 512); wc.setTransform(2, 0, 0, 2, 0, 0);
+  wc.fillStyle = '#fff'; wc.fill(land, 'evenodd'); wc.fillStyle = '#000'; wc.fill(lakes, 'evenodd');
+  const rgba = wc.getImageData(0, 0, 512, 512).data, costa = new Uint8Array(512 * 512);
+  for (let i = 0; i < costa.length; i++) costa[i] = rgba[4 * i];
   // oltre l'area dei dati terra e mare si decidono dalle quote: cosi' a nord dell'Europa non compare un mare inventato
   const I = D.dentro;
   for (let j = 0; j < 256; j++) { const v = tv + (j + .5) / 256 * size;
@@ -113,7 +119,7 @@ async function costruisci(t, img, sole) {
   }
   [i => i, i => N * W + i, i => i * W, i => i * W + N, i => N / 2 * W + i, i => i * W + N / 2].forEach((e, s) => { for (let i = 0; i < W; i++) {
     const a = e(i), c = W * W + s * W + i; pos.set([pos[a * 3], pos[a * 3 + 1] - size * M * .03, pos[a * 3 + 2]], c * 3); uv.set([uv[a * 2], uv[a * 2 + 1]], c * 2); } });
-  return { h: Int16Array.from(h), data, mask, pos, uv, hi };
+  return { h: Int16Array.from(h), data, mask, pos, uv, hi, costa };
 }
 /* quote: prima l'archivio sul telefono, poi la rete. Si tengono al massimo ARCHIVIO riquadri. */
 const ARCHIVIO = 700;
@@ -148,7 +154,7 @@ self.riquadro = async (t, sole, k, piano) => {
 if (typeof document === 'undefined') onmessage = async e => {
   const { k, t, sole, piano, annulla } = e.data;
   if (annulla) return self.annulla(annulla);
-  try { const o = await self.riquadro(t, sole, k, piano); postMessage({ k, o }, [o.h.buffer, o.data.buffer, o.mask.buffer, o.pos.buffer, o.uv.buffer]); }
+  try { const o = await self.riquadro(t, sole, k, piano); postMessage({ k, o }, [o.h.buffer, o.data.buffer, o.mask.buffer, o.pos.buffer, o.uv.buffer, o.costa.buffer]); }
   catch (err) { postMessage({ k, errore: String(err && err.message || err), annullato: err && err.name === 'AbortError' }); }
 };
 })();

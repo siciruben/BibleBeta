@@ -20,7 +20,7 @@ window.STILE = {
   tre: {   // vista 3D (3d.html): disegno che imita il paesaggio; solo le quote vengono dai dati, il resto e' illustrativo
     accento: 1.5,                       // quanto si alzano i rilievi da vicino (1 = proporzioni vere)
     sole: { direzione: 265, altezza: 21 },
-    terra: { suolo: [164, 142, 108], sabbia: [204, 180, 140], ocra: [178, 142, 98], verde: [108, 122, 66], bosco: [58, 84, 44],
+    terra: { suolo: [170, 140, 96], sabbia: [216, 180, 126], ocra: [180, 128, 78], verde: [88, 122, 44], bosco: [40, 80, 30],
              roccia: [138, 116, 98], rocciaScura: [82, 66, 62], ghiaia: [224, 210, 182], neve: [242, 245, 250], riva: [212, 196, 158] },
     luce: { ombra: [.43, .48, .63], sole: [1.42, 1.24, .98] },
     foschia: { vicina: [146, 170, 214], colore: [196, 214, 242], zenit: [72, 112, 190] },

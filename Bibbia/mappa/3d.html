@@ -22,6 +22,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 .lb.reg{text-transform:uppercase;letter-spacing:.18em;font-size:11px;color:#6b5540}.lb.reg::after,.lb.acq::after{display:none}
 .lb.acq{font-style:italic;color:#1f5f7a}
 .lb.mon::after{width:0;height:0;border-radius:0;box-shadow:none;background:none;border:5px solid transparent;border-top:0;border-bottom:8px solid #7a5230}
+.lb{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 4px rgba(0,0,0,.8)}.lb.reg{color:#fff}.lb.acq{color:#cdeaff}
+.lb::after{background:#ff9a3c;box-shadow:0 0 0 1.5px #20160c}.lb.mon::after{background:none;box-shadow:none;border-bottom-color:#ffd9a0}
 </style>
 </head>
 <body>
@@ -32,8 +34,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 <a class="b" id="back" href="index.html">Torna alla mappa</a>
 <button class="b" id="north" type="button">Nord in alto</button>
 <div id="note">Disegno illustrativo sul terreno di oggi, rilievi accentuati: non è una foto. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Materiali: Poly Haven (CC0). Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
-<script src="stile.js?v=5"></script>
-<script src="tre-lavoro.js?v=8"></script>
+<script src="stile.js?v=6"></script>
+<script src="tre-lavoro.js?v=9"></script>
 <script>
 'use strict';
 (async () => {
@@ -125,6 +127,23 @@ void main(){
   float veg=(1.-arido)*clamp(.5+n1*.7+n2*.9+conca*.5+smoothstep(36.,44.,lat)*.35-ripido*.5,0.,1.);
   col=mix(col,${f3(C.verde)},veg*.85);
   col=mix(col,${f3(C.bosco)},veg*clamp(n2*1.6+n3*1.2+smoothstep(300.,900.,q)*.35-.25,0.,1.));
+  // regioni naturali: [lat, lon, semiasse nord-sud, semiasse est-ovest] in gradi, con bordi irregolari
+  vec2 ll=vec2(lat,lon)+vec2(n1*.16+n2*.07, det(wp+57.,.09)*.16+n2*.06);
+  #define ZONA(a,o,ra,ro) (1.-smoothstep(.65,1.25,length((ll-vec2(a,o))/vec2(ra,ro))))
+  float fertile=max(max(max(ZONA(32.2,34.92,1.0,.24)*.85, ZONA(32.9,35.38,.45,.42)), max(ZONA(32.6,35.25,.18,.4), ZONA(32.15,35.2,.55,.26)*.75)),
+    max(max(ZONA(31.65,35.02,.55,.22)*.6, ZONA(33.9,35.8,1.0,.38)*.95), max(ZONA(32.3,35.75,.65,.24)*.7, ZONA(35.4,36.05,1.3,.34)*.85)));
+  fertile=max(fertile, max(max(ZONA(30.95,31.1,.75,1.15), ZONA(37.0,35.4,.45,1.3)*.8), ZONA(32.95,35.83,.4,.22)*.65));
+  vec2 nilo[6]=vec2[](vec2(30.1,31.22),vec2(29.0,31.1),vec2(28.1,30.75),vec2(27.2,31.1),vec2(26.2,32.0),vec2(25.6,32.6));
+  for(int i=0;i<5;i++){ vec2 pa=vec2(lat,lon)-nilo[i], ba=nilo[i+1]-nilo[i];
+    float dn=length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.))+n3*.012+n2*.015; fertile=max(fertile,1.-smoothstep(.05,.10,dn)); }
+  vec3 campo=mix(${f3(C.verde)},${f3(C.bosco)},clamp(n2*1.7+n3*.9+ripido*1.5,0.,1.));
+  campo=mix(campo,${f3([150, 146, 70])},clamp(det(wp,.6)*1.8,0.,1.)*.5);
+  col=mix(col,campo,fertile*clamp(.72+n2*.6+conca*.3-ripido*.4,0.,1.));
+  float rosso=max(ZONA(29.6,35.6,1.1,.8), ZONA(28.6,40.0,1.6,3.0));
+  col=mix(col,col*vec3(1.0,.85,.72),rosso*clamp(.45+n1*.9+n2*1.3+n3*.5,0.,1.));
+  col*=1.-arido*(.04+.14*clamp(n1*1.3+n2*.8-.05,0.,1.)+.10*clamp(det(wp,.02)*2.,0.,1.));     // deserto meno abbagliante, con grandi chiaroscuri
+  float basalto=max(ZONA(32.45,37.05,.85,.75), ZONA(32.95,36.45,.35,.32)*.8);
+  col=mix(col,${f3([78, 66, 58])},basalto*clamp(.55+n2*1.2+n3*.6,0.,1.)*.85);
   // roccia sui versanti e sulle creste; nel deserto e' piu' scura, con strati
   float strati=det(vec2(q*.022+n2*.8,q*.003),1.);
   float roc=clamp((ripido-.09+arido*.03+n2*.08+n3*.06)*5.+cresta*.7,0.,1.);
@@ -149,6 +168,7 @@ void main(){
   float sole=max(dot(Nn,vec3(${L.map(x => x.toFixed(4)).join()})),0.)*(1.-m.a*.35);
   float occl=clamp(1.+(d4.a-.502)*.5+(d4.b-.502)*.4,.82,1.12);
   col*=(vec3(.68,.72,.84)*(.75+.25*Nn.y)+vec3(1.09,.97,.78)*sole)*occl;
+  col=max(mix(vec3(dot(col,vec3(.3,.6,.1))),col,1.14),0.);
   o=vec4(col,roc);
 }`, ['tile', 'ph', 'S', 'W', 'rilievo', 'passo']);
 
@@ -160,7 +180,7 @@ void main(){ vt=t; vec2 c=clamp((t-cella.xy)/cella.z,0.,1.);
   vec4 b=lati*(1.-smoothstep(vec4(0.),vec4(.22),vec4(c.x,1.-c.x,c.y,1.-c.y)));
   float k=nuovo*(1.-max(max(b.x,b.y),max(b.z,b.w)));
   vp=vec3(p.x+off.x, mix(y0,p.y,k)*ex+off.y, p.z+off.z); gl_Position=P*vec4(vp,1.); }`, `#version 300 es
-precision highp float; in vec2 vt; in vec3 vp; uniform sampler2D B, W, G; uniform vec3 eye, sub; uniform float far, finta, nuovo; uniform vec4 lati, orlo; uniform vec3 cella; uniform vec2 ph; out vec4 o;
+precision highp float; in vec2 vt; in vec3 vp; uniform sampler2D B, W, G, K; uniform vec3 eye, sub; uniform float far, finta, nuovo; uniform vec4 lati, orlo; uniform vec3 cella; uniform vec2 ph; out vec4 o;
 uniform mediump sampler2DArray M; uniform highp ivec2 orgI[6]; uniform highp vec2 orgF[6];
 ${RUMORE}
 /* Ogni foto e' stesa a tasselli esagonali: ognuno prende un pezzo diverso, girato a caso, e sfuma nei vicini.
@@ -201,7 +221,7 @@ void main(){
   vec4 bb4=lati*(1.-smoothstep(vec4(0.),vec4(.22),vec4(cc.x,1.-cc.x,cc.y,1.-cc.y)));
   float misto=nuovo*(1.-max(max(bb4.x,bb4.y),max(bb4.z,bb4.w)));
   if(misto<1.) col=mix(texture(G,sub.xy+vt*sub.z).rgb,col,misto);
-  float bordo0=max(fwidth(m.r),.02), terra=smoothstep(.5-bordo0,.5+bordo0,m.r);
+  float mr=texture(K,vt).r; float bordo0=max(fwidth(mr)*.7,.02), terra=smoothstep(.5-bordo0,.5+bordo0,mr);
   vec2 ddx=dFdx(vp.xz), ddy=dFdy(vp.xz);
   float pxm=max(sqrt(length(ddx)*length(ddy)),1e-5);
   float scala=clamp(log2(pxm*900.)*.5,-1.,3.999);            // grana sempre della misura giusta, vicino e lontano
@@ -232,10 +252,10 @@ void main(){
     float c=1.-abs(det(w+vec2(.12,.05),.35));
     col*=1.+finta*((a-c)*.4+(b*b-.45)*.1);
   }
-  float bordo=max(fwidth(m.r),.02), acqua=1.-smoothstep(.5-bordo,.5+bordo,m.r), fiume=smoothstep(.25,.6,m.g)*(1.-clamp(finta*2.5,0.,1.));      // sui dati grossi il fiume sembrerebbe un lago
+  float acqua=1.-terra, fiume=smoothstep(.25,.6,m.g)*(1.-clamp(finta*2.5,0.,1.));      // sui dati grossi il fiume sembrerebbe un lago
   float riva=textureLod(W,vt,2.5).b;
-  col*=1.-.2*smoothstep(.22,.5,riva)*(1.-acqua);                             // terra bagnata
-  float sponde=smoothstep(.04,.18,m.g+det(w,3.)*.04+det(w,11.)*.025)*(1.-fiume)*step(.5,m.r);
+  col*=1.-.07*smoothstep(.3,.6,riva)*(1.-acqua);                             // terra bagnata
+  float sponde=smoothstep(.04,.18,m.g+det(w,3.)*.04+det(w,11.)*.025)*(1.-fiume)*step(.5,mr);
   col=mix(col,col*vec3(.72,.9,.62),sponde*.7*(1.-clamp(finta*2.5,0.,1.)));
   if(fiume>0.){
     vec2 o2=vec2(nz(w*9.),nz(w*9.+31.))*.06*(1.-smoothstep(.03,.15,px));
@@ -258,25 +278,25 @@ void main(){
     vec3 N=normalize(vec3(r.x,1.,r.y)), R=reflect(-v,N);
     float fr=clamp(.03+.97*pow(1.-max(dot(N,v),0.),5.),0.,.8);
     vec3 cielo=mix(${f3(T.foschia.colore)},${f3(T.foschia.zenit)},sqrt(clamp(R.y*3.,0.,1.)));
-    float basso=smoothstep(.12,.85,riva+det(w,1.3)*.07+det(w,6.)*.03);
-    vec3 mare=mix(vec3(.055,.17,.24),vec3(.12,.34,.36),smoothstep(0.,.65,basso));
+    float basso=smoothstep(.62,1.12,riva+det(w,1.3)*.07+det(w,6.)*.03);
+    vec3 mare=mix(mix(vec3(.028,.125,.31),vec3(.045,.19,.42),clamp(.5+det(w,.013)*.9+det(w,.05)*.4,0.,1.)),vec3(.07,.38,.50),smoothstep(0.,.75,basso));
     mare=mix(mare,col*vec3(.62,.86,.82),smoothstep(.5,1.,basso)*.75);      // a riva si vede il fondo
     mare*=1.+det(w,.09)*.1+det(w,.4)*.07+(r.x+r.y)*.45*calma;       // increspature e scie del vento
     vec3 sole=vec3(${L.map(x => x.toFixed(4)).join()});
     float sp=max(dot(R,sole),0.);
-    mare=mix(mare,cielo,fr)+vec3(1.,.87,.62)*(pow(sp,220.)*.7*calma+pow(sp,30.)*.14);
+    mare=mix(mare,cielo,fr*(1.-.75*smoothstep(.45,.95,v.y)))+vec3(1.,.87,.62)*(pow(sp,220.)*.7*calma+pow(sp,30.)*.14);
     mare+=smoothstep(.62,.9,riva)*smoothstep(.0,.6,det(w,11.)+det(w,4.))*.06;     // schiuma leggera
     col=mix(col,mare,acqua);
   }
   // foschia azzurra: il lontano si dissolve nell'orizzonte e il bordo del mondo non si vede
-  float a=max(1.-exp(-max(dist-far*.25,0.)/(far*1.25)), smoothstep(far*1.8,far*4.2,dist));
+  float a=max(1.-exp(-max(dist-far*.7,0.)/(far*1.4)), smoothstep(far*1.8,far*4.2,dist));
   vec2 om=min(vp.xz-orlo.xy,orlo.zw-vp.xz);
   a=max(a,1.-smoothstep(0.,clamp(far*.6,40.,400.),min(om.x,om.y)));            // il mondo finisce nella foschia, senza taglio netto
-  a=max(a,.32*(1.-exp(-max(dist-6.,0.)/110.)));
+  a=max(a,.22*(1.-exp(-max(dist-6.,0.)/110.))*(1.-smoothstep(.45,.9,v.y)));
   o=vec4(mix(col,mix(${f3(T.foschia.vicina)},${f3(T.foschia.colore)},a),a),1.);
-}`, ['P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph', 'lati', 'cella', 'orlo', 'M', 'orgI[0]', 'orgF[0]']);
+}`, ['K', 'P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph', 'lati', 'cella', 'orlo', 'M', 'orgI[0]', 'orgF[0]']);
 gl.useProgram(cuoci.p); gl.uniform1i(cuoci.u.S, 0); gl.uniform1i(cuoci.u.W, 1);
-gl.useProgram(mostra.p); gl.uniform1i(mostra.u.B, 0); gl.uniform1i(mostra.u.W, 1); gl.uniform1i(mostra.u.G, 2); gl.uniform1i(mostra.u.M, 3);
+gl.useProgram(mostra.p); gl.uniform1i(mostra.u.B, 0); gl.uniform1i(mostra.u.W, 1); gl.uniform1i(mostra.u.G, 2); gl.uniform1i(mostra.u.M, 3); gl.uniform1i(mostra.u.K, 4);
 /* le quattro foto dei materiali */
 try {
   const foto = await Promise.all([0, 1, 2, 3].map(i => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'mat/m' + i + '.jpg'; })));
@@ -300,10 +320,11 @@ function texture(data, mip = true) {
   return x;
 }
 
+const nitido = matchMedia('(pointer: coarse)').matches ? 1 : .78;       // sul computer riquadri piu' fitti
 /* ---- riquadri ---- */
 const tiles = new Map(); let loading = 0, frameNo = 0, fails = 0, want = [];
 const get = (z, x, y) => { const k = z + '/' + x + '/' + y; let t = tiles.get(k); if (!t) tiles.set(k, t = { z, x, y, k, ok: false, vero: false, busy: false, used: 0 }); return t; };
-const libera = t => { if (!t.ok) return; t.bufs.forEach(b => gl.deleteBuffer(b)); gl.deleteVertexArray(t.vao); gl.deleteTexture(t.cotto); gl.deleteTexture(t.mask); t.ok = false; };
+const libera = t => { if (!t.ok) return; t.bufs.forEach(b => gl.deleteBuffer(b)); gl.deleteVertexArray(t.vao); gl.deleteTexture(t.cotto); gl.deleteTexture(t.mask); gl.deleteTexture(t.costa); t.ok = false; };
 function upload(t, o, piano) {
   const padre = t.z > RADICI ? tiles.get((t.z - 1) + '/' + (t.x >> 1) + '/' + (t.y >> 1)) : null;
   libera(t);
@@ -334,6 +355,10 @@ function upload(t, o, piano) {
   gl.bindTexture(gl.TEXTURE_2D, t.cotto); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
   gl.deleteTexture(dati);
+  gl.activeTexture(gl.TEXTURE4); t.costa = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t.costa);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 512, 512, 0, gl.RED, gl.UNSIGNED_BYTE, o.costa); gl.generateMipmap(gl.TEXTURE_2D);
+  for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
   t.h = o.h; t.hi = o.hi; t.ok = true; t.vero = !piano; t.nato = piano ? 0 : performance.now();
 }
 
@@ -355,7 +380,7 @@ const diretto = q => self.riquadro(q.t, T.sole, q.k, q.piano).then(o => arrivato
 if (window.Worker && window.OffscreenCanvas && window.createImageBitmap) {
   try {
     workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => {
-      const w = new Worker('tre-lavoro.js?v=8');
+      const w = new Worker('tre-lavoro.js?v=9');
       w.onmessage = e => arrivato(e.data.k, e.data.o, e.data.errore, e.data.annullato);
       w.onerror = () => { workers = []; [...pending.values()].forEach(diretto); };      // ripiego: si lavora nella pagina
       return w;
@@ -504,7 +529,7 @@ function render() {
     t.used = frameNo;
     const dx = Math.max(x - eye[0], 0, eye[0] - x - size), dz = Math.max(z - eye[2], 0, eye[2] - z - size);
     const d = Math.hypot(dx, dz, Math.max(0, eye[1] - (t.ok ? t.hi * ex : ty)));
-    const off = d < size * .5 ? 0 : centro(x, z, size), soglia = 1.3 - .5 * off;
+    const off = d < size * .5 ? 0 : centro(x, z, size), soglia = (1.3 - .5 * off) * nitido;
     const finta = clamp(Math.log2(size * soglia / Math.max(d, size * .05)) / 3, 0, 1);
     if (t.z === RADICI && !t.ok) load(t, true);
     chiedi(t, off);
@@ -566,7 +591,7 @@ function render() {
     gl.activeTexture(gl.TEXTURE2);
     if (padre && padre.ok) { gl.bindTexture(gl.TEXTURE_2D, padre.cotto); gl.uniform3f(U.sub, (t.x & 1) * .5, (t.y & 1) * .5, .5); }
     else { gl.bindTexture(gl.TEXTURE_2D, t.cotto); gl.uniform3f(U.sub, 0, 0, 1); }
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.cotto); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.mask);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.cotto); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.mask); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, t.costa);
     { const [z, x, y] = area(t, quarto), meta = quarto < 0 ? 1 : .5;
       gl.uniform3f(U.cella, quarto < 0 ? 0 : (quarto & 1) * .5, quarto < 0 ? 0 : (quarto >> 1) * .5, meta);
       const v = padre && padre.ok ? [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([a, b]) => { const l = livello(z, x + a, y + b); return l !== null && l < t.z ? 1 : 0; }) : [0, 0, 0, 0];
