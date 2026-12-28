@@ -380,11 +380,19 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
 #app #eraflag{top:calc(env(safe-area-inset-top) + 68px + var(--topx,0px))}
 .vframe{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;background:#222a33}
 .vframe[hidden]{display:none}
-#ctl #bussola[hidden]{display:none}
+#ctl #bussola[hidden],#ctl #piega[hidden]{display:none}
+#ctl #piega{font:700 14px Inter,system-ui,sans-serif}
 body.vista #scale,body.vista #attr{display:none!important}
 body.vista #ctl #only,body.vista #ctl #pen,body.vista #ctl #route,body.vista #ctl #shot{display:none!important}
 body.vista #o-relief,body.vista #o-style,body.vista #r-int,body.vista #r-tint,body.vista #o-depth,body.vista #o-borders,body.vista #o-grid{display:none}
 body.vista-piedi #ctl .cg,body.vista-piedi #ctl #lbtn,body.vista-piedi #eraflag{display:none!important}
+/* allineamento: una sola colonna larga 42 a destra, e in alto tutto sulla stessa riga */
+#app #ctl{width:42px;align-items:center;top:calc(env(safe-area-inset-top) + 16px + var(--topx,0px))}
+#app #ctl .cg{width:42px;flex:none}
+#app #ctl>.cb,#app #fback,#app #pshow{width:42px;height:42px;flex:none}
+#app #vsw{box-sizing:border-box;height:42px;align-items:stretch}
+#app #vsw button{padding-top:0;padding-bottom:0}
+@media(min-width:820px){#app #ctl,#app #vsw,#app #pshow,#app #layers{top:calc(env(safe-area-inset-top) + 23px + var(--topx,0px))}#app #pshow{left:23px}}
 </style>
 <script>/* colore della barra della finestra: segue subito il tema, e viene rimesso quando si torna su una pagina rimasta in memoria */
 (()=>{const agg=()=>{const m=document.getElementById('tc'),c=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();if(!m||!c)return;m.content=c;m.remove();document.head.append(m);};
@@ -408,6 +416,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
       <button class="cb" id="zout" aria-label="Riduci"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
     </div>
     <button class="cb" id="bussola" hidden aria-label="Guarda verso nord" title="Guarda verso nord"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><g id="ago"><path d="M12 4.5l3 7.5H9z" fill="#c0392b" stroke="none"/><path d="M12 19.5L9 12h6z" fill="currentColor" stroke="none" opacity=".45"/></g></svg></button>
+    <button class="cb" id="piega" hidden aria-label="Guarda dall’alto" title="Guarda dall’alto">2D</button>
     <button class="cb" id="home" aria-label="Terra d'Israele"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/><circle cx="12" cy="12" r="1.5"/></svg></button>
     <button class="cb" id="lbtn" aria-label="Livelli e legenda" aria-expanded="false" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
     <button class="cb" id="only" aria-pressed="false" aria-label="Solo i miei luoghi" title="Solo i miei luoghi"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><path d="M9 10l2 2 4-4"/></svg></button>
@@ -459,7 +468,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 </div>
 
 <script src="stile.js?v=5"></script>
-<script src="viste.js?v=3"></script>
+<script src="viste.js?v=5"></script>
 <script>
 'use strict';
 (() => {
@@ -2814,7 +2823,7 @@ async function boot() {
   /* all'apertura si va subito sul punto richiesto: niente volo, e un solo disegno */
   S.avvio = true; applyHash(); S.avvio = false;
   S.dirty = false; draw(); kick();
-  viste = window.creaViste({ S, byId, pad, flyTo, tool, setPanel, setSheet, placeVisible, forced, scelto: p => !filtering() || chosen.has(p.id), draw: () => { S.dirty = true; kick(); } });
+  viste = window.creaViste({ S, byId, selectPlace, pad, flyTo, tool, setPanel, setSheet, placeVisible, forced, scelto: p => !filtering() || chosen.has(p.id), draw: () => { S.dirty = true; kick(); } });
   setTimeout(() => $('#boot').classList.add('off'), 60);
   window.__map = { viste, S, P, JR, byId, selectPlace, openJourney, flyTo, setChapter, setEra, setPanel, curFrame, draw: () => { S.dirty = true; draw(); }, setSheet, hits: () => hits, prefs };
 }

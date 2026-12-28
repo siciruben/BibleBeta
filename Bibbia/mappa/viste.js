@@ -41,6 +41,9 @@ window.creaViste = function (M) {
     if (M.forced(p)) return 2;
     return M.placeVisible(p) && M.scelto(p) ? 1 : 0; };
 
+  /* tocco su un nome in 3D: si apre la scheda del luogo, senza muovere la vista */
+  const scegli = id => { const p = byId.get(id); if (p) M.selectPlace(p, { fly: false }); };
+
   function vai(u, v, z, ms) {
     const s = S.sel && S.sel.ll && S.sel.c !== 'r' && Math.abs(S.sel.x - u) < 1e-7 && Math.abs(S.sel.y - v) < 1e-7;
     if (vista === 'tre') {
@@ -52,12 +55,12 @@ window.creaViste = function (M) {
 
   function apriTre(u, v, d) {
     if (!tre) {
-      tre = riquadro(`3d.html?dentro=35#${lon(u).toFixed(4)}_${lat(v).toFixed(4)}_${Math.round(d)}`, 'Mappa in 3D');
+      tre = riquadro(`3d.html?dentro=37#${lon(u).toFixed(4)}_${lat(v).toFixed(4)}_${Math.round(d)}`, 'Mappa in 3D');
     } else tre.hidden = false;
-    pronta(tre, '__tre', w => { w.__tre.mostra = mostra; margini(); w.__tre.vai(u, v, d, centro(), 0); partenza = null; w.focus(); });
+    pronta(tre, '__tre', w => { w.__tre.mostra = mostra; w.__tre.scegli = scegli; margini(); w.__tre.vai(u, v, d, centro(), 0); partenza = null; w.focus(); });
   }
   function apriPiedi(u, v) {
-    const src = `360.html?dentro=35&n=${Date.now()}#${lon(u).toFixed(5)}_${lat(v).toFixed(5)}_45`;
+    const src = `360.html?dentro=37&n=${Date.now()}#${lon(u).toFixed(5)}_${lat(v).toFixed(5)}_45`;
     if (piedi) piedi.contentWindow.location.replace(src);
     else piedi = riquadro(src, 'A piedi nel paesaggio');
     partenza = { u, v };
@@ -75,6 +78,8 @@ window.creaViste = function (M) {
   function passa(k) {
     if (k === vista) return;
     const da = vista, dove = qui();
+    /* in 3D: il nome scelto e' tra quelli sullo schermo? */
+    const inVista = da === 'tre' && !!(S.sel && tre && tre.contentWindow.__tre && tre.contentWindow.__tre.aSchermo(S.sel.id));
     clearInterval(attesa);
     if (da === 'tre' && tre && tre.contentWindow.__tre) partenza = { ...dove, mossa: tre.contentWindow.__tre.mossa() };
     M.tool('');
@@ -95,11 +100,12 @@ window.creaViste = function (M) {
       pannelloPrima = document.body.classList.contains('phidden');
       if (largo()) M.setPanel(true); else M.setSheet('hidden');
       /* il luogo scelto, ma solo se lo si sta ancora guardando; altrimenti il centro della vista */
-      const vicino = S.sel && S.sel.ll && S.sel.c !== 'r' && Math.hypot(S.sel.x - qua.u, S.sel.y - qua.v) * 40075 * .84 < qua.d * .6;
+      const vicino = S.sel && S.sel.ll && S.sel.c !== 'r' && (inVista || Math.hypot(S.sel.x - qua.u, S.sel.y - qua.v) * 40075 * .84 < qua.d * .6);
       const s = vicino ? { u: S.sel.x, v: S.sel.y } : qua;
       apriPiedi(s.u, s.v);
     }
     bussola.hidden = k === 'mappa';          // la mappa piana ha sempre il nord in alto
+    piega.hidden = k !== 'tre';
     if (k !== 'mappa') requestAnimationFrame(ago);
     if (k === 'mappa') M.draw();
   }
@@ -110,8 +116,13 @@ window.creaViste = function (M) {
   function ago() {
     if (vista === 'mappa') return;
     const a = aperta(); if (a && a.rotta) lancetta.setAttribute('transform', `rotate(${(-a.rotta() * 180 / Math.PI).toFixed(1)} 12 12)`);
+    if (a && a.dallAlto) { const testo = a.dallAlto() ? '3D' : '2D';
+      if (piega.textContent !== testo) { piega.textContent = testo; piega.title = testo === '3D' ? 'Inclina la vista' : 'Guarda dall’alto'; piega.setAttribute('aria-label', piega.title); } }
     requestAnimationFrame(ago);
   }
+  /* 2D / 3D: la scritta dice cosa si ottiene premendo (2D = dall'alto, 3D = inclinata), anche se si inclina con le dita */
+  const piega = document.getElementById('piega');
+  piega.onclick = () => { const a = aperta(); if (a && a.piega) a.piega(); };
   bussola.onclick = () => { const a = aperta(); if (a && a.nord) a.nord(); };
 
   /* W A S D e frecce valgono anche dopo aver usato il pannello o i pulsanti (non mentre si scrive) */

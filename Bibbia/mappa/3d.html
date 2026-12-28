@@ -507,7 +507,16 @@ const PL = ordinati.map((p, i) => {
 }).filter(p => dentro || !p.via);      // dentro la mappa i filtri li decide lei, dal vivo
 for (const s of base.seas) PL.unshift({ n: s[0], tipo: 'acq', z0: 3.7, zmax: s[4] === 3 ? 7.4 : 6.6, u: mu(s[1]), v: mv(s[2]) });
 for (const c of base.countries) PL.push({ n: c[0], tipo: 'reg', z0: 4.6, zmax: 8.2, u: mu(c[1]), v: mv(c[2]) });
-const pool = [];
+const pool = [], scritte = [];      // nomi sullo schermo, per poterli toccare
+/* il luogo sotto il punto (x, y): il suo nome o il pallino; con il dito c'e' un po' di margine in piu' */
+function nomeSotto(x, y, margine) {
+  let meglio = null, d = Infinity;
+  if (window.__tre && window.__tre.scegli) for (const s of scritte) {
+    if (Math.abs(x - s.x) > s.l + margine || y < s.y - 20 - margine || y > s.y + 8 + margine) continue;
+    const q = Math.hypot(x - s.x, y - s.y + 6); if (q < d) { d = q; meglio = s.id; }
+  }
+  return meglio;
+}
 
 /* contatore provvisorio: secondi per affinare la vista e fotogrammi al secondo mentre ci si muove */
 const stat = document.getElementById('stat');
@@ -518,7 +527,7 @@ function conta(manca) {
   else prima = 0;
   if (manca && !inizio) inizio = ora;
   if (!manca && inizio && !moving) { secondi = (ora - inizio) / 1000; inizio = 0; }
-  const txt = 'v35 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
+  const txt = 'v37 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
   if (stat.textContent !== txt) stat.textContent = txt;
 }
 let ultimoU = cam.u, ultimoV = cam.v, dirU = 0, dirV = 0;
@@ -657,6 +666,7 @@ function render() {
   conta(manca);
   // nomi: prima i luoghi piu' citati, senza sovrapposizioni
   const used = []; let k = 0;
+  scritte.length = 0;
   const vedi = window.__tre && window.__tre.mostra, stato = p => vedi && p.id ? vedi(p.id) : 1;
   for (const p of vedi ? PL.filter(p => stato(p) === 2).concat(PL) : PL) {
     if (k >= 140) break;
@@ -671,7 +681,7 @@ function render() {
     const l = p.n.length * (p.tipo === 'reg' ? 4.8 : 3.4) + 4;      // mezza larghezza stimata del nome
     if (!(x > 10 && x < W - 10 && y > (dist > 300 ? Math.max(60, H * (hy + 17) / 100) : 60) && y < H - 30) || used.some(q => Math.abs(q[0] - x) < q[3] + l && Math.abs(q[1] - y) < 22)) continue;
     let e = pool[k]; if (!e) { e = pool[k] = document.createElement('div'); document.body.append(e); }
-    k++; used.push([x, y, p.n, l]); if (e.textContent !== p.n) e.textContent = p.n;
+    k++; used.push([x, y, p.n, l]); if (p.id) scritte.push({ id: p.id, x, y, l }); if (e.textContent !== p.n) e.textContent = p.n;
     e.className = 'lb ' + p.tipo + (come === 2 ? ' scelto' : '');
     e.style.display = ''; e.style.transform = `translate3d(${x.toFixed(1)}px,${(y + 3).toFixed(1)}px,0) translate(-50%,-100%)`;
   }
@@ -836,6 +846,9 @@ const up = e => {
   applica(); pts.delete(e.pointerId);
   const ora = performance.now();
   if (!pts.size) {
+    const clic = tocco && !tocco.mosso && tocco.dita === 1 && e.type === 'pointerup' && e.button === 0 && ora - tocco.t < 600;
+    const id = clic ? nomeSotto(tocco.x, tocco.y, e.pointerType === 'mouse' ? 2 : 9) : null;
+    if (id) { tocco = ultimoTocco = null; comincia(); mosso(); window.__tre.scegli(id); return; }
     const breve = tocco && !tocco.mosso && ora - tocco.t < 280 && e.type === 'pointerup';
     if (breve && tocco.dita > 1) avvicina(tocco.x, tocco.y, 2);
     else if (breve && ultimoTocco && ora - ultimoTocco.t < 320 && Math.hypot(tocco.x - ultimoTocco.x, tocco.y - ultimoTocco.y) < 30) { ultimoTocco = null; avvicina(tocco.x, tocco.y, .5); }
@@ -849,6 +862,7 @@ const up = e => {
   comincia(); mosso();
 };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') cv.style.cursor = !pts.size && nomeSotto(e.clientX, e.clientY, 2) ? 'pointer' : ''; });
 /* rotella e due dita sul trackpad; il pizzico (ctrlKey) manda valori piccoli e va amplificato */
 cv.addEventListener('wheel', e => {
   e.preventDefault();
@@ -920,7 +934,7 @@ function vai(u, v, dist, c, ms = 900) {
     if (t < 1) volo = requestAnimationFrame(passo); };
   volo = requestAnimationFrame(passo);
 }
-window.__tre = { vai, rotta: () => -cam.yaw, nord: () => { toccata = true; gira({ yaw: 0 }); }, mossa: () => toccata, zoom: f => { toccata = true; zoomVerso(cv.clientWidth / 2, cv.clientHeight / 2, f, 180); }, cam, sotto, vista, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };
+window.__tre = { dallAlto: () => vista().pitch > 1.2, piega: () => gira({ pitch: vista().pitch > 1.2 ? .45 : 1.5 }), aSchermo: id => scritte.some(s => s.id === id), vai, rotta: () => -cam.yaw, nord: () => { toccata = true; gira({ yaw: 0 }); }, mossa: () => toccata, zoom: f => { toccata = true; zoomVerso(cv.clientWidth / 2, cv.clientHeight / 2, f, 180); }, cam, sotto, vista, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };
 draw();
 })().catch(e => { console.error(e); const m = document.getElementById('msg'); m.hidden = false; m.textContent = 'La vista 3D non è partita. La mappa normale funziona come sempre.'; });
 </script>
