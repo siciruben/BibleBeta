@@ -372,6 +372,18 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
   .phead{padding:11px 11px 0}
   body:not(.phidden) #eraflag{display:none}
 }
+/* selettore Mappa / 3D / A piedi */
+#vsw{position:absolute;z-index:6;top:calc(env(safe-area-inset-top) + 16px + var(--topx,0px));left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:24px;background:var(--bg);box-shadow:0 2px 12px rgba(0,0,0,.18);white-space:nowrap}
+#vsw button{border:0;background:none;color:var(--ink2);font:600 14px Inter,system-ui,sans-serif;padding:8px 14px;border-radius:20px;cursor:pointer;touch-action:manipulation}
+#vsw button[aria-pressed="true"]{background:var(--accent);color:#fff}
+@media(min-width:820px){#vsw{left:calc(50% + 179px)}#vsw button{padding:8px 20px}body.phidden #vsw{left:50%}}
+#app #eraflag{top:calc(env(safe-area-inset-top) + 68px + var(--topx,0px))}
+.vframe{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;background:#222a33}
+.vframe[hidden]{display:none}
+body.vista #scale,body.vista #attr{display:none!important}
+body.vista #ctl #only,body.vista #ctl #pen,body.vista #ctl #route,body.vista #ctl #shot{display:none!important}
+body.vista #o-relief,body.vista #o-style,body.vista #r-int,body.vista #r-tint,body.vista #o-depth,body.vista #o-borders,body.vista #o-grid{display:none}
+body.vista-piedi #ctl .cg,body.vista-piedi #ctl #lbtn,body.vista-piedi #eraflag{display:none!important}
 </style>
 <script>/* colore della barra della finestra: segue subito il tema, e viene rimesso quando si torna su una pagina rimasta in memoria */
 (()=>{const agg=()=>{const m=document.getElementById('tc'),c=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();if(!m||!c)return;m.content=c;m.remove();document.head.append(m);};
@@ -404,7 +416,6 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 
   <div id="layers" hidden role="dialog" aria-label="Livelli e legenda">
     <h4>Livelli</h4>
-    <a class="sw-row" id="go3d" href="3d.html" style="text-decoration:none;color:inherit"><span>Mappa in 3D<small>Vista a parte, richiede connessione</small></span></a>
     <button class="sw-row" role="switch" id="o-relief" aria-checked="true"><span>Rilievo del terreno<small>Richiede connessione</small></span><span class="tg"></span></button>
     <div class="seg" id="o-style" role="group" aria-label="Stile del rilievo"><button data-v="shade" aria-pressed="true">Ombreggiato</button><button data-v="atlas" aria-pressed="false">Atlante colorato</button></div>
     <label class="rng" id="r-int"><span>Intensità del rilievo<b id="v-int"></b></span><input type="range" id="o-int" min="0" max="100" step="5"></label>
@@ -446,6 +457,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 </div>
 
 <script src="stile.js?v=5"></script>
+<script src="viste.js?v=1"></script>
 <script>
 'use strict';
 (() => {
@@ -714,11 +726,13 @@ function viewBounds(m = 0) {
 }
 const inter = (b, v) => !(b[2] < v[0] || b[0] > v[2] || b[3] < v[1] || b[1] > v[3]);
 
+let viste = null;
 /* spostamento animato della vista */
 function flyTo(u, v, z, ms = 900, usePad = true) {
   cancelAnim();
   const pd = usePad ? pad() : { l: 0, r: 0, t: 0, b: 0 };
   z = clamp(z, S.minZ, S.maxZ);
+  if (viste && viste.attiva()) { viste.vai(u, v, z); ms = 0; }      // in 3D e a piedi si sposta la vista aperta, e la mappa la segue
   const s1 = 256 * Math.pow(2, z);
   const cx = (S.W + pd.l - pd.r) / 2, cy = (S.H + pd.t - pd.b) / 2;
   let tu = u - (cx - S.W / 2) / s1, tv = v - (cy - S.H / 2) / s1;
@@ -805,7 +819,7 @@ function drawMoving() {
   drawVignette();
   updateScale();
 }
-const dirty = () => { S.dirty = true; kick(); };
+const dirty = () => { S.dirty = true; kick(); if (viste) viste.ridisegna(); };
 
 /* =====================================================================
    Rilievo: ombreggiatura Esri (Hillshade o Shaded Relief) + colori per
@@ -2654,7 +2668,6 @@ function bindLayers() {
   addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
   cv.addEventListener('pointerdown', () => open(false));
   const tg = (id, key, after) => { const b = $(id); b.setAttribute('aria-checked', !!prefs[key]); b.onclick = () => { prefs[key] = !prefs[key]; b.setAttribute('aria-checked', !!prefs[key]); if (key === 'relief') prefs.relief_failed = false; savePrefs(); after && after(); dirty(); }; };
-  $('#go3d').addEventListener('click', e => { e.preventDefault(); location.href = `3d.html#${unlon(S.u).toFixed(4)}_${unlat(S.v).toFixed(4)}_${Math.round(clamp(40075 * .84 * S.W / sz(), 8, 3000))}`; });
   tg('#o-relief', 'relief'); tg('#o-depth', 'rdepth'); tg('#o-borders', 'borders'); tg('#o-grid', 'grid'); tg('#o-sure', 'sure', renderList);
   const seg = $('#o-style'), rint = $('#o-int'), rtint = $('#o-tint');
   const syncRel = () => {
@@ -2799,8 +2812,9 @@ async function boot() {
   /* all'apertura si va subito sul punto richiesto: niente volo, e un solo disegno */
   S.avvio = true; applyHash(); S.avvio = false;
   S.dirty = false; draw(); kick();
+  viste = window.creaViste({ S, byId, pad, flyTo, tool, setPanel, setSheet, placeVisible, forced, scelto: p => !filtering() || chosen.has(p.id), draw: () => { S.dirty = true; kick(); } });
   setTimeout(() => $('#boot').classList.add('off'), 60);
-  window.__map = { S, P, JR, byId, selectPlace, openJourney, flyTo, setChapter, setEra, setPanel, curFrame, draw: () => { S.dirty = true; draw(); }, setSheet, hits: () => hits, prefs };
+  window.__map = { viste, S, P, JR, byId, selectPlace, openJourney, flyTo, setChapter, setEra, setPanel, curFrame, draw: () => { S.dirty = true; draw(); }, setSheet, hits: () => hits, prefs };
 }
 boot();
 })();

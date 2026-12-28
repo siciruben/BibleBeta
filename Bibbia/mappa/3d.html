@@ -24,12 +24,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 .lb.mon::after{width:0;height:0;border-radius:0;box-shadow:none;background:none;border:5px solid transparent;border-top:0;border-bottom:8px solid #7a5230}
 .lb{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 4px rgba(0,0,0,.8)}.lb.reg{color:#fff}.lb.acq{color:#cdeaff}
 .lb::after{background:#ff9a3c;box-shadow:0 0 0 1.5px #20160c}.lb.mon::after{background:none;box-shadow:none;border-bottom-color:#ffd9a0}
+.lb.scelto{font-size:14px;color:#ffe2a8;z-index:2}
+/* dentro la mappa (index.html): ricerca e pulsanti sono quelli della mappa */
+.dentro .b:not(#north),.dentro #stat{display:none!important}
+.dentro #north{top:auto;right:12px;bottom:calc(var(--giu,0px) + 14px)}
+.dentro #note{left:var(--sx,12px);right:140px;bottom:calc(var(--giu,0px) + 6px);font-size:10px}
 </style>
 </head>
 <body>
 <div id="sky"></div>
 <canvas id="c"></canvas>
-<div id="stat">v32 · prova: in attesa</div>
+<div id="stat">v33 · prova: in attesa</div>
 <div id="msg">Carico il terreno…</div>
 <a class="b" id="back" href="index.html">Torna alla mappa</a>
 <button class="b" id="north" type="button">Nord in alto</button>
@@ -38,6 +43,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 <script src="tre-lavoro.js?v=10"></script>
 <script>
 'use strict';
+const dentro = new URLSearchParams(location.search).has('dentro');
+if (dentro) document.documentElement.classList.add('dentro');
 (async () => {
 const T = window.STILE.tre, msg = document.getElementById('msg'), cv = document.getElementById('c'), sky = document.getElementById('sky');
 const fail = t => { msg.hidden = false; msg.textContent = t; };
@@ -501,8 +508,8 @@ const PL = ordinati.map((p, i) => {
   if (p.c === 'r') z0 -= 1.4; else if (p.c === 'm') z0 += .15; else if (p.t === 'river' || p.t === 'body of water') z0 -= .5;
   if (p.k === 1) z0 += .5;
   const tipo = p.c === 'r' ? 'reg' : p.c === 'm' ? 'mon' : p.c === 'w' ? 'acq' : '';
-  return { n: p.n, tipo, z0, via: (filtri.sure && p.k < 3) || filtri.cats?.[p.c] === false || filtri.cats?.[p.c] === 0, u: mu(p.ll[0]), v: mv(p.ll[1]) };
-}).filter(p => !p.via);
+  return { id: p.id, n: p.n, tipo, z0, via: (filtri.sure && p.k < 3) || filtri.cats?.[p.c] === false || filtri.cats?.[p.c] === 0, u: mu(p.ll[0]), v: mv(p.ll[1]) };
+}).filter(p => dentro || !p.via);      // dentro la mappa i filtri li decide lei, dal vivo
 for (const s of base.seas) PL.unshift({ n: s[0], tipo: 'acq', z0: 3.7, zmax: s[4] === 3 ? 7.4 : 6.6, u: mu(s[1]), v: mv(s[2]) });
 for (const c of base.countries) PL.push({ n: c[0], tipo: 'reg', z0: 4.6, zmax: 8.2, u: mu(c[1]), v: mv(c[2]) });
 const pool = [];
@@ -516,7 +523,7 @@ function conta(manca) {
   else prima = 0;
   if (manca && !inizio) inizio = ora;
   if (!manca && inizio && !moving) { secondi = (ora - inizio) / 1000; inizio = 0; }
-  const txt = 'v32 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
+  const txt = 'v33 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
   if (stat.textContent !== txt) stat.textContent = txt;
 }
 let ultimoU = cam.u, ultimoV = cam.v, dirU = 0, dirV = 0;
@@ -655,20 +662,22 @@ function render() {
   conta(manca);
   // nomi: prima i luoghi piu' citati, senza sovrapposizioni
   const used = []; let k = 0;
-  for (const p of PL) {
+  const vedi = window.__tre && window.__tre.mostra, stato = p => vedi && p.id ? vedi(p.id) : 1;
+  for (const p of vedi ? PL.filter(p => stato(p) === 2).concat(PL) : PL) {
     if (k >= 140) break;
+    const come = stato(p); if (!come) continue;
     const x0 = (p.u - cam.u) * M, z0 = (p.v - cam.v) * M;
     if (Math.hypot(x0, z0) > dist * 6 + 20) continue;
     const y0 = ground(p.u, p.v) * ex, w = P[3] * x0 + P[7] * y0 + P[11] * z0 + P[15];
     if (!(w > 0)) continue;
     const zoom = Math.log2(W * M * fx / (512 * w)) + .4;      // ingrandimento equivalente della mappa normale
-    if (zoom < p.z0 || (p.zmax && zoom > p.zmax)) continue;
+    if (come !== 2 && (zoom < p.z0 || (p.zmax && zoom > p.zmax))) continue;
     const x = ((P[0] * x0 + P[4] * y0 + P[8] * z0 + P[12]) / w + 1) / 2 * W, y = (1 - (P[1] * x0 + P[5] * y0 + P[9] * z0 + P[13]) / w) / 2 * H;
     const l = p.n.length * (p.tipo === 'reg' ? 4.8 : 3.4) + 4;      // mezza larghezza stimata del nome
     if (!(x > 10 && x < W - 10 && y > (dist > 300 ? Math.max(60, H * (hy + 17) / 100) : 60) && y < H - 30) || used.some(q => Math.abs(q[0] - x) < q[3] + l && Math.abs(q[1] - y) < 22)) continue;
     let e = pool[k]; if (!e) { e = pool[k] = document.createElement('div'); document.body.append(e); }
     k++; used.push([x, y, p.n, l]); if (e.textContent !== p.n) e.textContent = p.n;
-    e.className = 'lb ' + p.tipo;
+    e.className = 'lb ' + p.tipo + (come === 2 ? ' scelto' : '');
     e.style.display = ''; e.style.transform = `translate3d(${x.toFixed(1)}px,${(y + 3).toFixed(1)}px,0) translate(-50%,-100%)`;
   }
   for (; k < pool.length; k++) pool[k].style.display = 'none';
@@ -886,7 +895,7 @@ for (const [testo, giu, k] of [['+', 190, .55], ['−', 138, 1.8]]) {
   e.addEventListener('contextmenu', ev => ev.preventDefault());
 }
 pulsante('2D / 3D', 86).onclick = () => gira({ pitch: cam.pitch > 1.2 ? .4 : 1.5 });
-document.getElementById('north').onclick = () => gira({ yaw: 0 });
+document.getElementById('north').onclick = () => { toccata = true; gira({ yaw: 0 }); };
 const qui = () => `${(cam.u * 360 - 180).toFixed(4)}_${(latOf(cam.v) * 180 / Math.PI).toFixed(4)}_${Math.round(cam.dist)}`;
 /* pulsante provvisorio: si sceglie un punto e si apre la vista a 360 gradi (360.html) */
 { const b = document.createElement('button'), velo = document.createElement('div');
@@ -899,7 +908,25 @@ const qui = () => `${(cam.u * 360 - 180).toFixed(4)}_${(latOf(cam.v) * 180 / Mat
   document.body.append(velo, b); }
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('La vista 3D si è interrotta. Ricarica la pagina oppure torna alla mappa.'); });
 addEventListener('resize', draw);
-window.__tre = { cam, sotto, vista, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };
+/* comandi usati da index.html: volo verso un punto, messo al centro della parte libera dello schermo */
+let volo = 0, toccata = false;
+cv.addEventListener('pointerdown', () => { toccata = true; cancelAnimationFrame(volo); }); cv.addEventListener('wheel', () => { toccata = true; cancelAnimationFrame(volo); }, { passive: true });
+addEventListener('keydown', () => { toccata = true; cancelAnimationFrame(volo); });
+function vai(u, v, dist, c, ms = 900) {
+  cancelAnimationFrame(volo); slancio = vola = meta = null; toccata = false;
+  const da = { u: cam.u, v: cam.v, d: cam.dist };
+  cam.u = u; cam.v = v; cam.dist = clamp(dist, VICINO, LONTANO); cam.h = ground(u, v) || null;
+  if (c) inchioda({ u, v, h: ground(u, v) }, c.x, c.y);
+  const a = { u: cam.u, v: cam.v, d: cam.dist };
+  if (!ms) return mosso();
+  cam.u = da.u; cam.v = da.v; cam.dist = da.d;
+  const t0 = performance.now();
+  const passo = ora => { const t = clamp((ora - t0) / ms, 0, 1), e = t * t * (3 - 2 * t);
+    cam.u = da.u + (a.u - da.u) * e; cam.v = da.v + (a.v - da.v) * e; cam.dist = da.d * (a.d / da.d) ** e; cam.h = ground(cam.u, cam.v) || null; mosso();
+    if (t < 1) volo = requestAnimationFrame(passo); };
+  volo = requestAnimationFrame(passo);
+}
+window.__tre = { vai, mossa: () => toccata, zoom: f => { toccata = true; zoomVerso(cv.clientWidth / 2, cv.clientHeight / 2, f, 180); }, cam, sotto, vista, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };
 draw();
 })().catch(e => { console.error(e); const m = document.getElementById('msg'); m.hidden = false; m.textContent = 'La vista 3D non è partita. La mappa normale funziona come sempre.'; });
 </script>
