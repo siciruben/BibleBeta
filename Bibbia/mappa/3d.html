@@ -33,7 +33,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 <div id="msg">Carico il terreno…</div>
 <a class="b" id="back" href="index.html">Torna alla mappa</a>
 <button class="b" id="north" type="button">Nord in alto</button>
-<div id="note">Disegno illustrativo sul terreno di oggi, rilievi accentuati: non è una foto. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Materiali: Poly Haven (CC0). Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
+<div id="note">Disegno illustrativo sul terreno di oggi, rilievi accentuati: non è una foto. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Materiali: Poly Haven (CC0). Terreno da lontano: Natural Earth. Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
 <script src="stile.js?v=6"></script>
 <script src="tre-lavoro.js?v=9"></script>
 <script>
@@ -180,7 +180,7 @@ void main(){ vt=t; vec2 c=clamp((t-cella.xy)/cella.z,0.,1.);
   vec4 b=lati*(1.-smoothstep(vec4(0.),vec4(.22),vec4(c.x,1.-c.x,c.y,1.-c.y)));
   float k=nuovo*(1.-max(max(b.x,b.y),max(b.z,b.w)));
   vp=vec3(p.x+off.x, mix(y0,p.y,k)*ex+off.y, p.z+off.z); gl_Position=P*vec4(vp,1.); }`, `#version 300 es
-precision highp float; in vec2 vt; in vec3 vp; uniform sampler2D B, W, G, K; uniform vec3 eye, sub; uniform float far, finta, nuovo; uniform vec4 lati, orlo; uniform vec3 cella; uniform vec2 ph; out vec4 o;
+precision highp float; in vec2 vt; in vec3 vp; uniform sampler2D B, W, G, K, NT, NL, NM; uniform vec2 qui; uniform vec4 rT, rL; uniform float natura; uniform vec3 eye, sub; uniform float far, finta, nuovo; uniform vec4 lati, orlo; uniform vec3 cella; uniform vec2 ph; out vec4 o;
 uniform mediump sampler2DArray M; uniform highp ivec2 orgI[6]; uniform highp vec2 orgF[6];
 ${RUMORE}
 /* Ogni foto e' stesa a tasselli esagonali: ognuno prende un pezzo diverso, girato a caso, e sfuma nei vicini.
@@ -252,6 +252,13 @@ void main(){
     float c=1.-abs(det(w+vec2(.12,.05),.35));
     col*=1.+finta*((a-c)*.4+(b*b-.45)*.1);
   }
+  // da lontano: terreno e fondali veri (Natural Earth) al posto del colore inventato, che visto dall'alto sembrava a chiazze
+  vec2 uvm=qui+vp.xz/${M.toFixed(4)};
+  float lontano=natura*smoothstep(log(90.),log(380.),log(max(dist,1.)));
+  vec2 tT=(uvm-rT.xy)/rT.zw, tL=(uvm-rL.xy)/rL.zw;
+  vec3 nat=texture(NT,tT).rgb; vec2 bl=min(tL,1.-tL);
+  nat=mix(nat,texture(NL,tL).rgb,smoothstep(0.,.08,min(bl.x,bl.y)));
+  col=mix(col,nat,lontano);
   float acqua=1.-terra, fiume=smoothstep(.25,.6,m.g)*(1.-clamp(finta*2.5,0.,1.));      // sui dati grossi il fiume sembrerebbe un lago
   float riva=textureLod(W,vt,2.5).b;
   col*=1.-.07*smoothstep(.3,.6,riva)*(1.-acqua);                             // terra bagnata
@@ -286,17 +293,21 @@ void main(){
     float sp=max(dot(R,sole),0.);
     mare=mix(mare,cielo,fr*(1.-.75*smoothstep(.45,.95,v.y)))+vec3(1.,.87,.62)*(pow(sp,220.)*.7*calma+pow(sp,30.)*.14);
     mare+=smoothstep(.62,.9,riva)*smoothstep(.0,.6,det(w,11.)+det(w,4.))*.06;     // schiuma leggera
+    vec3 fondale=texture(NM,tT).rgb;
+    fondale=mix(fondale,vec3(.07,.34,.47),smoothstep(.62,1.05,riva)*.55);       // una fascia chiara lungo le coste
+    fondale+=vec3(1.,.87,.62)*pow(sp,30.)*.05;
+    mare=mix(mare,fondale,lontano);
     col=mix(col,mare,acqua);
   }
   // foschia azzurra: il lontano si dissolve nell'orizzonte e il bordo del mondo non si vede
   float a=max(1.-exp(-max(dist-far*.7,0.)/(far*1.4)), smoothstep(far*1.8,far*4.2,dist));
   vec2 om=min(vp.xz-orlo.xy,orlo.zw-vp.xz);
   a=max(a,1.-smoothstep(0.,clamp(far*.6,40.,400.),min(om.x,om.y)));            // il mondo finisce nella foschia, senza taglio netto
-  a=max(a,.22*(1.-exp(-max(dist-6.,0.)/110.))*(1.-smoothstep(.45,.9,v.y)));
+  a=max(a,.22*(1.-.7*lontano)*(1.-exp(-max(dist-6.,0.)/110.))*(1.-smoothstep(.45,.9,v.y)));
   o=vec4(mix(col,mix(${f3(T.foschia.vicina)},${f3(T.foschia.colore)},a),a),1.);
-}`, ['K', 'P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph', 'lati', 'cella', 'orlo', 'M', 'orgI[0]', 'orgF[0]']);
+}`, ['K', 'P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph', 'lati', 'cella', 'orlo', 'M', 'orgI[0]', 'orgF[0]', 'NT', 'NL', 'NM', 'qui', 'rT', 'rL', 'natura']);
 gl.useProgram(cuoci.p); gl.uniform1i(cuoci.u.S, 0); gl.uniform1i(cuoci.u.W, 1);
-gl.useProgram(mostra.p); gl.uniform1i(mostra.u.B, 0); gl.uniform1i(mostra.u.W, 1); gl.uniform1i(mostra.u.G, 2); gl.uniform1i(mostra.u.M, 3); gl.uniform1i(mostra.u.K, 4);
+gl.useProgram(mostra.p); gl.uniform1i(mostra.u.B, 0); gl.uniform1i(mostra.u.W, 1); gl.uniform1i(mostra.u.G, 2); gl.uniform1i(mostra.u.M, 3); gl.uniform1i(mostra.u.K, 4); gl.uniform1i(mostra.u.NT, 5); gl.uniform1i(mostra.u.NL, 6); gl.uniform1i(mostra.u.NM, 7);
 /* le quattro foto dei materiali */
 try {
   const foto = await Promise.all([0, 1, 2, 3].map(i => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'mat/m' + i + '.jpg'; })));
@@ -309,6 +320,7 @@ try {
   gl.activeTexture(gl.TEXTURE0);
 } catch (e) { return fail('Non riesco a caricare i materiali. Controlla la connessione.'); }
 const fbo = gl.createFramebuffer();
+let naturaPronta = 0;
 
 function texture(data, mip = true) {
   const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x);
@@ -479,7 +491,7 @@ function conta(manca) {
   else prima = 0;
   if (manca && !inizio) inizio = ora;
   if (!manca && inizio && !moving) { secondi = (ora - inizio) / 1000; inizio = 0; }
-  const txt = 'v28 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
+  const txt = 'v29 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
   if (stat.textContent !== txt) stat.textContent = txt;
 }
 let ultimoU = cam.u, ultimoV = cam.v, dirU = 0, dirV = 0;
@@ -577,6 +589,9 @@ function render() {
     orgI[2 * i] = Math.floor(a); orgI[2 * i + 1] = Math.floor(b); orgF[2 * i] = a - Math.floor(a); orgF[2 * i + 1] = b - Math.floor(b);
   }
   gl.uniform2iv(U['orgI[0]'], orgI); gl.uniform2fv(U['orgF[0]'], orgF);
+  gl.uniform1f(U.natura, naturaPronta); gl.uniform2f(U.qui, cam.u, cam.v);
+  gl.uniform4f(U.rT, orlo[0], orlo[1], orlo[2] - orlo[0], orlo[3] - orlo[1]);
+  gl.uniform4f(U.rL, mu(24), mv(42), mu(52) - mu(24), mv(22) - mv(42));
   const disegnati = new Map();                       // area disegnata -> livello di dettaglio
   const area = (t, q) => q === undefined || q < 0 ? [t.z, t.x, t.y] : [t.z + 1, 2 * t.x + (q & 1), 2 * t.y + (q >> 1)];
   for (const [t, , q] of list) disegnati.set(area(t, q).join('/'), t.z);
@@ -626,6 +641,20 @@ function render() {
   sweep();
   if (ready.length || sfuma || vola || slancio) draw();
 }
+
+/* terreno naturale visto da lontano: arriva dopo, senza far aspettare la mappa */
+Promise.all(['terra', 'levante', 'mare'].map(n => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'natura/' + n + '.jpg'; }))).then(foto => {
+  const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  foto.forEach((im, i) => {
+    let src = im;
+    if (im.width > max) { src = document.createElement('canvas'); src.width = max; src.height = Math.round(im.height * max / im.width); src.getContext('2d').drawImage(im, 0, 0, src.width, src.height); }
+    gl.activeTexture(gl.TEXTURE5 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D);
+    for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+  });
+  gl.activeTexture(gl.TEXTURE0); naturaPronta = 1; draw();
+}).catch(() => console.warn('terreno naturale non disponibile'));
 
 /* ---- comandi, come un mappamondo: il punto toccato resta sotto le dita.
    Un dito trascina (con slancio); due dita insieme ingrandiscono, ruotano e spostano; due dita affiancate che salgono o
