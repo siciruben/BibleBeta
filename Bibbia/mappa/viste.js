@@ -55,7 +55,7 @@ window.creaViste = function (M) {
 
   function apriTre(u, v, d) {
     if (!tre) {
-      tre = riquadro(`3d.html?dentro=42#${lon(u).toFixed(4)}_${lat(v).toFixed(4)}_${Math.round(d)}`, 'Mappa in 3D');
+      tre = riquadro(`3d.html?dentro=43#${lon(u).toFixed(4)}_${lat(v).toFixed(4)}_${Math.round(d)}`, 'Mappa in 3D');
     } else tre.hidden = false;
     pronta(tre, '__tre', w => { w.__tre.mostra = mostra; w.__tre.scegli = scegli; margini(); w.__tre.vai(u, v, d, centro(), 0); partenza = null; w.focus(); });
   }
