@@ -23,7 +23,7 @@ window.STILE = {
     terra: { suolo: [170, 140, 96], sabbia: [216, 180, 126], ocra: [180, 128, 78], verde: [88, 122, 44], bosco: [40, 80, 30],
              roccia: [138, 116, 98], rocciaScura: [82, 66, 62], ghiaia: [224, 210, 182], neve: [242, 245, 250], riva: [212, 196, 158] },
     luce: { ombra: [.43, .48, .63], sole: [1.42, 1.24, .98] },
-    foschia: { vicina: [146, 170, 214], colore: [196, 214, 242], zenit: [72, 112, 190] },
+    foschia: { vicina: [170, 166, 172], colore: [238, 213, 180], zenit: [92, 134, 188] },
     acqua: { fondo: [22, 56, 98], medio: [34, 92, 128], riva: [72, 156, 156] },
   },
 };

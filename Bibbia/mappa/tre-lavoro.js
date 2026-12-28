@@ -16,7 +16,8 @@ function prepara() {
     const flat = o => typeof o[0] === 'number' ? [o] : o.flatMap(flat);
     wg = canvas().getContext('2d', { willReadFrequently: true });
     const [o, s, e, n] = base.bbox, g = .25;      // fuori da qui le coste dei dati non ci sono
-    return { dentro: [mu(o + g), mv(n - g), mu(e - g), mv(s + g)], land: base.land.map(l => flat(l).map(unpack)), lakes: base.lakes.map(l => flat(l).map(unpack)), rivers: base.rivers.map(r => ({ s: r.s, ...unpack(r.p) })) };
+    return { dentro: [mu(o + g), mv(n - g), mu(e - g), mv(s + g)], land: base.land.map(l => flat(l).map(unpack)), lakes: base.lakes.map(l => flat(l).map(unpack).filter(r => { const lon = (r.b[0] + r.b[2]) * 180 - 180, v = (r.b[1] + r.b[3]) / 2;
+      return !(lon > 43 && lon < 44.2 && v > mv(33.4) && v < mv(32.2)); })),      /* niente invasi moderni: lago Razzaza, presso Babilonia */ rivers: base.rivers.map(r => ({ s: r.s, ...unpack(r.p) })) };
   }).catch(e => { dati = null; throw e; }));
 }
 /* media su un quadrato di lato 2r+1, per capire dove il terreno e' valle o cresta */

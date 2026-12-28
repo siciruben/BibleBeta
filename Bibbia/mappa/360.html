@@ -12,11 +12,12 @@ p{position:fixed;left:12px;right:12px;text-align:center;text-shadow:0 1px 3px #0
 <canvas id="c"></canvas><a id="back" href="3d.html">Torna alla mappa</a>
 <button id="dl" type="button" style="position:fixed;z-index:2;right:12px;top:calc(12px + env(safe-area-inset-top,0px));border:0;border-radius:22px;padding:11px 16px;font-weight:600">Scarica Israele (circa 100 MB)</button>
 <p id="msg">Carico il terreno…</p>
-<p id="note">Frecce per camminare (Maiusc: corri), trascina per guardare. Scena illustrativa sul rilievo di oggi. Quote: Terrain Tiles.</p>
+<p id="note">W A S D per camminare (Maiusc: corri), frecce o trascinamento per guardare. Scena illustrativa sul rilievo di oggi; i muretti a secco sono una ricostruzione. Quote: Terrain Tiles.</p>
 <script src="flora.js?v=2"></script>
 <script src="fauna.js?v=1"></script>
 <script src="vita.js?v=11"></script>
 <script src="post.js?v=1"></script>
+<script src="muretti.js?v=1"></script>
 <script>
 'use strict';
 (async () => {
@@ -50,7 +51,7 @@ if (!gl) { msg.textContent = 'Questo dispositivo non riesce a mostrare la vista.
 
 /* ---- quote: riquadri preparati da tre-lavoro.js, uniti in due mosaici 4x4 ---- */
 const az = 262 * Math.PI / 180, SOLE = [Math.sin(az) * .99, .14, -Math.cos(az) * .99];
-const lavoro = new Worker('tre-lavoro.js?v=9'), attese = new Map(), pronti = new Map();
+const lavoro = new Worker('tre-lavoro.js?v=10'), attese = new Map(), pronti = new Map();
 lavoro.onmessage = e => { const a = attese.get(e.data.k); attese.delete(e.data.k); if (e.data.o) a[0](e.data.o); else a[1](Error(e.data.errore)); };
 function riquadro(z, x, y) {
   const k = `${z}/${x}/${y}`;
@@ -99,7 +100,7 @@ function suolo(px, pz) {
 
 const TESTA = `#version 300 es
 precision highp float; precision highp sampler2D;
-uniform sampler2D V, L, N; uniform vec3 bv, bl, eye, F, Rg, Up, sole; uniform vec2 f; uniform float arido, ora, folto;
+uniform sampler2D V, L, N; uniform vec3 bv, bl, eye, F, Rg, Up, sole; uniform vec2 f; uniform float arido, ora, folto, uliv;
 precision highp sampler2DShadow; uniform sampler2DShadow Om; uniform vec3 oc;
 vec3 lx(){ return normalize(cross(vec3(0.,1.,0.),sole)); }
 vec4 luceP(vec3 w){ vec3 q=w-oc; return vec4(dot(q,lx())/110., dot(q,cross(sole,lx()))/110., -dot(q,sole)/250., 1.); }
@@ -221,6 +222,10 @@ void main(){
     // oltre i ciuffi veri il suolo prende il colore e la trama dell'erba
     float prato=(1.-roc)*(1.-arido*.6)*smoothstep(8.,45.,t)*(1.-smoothstep(500.,1800.,t));
     c=mix(c,vec3(.27,.23,.07),prato*smoothstep(.42,.72,det(p,2.4)*.6+det(p,13.)*.4)*.75);
+    // uliveti: terra chiara calcarea fra l'erba secca, piena di schegge
+    float spoglio=uliv*smoothstep(.40,.66,det(p,4.3)*.65+det(p,1.1)*.35)*(1.-smoothstep(120.,420.,t));
+    c=mix(c,mix(vec3(.27,.19,.10),vec3(.44,.34,.20),det(p,.8))*(.8+.4*grana),spoglio*.85);
+    c=mix(c,vec3(.40,.34,.23),uliv*.7*smoothstep(.72,.86,det(p,.23))*(1.-smoothstep(10.,45.,t)));
     float presso=1.-smoothstep(25.,110.,t);
     float riva=smoothstep(.03,.3,dd.y);
     float sasso=clamp(smoothstep(.56,.72,fb(p/5.5))+riva,0.,1.);
@@ -277,12 +282,13 @@ void main(){
     largo=lx*2.*testa*via*(1.+t*.012); if(h<=.3) largo=lx*.008; y=h<.3?lung*h*2.6:lung*(.78+(h-.5)*.22);
     fiore=step(.45,h);
   }
+  if(fiore<.5 && canna<.5){ float nudo=uliv*smoothstep(.45,.65,fb(p/4.3)*.65+fb(p/1.1)*.35); lung*=1.-.55*nudo; largo*=1.-.6*nudo; y*=1.-.55*nudo; }
   w=vec3(p.x+piega.x-sin(a)*largo, alto(p,d)-.02+y, p.y+piega.y+cos(a)*largo);
   gl_Position=proietta(w);
 }`, `
 in vec3 w; in float h; in float caso; in float fiore; out vec4 o;
 void main(){
-  vec3 c=mix(mix(vec3(.050,.095,.008),vec3(.20,.22,.025),caso), vec3(.46,.31,.09), clamp((arido-.4)*1.2+(caso-.75)*.8,0.,1.));
+  vec3 c=mix(mix(vec3(.050,.095,.008),vec3(.20,.22,.025),caso), vec3(.46,.31,.09), clamp((arido-.4)*1.2+(caso-.75)*.8+uliv*(.25+(caso-.5)*.9),0.,1.));
   float contro=pow(max(dot(normalize(w-eye),sole),0.),3.);
   if(fiore>.5){ float k=nz(w.xz/29.+5.); c=k<.55?vec3(.65,.025,.01):(k<.62?vec3(.75,.50,.02):vec3(.62,.022,.01)); }
   float vis=visibile(w+vec3(0.,.06,0.));
@@ -342,7 +348,7 @@ void main(){
   float caso=nz(vec2(mod(id,233.),9.));
   float sassolino=step(2500.,id);                       // oltre ai massi, pietre piccole sparse
   if(sassolino<.5 && caso > (gruppo-.6)*4.+pendio*.35) return;
-  if(sassolino>.5 && (t>45. || caso>.5)) return;
+  if(sassolino>.5 && (t>45. || caso>.5+uliv*.4)) return;
   float grande=mix(.12+pow(nz(vec2(mod(id,229.),31.)),3.)*1.1, (.04+.11*nz(vec2(mod(id,227.),57.)))*(1.-smoothstep(28.,45.,t)), sassolino);
   svanisci=smoothstep(90.,128.,t);
   int v=gl_VertexID, q=v/6, k=v%6;
@@ -373,7 +379,8 @@ gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, 512, 512, 4);
 foto.forEach((im, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, 512, 512, 1, gl.RGBA, gl.UNSIGNED_BYTE, im));
 gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 gl.useProgram(terreno); gl.uniform1i(gl.getUniformLocation(terreno, 'Mt'), 4);
-const programmi = [sfondo, terreno, erba, massi, selva, ...vita.programmi], nomi = ['V', 'L', 'N', 'bv', 'bl', 'eye', 'F', 'Rg', 'Up', 'sole', 'f', 'arido', 'ora', 'passo', 'centro', 'buco', 'Om', 'oc', 'folto', 'hdr', 'fondo'];
+const muretti = creaMuretti({ gl, prog, suolo, acqua, zona, geo: (x, z) => [latDi(v0 + z / M), (u0 + x / M) * 360 - 180], telefono: matchMedia('(pointer: coarse)').matches });
+const programmi = [sfondo, terreno, erba, massi, selva, muretti.programma, ...vita.programmi], nomi = ['V', 'L', 'N', 'bv', 'bl', 'eye', 'F', 'Rg', 'Up', 'sole', 'f', 'arido', 'ora', 'passo', 'centro', 'buco', 'Om', 'oc', 'folto', 'hdr', 'fondo', 'uliv'];
 const U = programmi.map(p => Object.fromEntries(nomi.map(n => [n, gl.getUniformLocation(p, n)])));
 
 /* ---- cammino ---- */
@@ -387,11 +394,22 @@ async function aggiorna() {
   catch (e) { riprova = performance.now() + 4000; msg.textContent = 'Non riesco a scaricare il terreno qui.'; }
   carico = false;
 }
-addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) e.preventDefault(); tasti.add(e.key); });
-addEventListener('keyup', e => tasti.delete(e.key)); addEventListener('blur', () => tasti.clear());
+/* W A S D cammina, le frecce girano lo sguardo, Maiusc corre. Si usa la posizione del tasto, non la lettera. */
+const COMANDI = /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/;
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return tasti.clear();      // le scorciatoie non fanno camminare
+  if (!COMANDI.test(e.code)) return;
+  e.preventDefault(); tasti.add(e.code);
+});
+addEventListener('keyup', e => tasti.delete(e.code)); addEventListener('blur', () => tasti.clear());
+/* la camera insegue i comandi: parte e si ferma con dolcezza, a qualunque numero di fotogrammi */
+const vel = { av: 0, de: 0, gira: 0, alza: 0 };
+let mira = yaw, miraAlto = pitch, quota = null, camminava = false;
+const insegui = (a, b, dt, tau) => a + (b - a) * (1 - Math.exp(-dt / tau));
+const limite = x => Math.max(-1.3, Math.min(1.3, x));
 cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); dito = e; };
 cv.onpointermove = e => { if (!dito || e.pointerId !== dito.pointerId) return; const k = 1.15 / cv.clientHeight;
-  yaw -= (e.clientX - dito.clientX) * k; pitch = Math.max(-1.3, Math.min(1.3, pitch + (e.clientY - dito.clientY) * k)); dito = e; };
+  mira -= (e.clientX - dito.clientX) * k; miraAlto = limite(miraAlto + (e.clientY - dito.clientY) * k); dito = e; };
 cv.onpointerup = cv.onpointercancel = () => { dito = null; };
 let salvato = 0;
 function giro(t) {
@@ -399,16 +417,27 @@ function giro(t) {
   const dt = Math.min(.05, (t - prima) / 1000 || 0); prima = t;
   aggiorna();
   if (!mosaici[0] || !mosaici[1]) return;
-  const tasto = k => tasti.has(k) ? 1 : 0, v = 6 * (tasti.has('Shift') ? 10 : 1) * dt;
-  const av = tasto('ArrowUp') - tasto('ArrowDown'), de = tasto('ArrowRight') - tasto('ArrowLeft');
-  pos[0] += (Math.sin(yaw) * av + Math.cos(yaw) * de) * v; pos[1] += (-Math.cos(yaw) * av + Math.sin(yaw) * de) * v;
-  if ((av || de) && t - salvato > 500) { salvato = t;
+  const tasto = k => tasti.has(k) ? 1 : 0, corre = tasti.has('ShiftLeft') || tasti.has('ShiftRight');
+  let av = tasto('KeyW') - tasto('KeyS'), de = tasto('KeyD') - tasto('KeyA');
+  const n = Math.hypot(av, de) || 1, v = 6 * (corre ? 8 : 1);      // in diagonale non si va piu' veloci
+  vel.av = insegui(vel.av, av / n * v, dt, av ? .22 : .16);
+  vel.de = insegui(vel.de, de / n * v, dt, de ? .22 : .16);
+  vel.gira = insegui(vel.gira, (tasto('ArrowRight') - tasto('ArrowLeft')) * 1.7, dt, .12);
+  vel.alza = insegui(vel.alza, (tasto('ArrowUp') - tasto('ArrowDown')) * 1.1, dt, .12);
+  mira += vel.gira * dt; miraAlto = limite(miraAlto + vel.alza * dt);
+  yaw = insegui(yaw, mira, dt, .06); pitch = insegui(pitch, miraAlto, dt, .06);
+  pos[0] += (Math.sin(yaw) * vel.av + Math.cos(yaw) * vel.de) * dt; pos[1] += (-Math.cos(yaw) * vel.av + Math.sin(yaw) * vel.de) * dt;
+  const cammina = Math.hypot(vel.av, vel.de) > .15;
+  if ((cammina && t - salvato > 500) || (camminava && !cammina)) { salvato = t;
     const qui = `${((u0 + pos[0] / M) * 360 - 180).toFixed(5)}_${latDi(v0 + pos[1] / M).toFixed(5)}_${dist}`;
     history.replaceState(null, '', '#' + qui); $('back').href = '3d.html#' + qui; }
+  camminava = cammina;
   vita.urta(pos);
   const r = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  const eye = [pos[0], suolo(...pos) + 1.8, pos[1]], cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const terra = suolo(...pos) + 1.8;
+  quota = quota === null || Math.abs(terra - quota) > 25 ? terra : insegui(quota, terra, dt, .09);      // niente scossoni sui sassi e sui dislivelli
+  const eye = [pos[0], Math.max(quota, terra - .6), pos[1]], cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
   const fy = 1.55, fx = fy * h / w, qlat = latDi(v0 + pos[1] / M), qlon = (u0 + pos[0] / M) * 360 - 180;
   const arido = Math.min(.92, Math.max(.12, (32.9 - qlat) / 2.2 + (qlon > 35.4 && qlat < 32.5 ? .2 : 0)));
   const ll = Math.hypot(SOLE[2], SOLE[0]), Lx = [SOLE[2] / ll, 0, -SOLE[0] / ll];
@@ -418,7 +447,7 @@ function giro(t) {
   programmi.forEach((p, i) => { const q = U[i]; gl.useProgram(p);
     gl.uniform1i(q.V, 0); gl.uniform1i(q.L, 1); gl.uniform1i(q.N, 2); gl.uniform3fv(q.bv, mosaici[0].box); gl.uniform3fv(q.bl, mosaici[1].box);
     gl.uniform3fv(q.eye, eye); gl.uniform3f(q.F, sy * cp, sp, -cy * cp); gl.uniform3f(q.Rg, cy, 0, sy); gl.uniform3f(q.Up, -sy * sp, cp, cy * sp);
-    gl.uniform3fv(q.sole, SOLE); gl.uniform2f(q.f, fx, fy); gl.uniform1f(q.arido, arido); gl.uniform1f(q.ora, t / 1000 % 1000); gl.uniform1i(q.Om, 5); gl.uniform3fv(q.oc, oc); gl.uniform1f(q.folto, zona(qlat, qlon).q); });
+    gl.uniform3fv(q.sole, SOLE); gl.uniform2f(q.f, fx, fy); gl.uniform1f(q.arido, arido); gl.uniform1f(q.ora, t / 1000 % 1000); gl.uniform1i(q.Om, 5); gl.uniform3fv(q.oc, oc); gl.uniform1f(q.folto, zona(qlat, qlon).q); gl.uniform1f(q.uliv, zona(qlat, qlon).o); });
   if (fondoDi !== mosaici[0].k) { fondoDi = mosaici[0].k; const q = [];      // quota dei fondovalle attorno
     for (let a = -1600; a <= 1600; a += 160) for (let b = -1600; b <= 1600; b += 160) q.push(suolo(pos[0] + a, pos[1] + b));
     fondo = q.sort((a, b) => a - b)[Math.floor(q.length * .12)]; }
@@ -438,6 +467,7 @@ function giro(t) {
   }
   gl.useProgram(erba); gl.bindVertexArray(vuoto); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 10, folla);
   gl.useProgram(massi); gl.drawArraysInstanced(gl.TRIANGLES, 0, 504, 9000);
+  muretti.disegna(pos);
   gl.useProgram(selva);
   const zz = new Float32Array(64);       // zone di bosco reali, in metri rispetto al punto di partenza
   ZONE.filter(z => z[4] === 'q').slice(0, 16).forEach(([a, o, r, d], i) => zz.set([(mu(o) - u0) * M, (mv(a) - v0) * M, r * 1000, d], i * 4));

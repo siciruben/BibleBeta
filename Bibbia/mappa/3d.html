@@ -29,13 +29,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 <body>
 <div id="sky"></div>
 <canvas id="c"></canvas>
-<div id="stat">v28 · prova: in attesa</div>
+<div id="stat">v32 · prova: in attesa</div>
 <div id="msg">Carico il terreno…</div>
 <a class="b" id="back" href="index.html">Torna alla mappa</a>
 <button class="b" id="north" type="button">Nord in alto</button>
-<div id="note">Disegno illustrativo sul terreno di oggi, rilievi accentuati: non è una foto. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Materiali: Poly Haven (CC0). Terreno da lontano: Natural Earth. Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
-<script src="stile.js?v=6"></script>
-<script src="tre-lavoro.js?v=9"></script>
+<div id="note">W A S D: muovi · Frecce: cambia visuale · Maiusc: veloce. Disegno illustrativo sul terreno di oggi, rilievi accentuati: non è una foto. Quote: Terrain Tiles (Mapzen, AWS). Coste: GSHHG (LGPL). Materiali: Poly Haven (CC0). Terreno da lontano: Natural Earth. Laghi e fiumi: © OpenStreetMap (ODbL). Luoghi: OpenBible.info (CC BY 4.0).</div>
+<script src="stile.js?v=7"></script>
+<script src="tre-lavoro.js?v=10"></script>
 <script>
 'use strict';
 (async () => {
@@ -105,6 +105,10 @@ void main(){
 }`, `#version 300 es
 precision highp float; in vec2 vt; in vec2 vw; in vec3 vg; uniform sampler2D S, W; uniform float rilievo, passo; out vec4 o;
 ${RUMORE}
+float cresta1(vec2 p){ float s=0.;       // creste e solchi ramificati, da pochi a decine di chilometri
+  p+=vec2(det(p,.07),det(p+19.,.07))*5.;
+  s+=(1.-abs(det(p,.045)))*9.; s+=(1.-abs(det(p+7.,.11)))*4.; s+=(1.-abs(det(p+13.,.27)))*1.7; s+=(1.-abs(det(p+23.,.65)))*.7; s+=(1.-abs(det(p+31.,1.6)))*.28;
+  return s; }
 float pend(float x){ float a=(x*255.-128.)/127.; return sign(a)*a*a*2.; }
 void main(){
   vec4 d4=texture(S,vt), m=texture(W,vt); vec2 w=vw; px=passo;
@@ -163,13 +167,17 @@ void main(){
   col=mix(col,${f3(C.neve)},smoothstep(2200.,2700.,q+n2*250.-valle*300.-ripido*200.));
   col=mix(col,${f3(C.riva)},clamp(m.b*1.7-.75,0.,1.)*.7);
   // luce: pendenza vera accentuata, ombre portate, cielo nelle parti in ombra
-  vec2 gd=g*rilievo+vec2(det(wp,6.)-det(wp+17.,6.),det(wp+5.,6.)-det(wp+41.,6.))*(.025+roc*.12);
+  float aspro=clamp(ripido*3.+abs(d4.b-.502)*3.+abs(d4.a-.502)*2.6-.04,0.,1.);      // i solchi stanno solo dove il terreno vero e' mosso
+  float e=max(passo*1.5,.05), h0=cresta1(w);
+  vec2 solchi=vec2(cresta1(w+vec2(e,0.))-h0, cresta1(w+vec2(0.,e))-h0)/e;
+  vec2 gd=g*rilievo+solchi*aspro*.75+vec2(det(wp,6.)-det(wp+17.,6.),det(wp+5.,6.)-det(wp+41.,6.))*(.025+roc*.12);
   vec3 Nn=normalize(vec3(-gd.x,1.,-gd.y));
   float sole=max(dot(Nn,vec3(${L.map(x => x.toFixed(4)).join()})),0.)*(1.-m.a*.35);
-  float occl=clamp(1.+(d4.a-.502)*.5+(d4.b-.502)*.4,.82,1.12);
-  col*=(vec3(.68,.72,.84)*(.75+.25*Nn.y)+vec3(1.09,.97,.78)*sole)*occl;
+  float occl=clamp(1.+(d4.a-.502)*1.0+(d4.b-.502)*.9,.68,1.3)*(1.+(h0-9.5)*.028*aspro);
+  vec3 lume=(vec3(.50,.55,.72)*(.7+.3*Nn.y)+vec3(1.36,1.09,.77)*sole)*occl;
+  col*=lume;
   col=max(mix(vec3(dot(col,vec3(.3,.6,.1))),col,1.14),0.);
-  o=vec4(col,roc);
+  o=vec4(col,clamp(dot(lume,vec3(.3,.6,.1))*.5,0.,1.));   // alfa: luce del rilievo, serve anche da lontano
 }`, ['tile', 'ph', 'S', 'W', 'rilievo', 'passo']);
 
 /* 2) a ogni fotogramma: solo immagine pronta, acqua, ricostruzione provvisoria e foschia */
@@ -220,14 +228,15 @@ void main(){
   vec2 cc=clamp((vt-cella.xy)/cella.z,0.,1.);
   vec4 bb4=lati*(1.-smoothstep(vec4(0.),vec4(.22),vec4(cc.x,1.-cc.x,cc.y,1.-cc.y)));
   float misto=nuovo*(1.-max(max(bb4.x,bb4.y),max(bb4.z,bb4.w)));
-  if(misto<1.) col=mix(texture(G,sub.xy+vt*sub.z).rgb,col,misto);
+  float lumeQui=texture(B,vt).a;
+  if(misto<1.){ vec4 g4=texture(G,sub.xy+vt*sub.z); col=mix(g4.rgb,col,misto); lumeQui=mix(g4.a,lumeQui,misto); }
   float mr=texture(K,vt).r; float bordo0=max(fwidth(mr)*.7,.02), terra=smoothstep(.5-bordo0,.5+bordo0,mr);
   vec2 ddx=dFdx(vp.xz), ddy=dFdy(vp.xz);
   float pxm=max(sqrt(length(ddx)*length(ddy)),1e-5);
   float scala=clamp(log2(pxm*900.)*.5,-1.,3.999);            // grana sempre della misura giusta, vicino e lontano
   float quanto=(1.-smoothstep(3.,4.,log2(pxm*900.)*.5))*terra;
   if(quanto>0.){
-    float roc=texture(B,vt).a; if(nuovo<1.) roc=mix(texture(G,sub.xy+vt*sub.z).a,roc,nuovo);
+    float roc=clamp(abs(lumeQui*2.-.98)*1.5-.12,0.,1.);
     float macchie=det(w,.55)+det(w,2.1)*.6, verde=clamp((col.g-col.r*.94)*9.,0.,1.);
     float ghiaia=clamp(smoothstep(.02,.3,roc)*.8+smoothstep(.15,.65,macchie),0.,1.)*(1.-roc);
     vec4 peso=vec4(roc, 0., ghiaia*(1.-verde), verde*(1.-roc*.7));
@@ -258,6 +267,14 @@ void main(){
   vec2 tT=(uvm-rT.xy)/rT.zw, tL=(uvm-rL.xy)/rL.zw;
   vec3 nat=texture(NT,tT).rgb; vec2 bl=min(tL,1.-tL);
   nat=mix(nat,texture(NL,tL).rgb,smoothstep(0.,.08,min(bl.x,bl.y)));
+  // il colore vero resta sotto le ombre del rilievo: senza, da lontano sembrava plastica
+  float verde=clamp((nat.g-nat.r*.82)*5.,0.,1.);
+  nat=mix(nat,nat*vec3(.78,.93,.62),verde);
+  float grana=det(w,.035)*.10+det(w,.11)*.10+det(w,.37)*.09+det(w,1.2)*.07;
+  nat*=1.+grana*(1.+verde*1.3);
+  nat=mix(nat,nat*vec3(.62,.72,.55),verde*smoothstep(.05,.45,det(w,.19)+det(w,.55)*.7)*.8);     // macchie di bosco
+  float ombra=pow(max(lumeQui*2.,.05),1.12); ombra=ombra<1.?max(ombra,.38):1.+(1.-exp(-(ombra-1.)*1.6))*.45;      // le luci forti non bruciano
+  nat*=ombra;
   col=mix(col,nat,lontano);
   float acqua=1.-terra, fiume=smoothstep(.25,.6,m.g)*(1.-clamp(finta*2.5,0.,1.));      // sui dati grossi il fiume sembrerebbe un lago
   float riva=textureLod(W,vt,2.5).b;
@@ -294,9 +311,15 @@ void main(){
     mare=mix(mare,cielo,fr*(1.-.75*smoothstep(.45,.95,v.y)))+vec3(1.,.87,.62)*(pow(sp,220.)*.7*calma+pow(sp,30.)*.14);
     mare+=smoothstep(.62,.9,riva)*smoothstep(.0,.6,det(w,11.)+det(w,4.))*.06;     // schiuma leggera
     vec3 fondale=texture(NM,tT).rgb;
+    fondale*=vec3(.62,.80,.90);
+    fondale*=1.+det(w,.012)*.10+det(w,.06)*.07+det(w,.3)*.05;
     fondale=mix(fondale,vec3(.07,.34,.47),smoothstep(.62,1.05,riva)*.55);       // una fascia chiara lungo le coste
     fondale+=vec3(1.,.87,.62)*pow(sp,30.)*.05;
     mare=mix(mare,fondale,lontano);
+    // riflesso dorato del sole basso: si accende verso ovest e si spezza sulle onde
+    float verso=max(dot(normalize(d.xz),normalize(sole.xz)+vec2(.0,-.75)),0.)/1.25;
+    float rotto=.55+.9*max(det(w,.09)+det(w,.33)*.8+det(w,1.4)*.5,0.);
+    mare+=vec3(1.,.66,.30)*pow(min(verso,1.),5.)*smoothstep(far*.25,far*1.3,dist)*rotto*.45;
     col=mix(col,mare,acqua);
   }
   // foschia azzurra: il lontano si dissolve nell'orizzonte e il bordo del mondo non si vede
@@ -304,6 +327,8 @@ void main(){
   vec2 om=min(vp.xz-orlo.xy,orlo.zw-vp.xz);
   a=max(a,1.-smoothstep(0.,clamp(far*.6,40.,400.),min(om.x,om.y)));            // il mondo finisce nella foschia, senza taglio netto
   a=max(a,.22*(1.-.7*lontano)*(1.-exp(-max(dist-6.,0.)/110.))*(1.-smoothstep(.45,.9,v.y)));
+  col=max(mix(vec3(dot(col,vec3(.3,.6,.1))),col,1.10),0.);
+  col=clamp((col-.45)*1.08+.45,0.,1.)*vec3(1.035,1.,.955);
   o=vec4(mix(col,mix(${f3(T.foschia.vicina)},${f3(T.foschia.colore)},a),a),1.);
 }`, ['K', 'P', 'off', 'ex', 'nuovo', 'B', 'W', 'G', 'eye', 'sub', 'far', 'finta', 'ph', 'lati', 'cella', 'orlo', 'M', 'orgI[0]', 'orgF[0]', 'NT', 'NL', 'NM', 'qui', 'rT', 'rL', 'natura']);
 gl.useProgram(cuoci.p); gl.uniform1i(cuoci.u.S, 0); gl.uniform1i(cuoci.u.W, 1);
@@ -361,7 +386,7 @@ function upload(t, o, piano) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.cotto, 0);
   gl.disable(gl.DEPTH_TEST); gl.viewport(0, 0, 256, 256); gl.useProgram(cuoci.p);
   gl.uniform3f(cuoci.u.tile, t.x * s, t.y * s, s); gl.uniform2f(cuoci.u.ph, (t.x * s * M) % 2048, (t.y * s * M) % 2048);
-  gl.uniform1f(cuoci.u.rilievo, clamp(1.6 * Math.pow(1.18, 12 - t.z), 1.4, 5)); gl.uniform1f(cuoci.u.passo, s * M / 256 * .8);
+  gl.uniform1f(cuoci.u.rilievo, clamp(2.0 * Math.pow(1.2, 12 - t.z), 1.7, 7)); gl.uniform1f(cuoci.u.passo, s * M / 256 * .8);
   for (let q = 0; q < 4; q++) gl.drawElements(gl.TRIANGLES, GRIGLIA, gl.UNSIGNED_SHORT, q * QUARTO * 2);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null);
   gl.bindTexture(gl.TEXTURE_2D, t.cotto); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
@@ -392,7 +417,7 @@ const diretto = q => self.riquadro(q.t, T.sole, q.k, q.piano).then(o => arrivato
 if (window.Worker && window.OffscreenCanvas && window.createImageBitmap) {
   try {
     workers = Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => {
-      const w = new Worker('tre-lavoro.js?v=9');
+      const w = new Worker('tre-lavoro.js?v=10');
       w.onmessage = e => arrivato(e.data.k, e.data.o, e.data.errore, e.data.annullato);
       w.onerror = () => { workers = []; [...pending.values()].forEach(diretto); };      // ripiego: si lavora nella pagina
       return w;
@@ -425,7 +450,7 @@ for (let x = Math.floor(mondo.u0 * bb5); x <= Math.floor(mondo.u1 * bb5); x++) f
 
 /* ---- camera e disegno (coordinate relative al punto guardato, per non tremare) ---- */
 const hashPos = location.hash.slice(1).split('_').map(Number);
-const cam = { u: mu(35.59), v: mv(32.83), h: null, dist: 45, yaw: 0, pitch: .55 };
+const cam = { u: mu(35.59), v: mv(32.83), h: null, dist: 45, yaw: 0, pitch: .45 };
 const VICINO = 1.2, LONTANO = 2200;                                    // limiti dello zoom (km)
 const area0 = { u0: mu(-10), u1: mu(62), v0: mv(47), v1: mv(12) };     // entro qui si muove il centro della vista
 if (hashPos.length === 3 && hashPos.every(isFinite)) { cam.u = clamp(mu(hashPos[0]), area0.u0, area0.u1); cam.v = clamp(mv(hashPos[1]), area0.v0, area0.v1); cam.dist = clamp(hashPos[2], VICINO, LONTANO); }
@@ -439,7 +464,7 @@ function ground(u, v) {
 }
 /* posizione della camera: usata sia per disegnare sia per capire cosa c'e' sotto le dita */
 function vista() {
-  const { dist, yaw } = cam, pitch = Math.max(cam.pitch, .07 + 1.03 * clamp((dist - 300) / 1700, 0, 1)), ex = clamp(T.accento * Math.sqrt(dist / 30), 2.1, 6);
+  const { dist, yaw } = cam, pitch = Math.max(cam.pitch, .07 + 1.03 * clamp((dist - 300) / 1700, 0, 1)), ex = clamp(T.accento * Math.sqrt(dist / 30), 2.1, 8);
   if (cam.h === null || !pts.size) { const g = ground(cam.u, cam.v); if (cam.h === null && g) cam.h = g; }
   let ty = (cam.h ?? ground(cam.u, cam.v)) * ex;
   const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -491,7 +516,7 @@ function conta(manca) {
   else prima = 0;
   if (manca && !inizio) inizio = ora;
   if (!manca && inizio && !moving) { secondi = (ora - inizio) / 1000; inizio = 0; }
-  const txt = 'v29 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
+  const txt = 'v32 · prova: ' + (inizio ? 'affino…' : secondi === null ? 'in attesa' : 'affinato in ' + secondi.toFixed(1).replace('.', ',') + ' s') + (fps ? ' · ' + fps + ' fps' : '');
   if (stat.textContent !== txt) stat.textContent = txt;
 }
 let ultimoU = cam.u, ultimoV = cam.v, dirU = 0, dirV = 0;
@@ -617,7 +642,16 @@ function render() {
   gl.bindVertexArray(null);
   if (list.length) msg.hidden = true;
   const hy = clamp(50 - 50 * fy * Math.tan(pitch), 0, 60);
-  sky.style.background = `linear-gradient(rgb(${T.foschia.zenit}) 0, rgb(${T.foschia.colore}) ${hy + 2}%, rgb(${T.foschia.colore}) 100%)`;
+  // cielo di tardo pomeriggio: il chiarore sta dalla parte del sole (illustrativo)
+  const avanti = [-Math.sin(cam.yaw), -Math.cos(cam.yaw)], destra = [X[0], X[2]];
+  const rel = Math.atan2(L[0] * destra[0] + L[2] * destra[1], L[0] * avanti[0] + L[2] * avanti[1]);
+  const sx = Math.abs(rel) < 2.1 ? clamp(50 + 40 * rel, 6, 94) : -60, o = -cam.yaw * 40;
+  const nube = (x, y, w, h, a) => `radial-gradient(${w}% ${h}% at ${(((x + o) % 130) + 130) % 130 - 15}% ${y}%, rgba(255,226,190,${a}), rgba(255,226,190,0) 70%)`;
+  sky.style.background = [
+    `radial-gradient(3% ${Math.max(2, hy * .22)}% at ${sx}% ${hy * .62}%, #fff8e6, rgba(255,226,160,.9) 35%, rgba(255,200,120,0) 100%)`,
+    `radial-gradient(42% ${hy + 8}% at ${sx}% ${hy}%, rgba(255,190,100,.85), rgba(255,190,100,0) 100%)`,
+    nube(12, hy * .35, 16, hy * .16, .8), nube(27, hy * .55, 9, hy * .1, .7), nube(52, hy * .28, 13, hy * .12, .6), nube(71, hy * .6, 18, hy * .11, .65), nube(95, hy * .4, 11, hy * .14, .55),
+    `linear-gradient(rgb(${T.foschia.zenit}) 0, rgb(${T.foschia.colore}) ${hy + 1}%, rgb(${T.foschia.colore}) 100%)`].join();
   conta(manca);
   // nomi: prima i luoghi piu' citati, senza sovrapposizioni
   const used = []; let k = 0;
@@ -631,7 +665,7 @@ function render() {
     if (zoom < p.z0 || (p.zmax && zoom > p.zmax)) continue;
     const x = ((P[0] * x0 + P[4] * y0 + P[8] * z0 + P[12]) / w + 1) / 2 * W, y = (1 - (P[1] * x0 + P[5] * y0 + P[9] * z0 + P[13]) / w) / 2 * H;
     const l = p.n.length * (p.tipo === 'reg' ? 4.8 : 3.4) + 4;      // mezza larghezza stimata del nome
-    if (!(x > 10 && x < W - 10 && y > 60 && y < H - 30) || used.some(q => Math.abs(q[0] - x) < q[3] + l && Math.abs(q[1] - y) < 22)) continue;
+    if (!(x > 10 && x < W - 10 && y > (dist > 300 ? Math.max(60, H * (hy + 17) / 100) : 60) && y < H - 30) || used.some(q => Math.abs(q[0] - x) < q[3] + l && Math.abs(q[1] - y) < 22)) continue;
     let e = pool[k]; if (!e) { e = pool[k] = document.createElement('div'); document.body.append(e); }
     k++; used.push([x, y, p.n, l]); if (e.textContent !== p.n) e.textContent = p.n;
     e.className = 'lb ' + p.tipo;
@@ -701,9 +735,36 @@ function comincia() {
   if (pts.size === 1) { const [p] = pts.values(); presa = sotto(p.x, p.y); gesto = { x: p.x, y: p.y }; }
   else { const g = due(); presa = sotto(g.x, g.y); gesto = { ...g, inizio: g, modo: null }; }
 }
+/* tastiera: W A S D spostano, le frecce cambiano visuale, Maiusc accelera. La camera parte e si ferma con dolcezza. */
+const tasti = new Set(), vel = { av: 0, de: 0, gira: 0, piega: 0 };
+let tempoTasti = 0, meta = null;
+const insegui = (a, b, dt, tau) => a + (b - a) * (1 - Math.exp(-dt / tau));
+function daTastiera(ora) {
+  const t = k => tasti.has(k) ? 1 : 0;
+  const av = t('KeyW') - t('KeyS'), de = t('KeyD') - t('KeyA'), gira = t('ArrowLeft') - t('ArrowRight'), piega = t('ArrowDown') - t('ArrowUp');
+  const fermo = !av && !de && !gira && !piega;
+  if (fermo && !meta && Math.abs(vel.av) + Math.abs(vel.de) + Math.abs(vel.gira) + Math.abs(vel.piega) < .004) { vel.av = vel.de = vel.gira = vel.piega = 0; tempoTasti = 0; return; }
+  const dt = tempoTasti ? clamp((ora - tempoTasti) / 1000, 0, .1) : 1 / 60; tempoTasti = ora;
+  const n = Math.hypot(av, de) || 1, corre = t('ShiftLeft') || t('ShiftRight') ? 2.5 : 1;
+  vel.av = insegui(vel.av, av / n * corre, dt, av ? .2 : .16); vel.de = insegui(vel.de, de / n * corre, dt, de ? .2 : .16);
+  vel.gira = insegui(vel.gira, gira * 1.3, dt, .13); vel.piega = insegui(vel.piega, piega * .9, dt, .13);
+  const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), passo = cam.dist * .75 * dt / M;      // la velocita' segue la quota
+  cam.u += (vel.de * c - vel.av * s) * passo; cam.v += (-vel.de * s - vel.av * c) * passo; dentroArea();
+  cam.yaw += vel.gira * dt;
+  if (vel.piega) tilt(vel.piega * dt);
+  if (meta) {                                   // Nord in alto, 2D / 3D e simili: si gira, non si salta
+    if (meta.yaw !== undefined) { const d = Math.atan2(Math.sin(meta.yaw - cam.yaw), Math.cos(meta.yaw - cam.yaw)); cam.yaw += d - insegui(d, 0, dt, .18); }
+    if (meta.pitch !== undefined) cam.pitch = insegui(cam.pitch, meta.pitch, dt, .18);
+    if ((meta.yaw === undefined || Math.abs(Math.sin((meta.yaw - cam.yaw) / 2)) < .001) && (meta.pitch === undefined || Math.abs(meta.pitch - cam.pitch) < .002)) meta = null;
+  }
+  if (cam.h !== null) cam.h = insegui(cam.h, ground(cam.u, cam.v), dt, .35);      // il punto guardato segue il rilievo senza scatti
+  mosso();
+}
+const gira = m => { riaggancia(); slancio = vola = null; meta = m; mosso(); };
 /* applica il movimento delle dita, una volta per fotogramma */
 function applica() {
   const ora = performance.now();
+  daTastiera(ora);
   if (vola) {
     const dt = clamp(ora - vola.t, 0, 100); vola.t = ora;
     const prima = cam.dist, resto = Math.log(vola.meta / prima);
@@ -753,7 +814,7 @@ function zoomVerso(x, y, k, tau = 110) {
 const avvicina = (x, y, k) => { vola = null; zoomVerso(x, y, k, 130); };
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
-  cv.setPointerCapture(e.pointerId); applica(); slancio = vola = null;
+  cv.setPointerCapture(e.pointerId); applica(); slancio = vola = meta = null;
   pts.set(e.pointerId, { x: e.clientX, y: e.clientY, ruota: e.shiftKey || e.ctrlKey || e.button === 2 || e.button === 1 });
   if (pts.size === 1) tocco = { t: performance.now(), x: e.clientX, y: e.clientY, dita: 1, mosso: false };
   else if (tocco) tocco.dita = pts.size;
@@ -795,18 +856,23 @@ let pizzico = 1;
 addEventListener('gesturestart', e => { e.preventDefault(); pizzico = 1; });
 addEventListener('gesturechange', e => { e.preventDefault(); if (!pts.size && e.scale > 0) zoomVerso(e.clientX, e.clientY, pizzico / e.scale); pizzico = e.scale; });
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key, W = cv.clientWidth, H = cv.clientHeight, f = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
-  if (f && e.shiftKey) { riaggancia(); cam.yaw += f[0] * .1; tilt(f[1] * .08); }
-  else if (f) { const s = cam.dist * .08 / M, c = Math.cos(cam.yaw), n = Math.sin(cam.yaw); cam.u += (f[0] * c + f[1] * n) * s; cam.v += (-f[0] * n + f[1] * c) * s; cam.h = null; dentroArea(); }
+  if (e.ctrlKey || e.metaKey || e.altKey) return tasti.clear();
+  const k = e.key.toLowerCase(), W = cv.clientWidth, H = cv.clientHeight;
+  if (/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) {
+    if (!e.code.startsWith('Shift')) e.preventDefault();
+    if (!tasti.size) { riaggancia(); slancio = vola = null; }
+    meta = null; tasti.add(e.code);
+  }
   else if (k === '+' || k === '=') return zoomVerso(W / 2, H / 2, .7);
   else if (k === '-') return zoomVerso(W / 2, H / 2, 1.4);
-  else if (k === 'n') cam.yaw = 0;
-  else if (k === 'u') { riaggancia(); cam.pitch = 1.5; }
-  else if (k === 'r') { cam.yaw = 0; cam.pitch = .55; }
+  else if (k === 'n') return gira({ yaw: 0 });
+  else if (k === 'u') return gira({ pitch: 1.5 });
+  else if (k === 'r') return gira({ yaw: 0, pitch: .55 });
   else return;
-  e.preventDefault(); mosso();
+  mosso();
 });
+addEventListener('keyup', e => { tasti.delete(e.code); mosso(); });
+addEventListener('blur', () => tasti.clear());
 const pulsante = (testo, giu) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'b'; e.textContent = testo;
   e.style.cssText = `right:12px;bottom:calc(${giu + 20}px + env(safe-area-inset-bottom,0px));user-select:none;-webkit-user-select:none;touch-action:none`; document.body.append(e); return e; };
 for (const [testo, giu, k] of [['+', 190, .55], ['−', 138, 1.8]]) {
@@ -819,8 +885,8 @@ for (const [testo, giu, k] of [['+', 190, .55], ['−', 138, 1.8]]) {
   e.addEventListener('click', ev => { if (!ev.detail) passo(k); });        // da tastiera
   e.addEventListener('contextmenu', ev => ev.preventDefault());
 }
-pulsante('2D / 3D', 86).onclick = () => { riaggancia(); cam.pitch = cam.pitch > 1.2 ? .4 : 1.5; mosso(); };
-document.getElementById('north').onclick = () => { slancio = vola = null; cam.yaw = 0; draw(); };
+pulsante('2D / 3D', 86).onclick = () => gira({ pitch: cam.pitch > 1.2 ? .4 : 1.5 });
+document.getElementById('north').onclick = () => gira({ yaw: 0 });
 const qui = () => `${(cam.u * 360 - 180).toFixed(4)}_${(latOf(cam.v) * 180 / Math.PI).toFixed(4)}_${Math.round(cam.dist)}`;
 /* pulsante provvisorio: si sceglie un punto e si apre la vista a 360 gradi (360.html) */
 { const b = document.createElement('button'), velo = document.createElement('div');
