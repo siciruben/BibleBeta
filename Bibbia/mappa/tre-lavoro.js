@@ -83,20 +83,6 @@ async function costruisci(t, img, sole) {
     for (let k = 0; k < 65536; k++) if (mask[4 * k + 1] > 60 && mask[4 * k] > 127) { const x = k % 256, y = k >> 8; let low = q0[k];
       for (let j = Math.max(0, y - 4); j <= Math.min(255, y + 4); j++) for (let i = Math.max(0, x - 4); i <= Math.min(255, x + 4); i++) if (q0[j * 256 + i] < low) low = q0[j * 256 + i];
       h[k] = low; } }
-  // rilievo scolpito: solchi e creste in piu', solo dove il terreno e' gia' in pendenza; coste e acque non si muovono
-  if (img && cell < 160) {
-    const q = h.slice(), hs = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-    const cresta = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g);
-      return 1 - Math.abs(2 * ((hs(i, j) * (1 - a) + hs(i + 1, j) * a) * (1 - b) + (hs(i, j + 1) * (1 - a) + hs(i + 1, j + 1) * a) * b) - 1); };
-    for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) {
-      const k = j * 256 + i; if (mask[4 * k] < 128 || mask[4 * k + 1] > 60) continue;
-      const pend = Math.hypot(q[j * 256 + Math.min(255, i + 3)] - q[j * 256 + Math.max(0, i - 3)], q[Math.min(255, j + 3) * 256 + i] - q[Math.max(0, j - 3) * 256 + i]) / (6 * cell);
-      const forza = clamp((pend - .04) * 5, 0, 1) * clamp((230 - mask[4 * k + 2]) / 80, 0, 1); if (!forza) continue;
-      const u = (tu + i / 256 * size) * 40000, v = (tv + j / 256 * size) * 40000;
-      const w = 1.6 * cresta(u * .5, v * .5), x = u + w, y = v - w;
-      h[k] += forza * (48 * (cresta(x, y) - .6) + 20 * (cresta(x * 2.7, y * 2.7) - .6));
-    }
-  }
   // pendenze (senza esagerazione), valli e creste, ombre portate
   const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (tv + size / 2))));
   const cell = size * 40075016 * Math.cos(lat) / 256;
