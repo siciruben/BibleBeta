@@ -651,9 +651,13 @@ function comincia() {
 function applica() {
   const ora = performance.now();
   if (vola) {
-    const q = Math.min(1, (ora - vola.t0) / 320), e = 1 - (1 - q) ** 3;
-    cam.dist = clamp(vola.d0 * vola.k ** e, VICINO, LONTANO); inchioda(vola.p, vola.x, vola.y);
-    if (q >= 1) vola = null; else mosso();
+    const dt = clamp(ora - vola.t, 0, 100); vola.t = ora;
+    const prima = cam.dist, resto = Math.log(vola.meta / prima);
+    const fine = (Math.abs(resto) < .002 && ora - vola.ultimo > 250) || ora - vola.ultimo > 3000;      // il gesto resta "aperto" fra un impulso e l'altro
+    cam.dist = fine && Math.abs(resto) < .002 ? vola.meta : clamp(prima * Math.exp(resto * (1 - Math.exp(-dt / vola.tau))), VICINO, LONTANO);
+    if (cam.dist < 60) tilt(.12 * Math.log(cam.dist / prima));       // l'inclinazione segue lo zoom, senza scatti
+    inchioda(vola.p, vola.x, vola.y);
+    if (fine) vola = null; else mosso();
   }
   if (slancio) {
     const dt = Math.min(50, ora - slancio.t), k = Math.exp(-dt / 280); slancio.t = ora;
@@ -683,7 +687,16 @@ function applica() {
   }
   Object.assign(gesto, { x: g.x, y: g.y, r: g.r, a: g.a });
 }
-const avvicina = (x, y, k) => { slancio = null; riaggancia(); vola = { p: sotto(x, y), x, y, k, d0: cam.dist, t0: performance.now() }; mosso(); };
+/* zoom morbido verso un punto: ogni comando sposta solo la meta, la camera la insegue senza mai ripartire da ferma */
+function zoomVerso(x, y, k, tau = 110) {
+  const ora = performance.now();
+  slancio = null;
+  if (!vola) { riaggancia(); vola = { p: sotto(x, y), x, y, meta: cam.dist, t: ora - 16 }; }
+  else if (Math.hypot(x - vola.x, y - vola.y) > 24) Object.assign(vola, { p: sotto(x, y), x, y });       // durante lo zoom il perno non cambia
+  vola.meta = clamp(clamp(vola.meta * k, cam.dist / 5, cam.dist * 5), VICINO, LONTANO);
+  vola.tau = tau; vola.ultimo = ora; mosso();
+}
+const avvicina = (x, y, k) => { vola = null; zoomVerso(x, y, k, 130); };
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); applica(); slancio = vola = null;
@@ -717,16 +730,16 @@ const up = e => {
   comincia(); mosso();
 };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-/* zoom morbido verso il puntatore; avvicinandosi la vista si inclina verso l'orizzonte */
-function zoomVerso(x, y, k) {
-  const inCorso = !!vola, resto = inCorso ? vola.d0 * vola.k / cam.dist : 1, p0 = vola;
-  slancio = vola = null; if (!inCorso) riaggancia();      // durante lo zoom il perno non cambia
-  const tot = clamp(k * resto, .6, 1.7);
-  if (cam.dist < 60) tilt(.12 * Math.log(k));
-  const fermo = inCorso && Math.hypot(x - p0.x, y - p0.y) < 24;
-  vola = { p: fermo ? p0.p : sotto(x, y), x, y, k: tot, d0: cam.dist, t0: performance.now() }; mosso();
-}
-cv.addEventListener('wheel', e => { e.preventDefault(); zoomVerso(e.clientX, e.clientY, Math.exp(clamp(e.deltaY * (e.deltaMode ? 33 : 1), -100, 100) * .0016)); }, { passive: false });
+/* rotella e due dita sul trackpad; il pizzico (ctrlKey) manda valori piccoli e va amplificato */
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const d = e.deltaY * (e.deltaMode ? 33 : 1);
+  zoomVerso(e.clientX, e.clientY, Math.exp(clamp(d * (e.ctrlKey ? .012 : .0032), -.35, .35)));
+}, { passive: false });
+/* Safari su Mac segnala il pizzico a parte: senza questo ingrandirebbe la pagina */
+let pizzico = 1;
+addEventListener('gesturestart', e => { e.preventDefault(); pizzico = 1; });
+addEventListener('gesturechange', e => { e.preventDefault(); if (!pts.size && e.scale > 0) zoomVerso(e.clientX, e.clientY, pizzico / e.scale); pizzico = e.scale; });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key, W = cv.clientWidth, H = cv.clientHeight, f = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
@@ -740,10 +753,19 @@ addEventListener('keydown', e => {
   else return;
   e.preventDefault(); mosso();
 });
-for (const [t, giu, az] of [['+', 190, () => zoomVerso(cv.clientWidth / 2, cv.clientHeight / 2, .6)], ['−', 138, () => zoomVerso(cv.clientWidth / 2, cv.clientHeight / 2, 1.7)], ['2D / 3D', 86, () => { riaggancia(); cam.pitch = cam.pitch > 1.2 ? .4 : 1.5; mosso(); }]]) {
-  const e = document.createElement('button'); e.type = 'button'; e.className = 'b'; e.textContent = t; e.onclick = az;
-  e.style.cssText = `right:12px;bottom:calc(${giu + 20}px + env(safe-area-inset-bottom,0px))`; document.body.append(e);
+const pulsante = (testo, giu) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'b'; e.textContent = testo;
+  e.style.cssText = `right:12px;bottom:calc(${giu + 20}px + env(safe-area-inset-bottom,0px));user-select:none;-webkit-user-select:none;touch-action:none`; document.body.append(e); return e; };
+for (const [testo, giu, k] of [['+', 190, .55], ['−', 138, 1.8]]) {
+  const e = pulsante(testo, giu), passo = f => zoomVerso(cv.clientWidth / 2, cv.clientHeight / 2, f, 180);
+  let attesa = 0, ripeti = 0, prima = 0;
+  const molla = () => { clearTimeout(attesa); cancelAnimationFrame(ripeti); };
+  const tieni = t => { if (prima) passo(k ** (Math.min(50, t - prima) / 320)); prima = t; ripeti = requestAnimationFrame(tieni); };
+  e.addEventListener('pointerdown', ev => { if (ev.button) return; molla(); e.setPointerCapture(ev.pointerId); passo(k); attesa = setTimeout(() => { prima = 0; ripeti = requestAnimationFrame(tieni); }, 300); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(t, molla);
+  e.addEventListener('click', ev => { if (!ev.detail) passo(k); });        // da tastiera
+  e.addEventListener('contextmenu', ev => ev.preventDefault());
 }
+pulsante('2D / 3D', 86).onclick = () => { riaggancia(); cam.pitch = cam.pitch > 1.2 ? .4 : 1.5; mosso(); };
 document.getElementById('north').onclick = () => { slancio = vola = null; cam.yaw = 0; draw(); };
 const qui = () => `${(cam.u * 360 - 180).toFixed(4)}_${(latOf(cam.v) * 180 / Math.PI).toFixed(4)}_${Math.round(cam.dist)}`;
 /* pulsante provvisorio: si sceglie un punto e si apre la vista a 360 gradi (360.html) */

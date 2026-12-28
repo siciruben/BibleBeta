@@ -32,7 +32,7 @@ const FLORA = (() => {
 
   /* ulivo: tronco corto, grosso, contorto e scanalato, spesso diviso; chioma larga e rada, argentata */
   function ulivo(seme, lieve) {
-    const R = caso(seme), O = [], corteccia = [.33, .30, .24];
+    const R = caso(seme), O = [], corteccia = [.23, .20, .155];
     const fusti = seme % 3 === 0 ? 1 : seme % 3 === 1 ? 2 : 3, a0 = R() * 6.28, punte = [];
     const nodi = Array.from({ length: 7 }, () => [R() * .85, R() * 6.28, .25 + R() * .45]);
     const forma = giro => (t, a) => {
@@ -46,14 +46,14 @@ const FLORA = (() => {
       const gomito = [Math.cos(a) * apri * .25 + (R() - .5) * .1, alto * .45, Math.sin(a) * apri * .25 + (R() - .5) * .1];
       const cima = [Math.cos(a) * apri + (R() - .5) * .08, alto, Math.sin(a) * apri + (R() - .5) * .08];
       const raggio = (fusti === 1 ? .105 : fusti === 2 ? .078 : .062) * (.85 + R() * .35);
-      tubo(O, [base, gomito, cima], raggio, raggio * .62, lieve ? 9 : 22, lieve ? 6 : 22, -3, corteccia, forma((R() < .5 ? -1 : 1) * (4 + R() * 5)));
+      tubo(O, [base, gomito, cima], raggio, raggio * .62, lieve > 1 ? 6 : lieve ? 9 : 22, lieve > 1 ? 3 : lieve ? 6 : 22, -3, corteccia, forma((R() < .5 ? -1 : 1) * (4 + R() * 5)));
       const rami = fusti === 1 ? 4 : fusti === 2 ? 3 : 2;
       for (let r = 0; r < rami; r++) {
         const b = a + (r - (rami - 1) / 2) * (fusti === 1 ? 1.65 : 1.1) + (R() - .5) * .7, lungo = .2 + R() * .2;
         const fine = [cima[0] + Math.cos(b) * lungo, alto + .16 + R() * .26, cima[2] + Math.sin(b) * lungo];
         const mezzo = [(cima[0] + fine[0]) / 2 + (R() - .5) * .12, alto + (fine[1] - alto) * (.35 + R() * .4), (cima[2] + fine[2]) / 2 + (R() - .5) * .12];
         const P = [su(cima, [0, -.035, 0]), mezzo, fine];
-        tubo(O, P, raggio * .55, .012, lieve ? 5 : 9, lieve ? 3 : 8, -3, corteccia, (t, g) => 1 + .18 * Math.sin(3 * g + t * 7));
+        tubo(O, P, raggio * .55, .012, lieve > 1 ? 3 : lieve ? 5 : 9, lieve > 1 ? 2 : lieve ? 3 : 8, -3, corteccia, (t, g) => 1 + .18 * Math.sin(3 * g + t * 7));
         punte.push(fine, mezzo);
         for (let q = 0; q < 2; q++) {
           const c = R() * 6.28, punta = su(mezzo, [Math.cos(c) * .2, .06 + R() * .2, Math.sin(c) * .2]);
@@ -70,12 +70,12 @@ const FLORA = (() => {
     }
     for (const q of punte) {
       const fuori = uno(giu(q, centro));
-      for (let k = 0; k < (lieve ? 6 : 28); k++) {
+      for (let k = 0; k < (lieve > 1 ? 2 : lieve ? 6 : 28); k++) {
         const d = uno([R() - .5, R() - .5, R() - .5]), raggio = Math.cbrt(R()) * .115;
         const c = su(q, [d[0] * raggio * 1.15, d[1] * raggio * .75, d[2] * raggio * 1.15]);
         const verso = uno(su(su(fuori, [0, .35, 0]), per([R() - .5, R() - .5, R() - .5], 2.6)));
         const lato = uno(vett(verso, uno([R() - .5, R() - .5, R() - .5])));
-        const lun = (lieve ? .15 : .075) * (.8 + R() * .4), lar = lun * .42;
+        const lun = (lieve > 1 ? .24 : lieve ? .15 : .075) * (.8 + R() * .4), lar = lun * .42;
         const n = uno(su(su(per(fuori, .9), [0, .45, 0]), per(d, .6)));
         const ombra = .7 + .45 * Math.min(1, Math.max(0, (c[1] - .42) * 1.6 + Math.hypot(c[0], c[2]) * .7));
         const col = [ombra * .62, ombra * .66, ombra * (.6 + R() * .1)];
@@ -149,7 +149,7 @@ const FLORA = (() => {
 
   function crea() {
     const M = {};
-    for (let i = 0; i < 4; i++) { M['olivo' + i] = ulivo(11 + i, false); M['ulivol' + i] = ulivo(11 + i, true); }
+    for (let i = 0; i < 4; i++) { M['olivo' + i] = ulivo(11 + i, 0); M['ulivol' + i] = ulivo(11 + i, 1); M['ulivof' + i] = ulivo(11 + i, 2); }
     for (let i = 0; i < 2; i++) M['palma' + i] = palma(5 + i);
     return M;
   }

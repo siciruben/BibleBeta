@@ -43,10 +43,11 @@ void main(){
   if(at.z>=0.&&ombrando<.5) p.x+=sin(ora*1.4+I.x*.3+a.y*4.)*.012*p.y;
   w=I.xyz+p; nn=R*an; col=ac*J.z; uvs=at; gl_Position=ombrando>.5?luceP(w):proietta(w);
 }`, `
-precision highp sampler2DArray; uniform sampler2DArray Fg; uniform float limite, ombrando, legno; uniform sampler2D Co;
+precision highp sampler2DArray; uniform sampler2DArray Fg; uniform float limite, da, ombrando, legno; uniform sampler2D Co;
 in vec3 w; in vec3 nn; in vec3 col; in vec3 uvs; out vec4 o;
 void main(){
-  if(ombrando<.5 && nz(gl_FragCoord.xy*.73) < smoothstep(limite-8.,limite+8.,length(w.xz-eye.xz))) discard;
+  if(ombrando<.5){ float t=length(w.xz-eye.xz), k=nz(gl_FragCoord.xy*.73);       // passaggio graduale fra un dettaglio e l'altro
+    if(k < smoothstep(limite-8.,limite+8.,t) || k >= smoothstep(da-8.,da+8.,t)) discard; }
   vec3 c=col, n=normalize(nn); if(dot(n,eye-w)<0. && uvs.z<3.5) n=-n;
   if(uvs.z>=0.){ vec4 t=texture(Fg,vec3(uvs.x,1.-uvs.y,uvs.z),uvs.z>3.5?-.9:0.); if(t.a<(uvs.z>3.5?.3:.45)) discard; c*=t.rgb*(uvs.z>3.5?1.05:.95);
     float v=fb(w.xz*1.7+w.y*2.3); c*=mix(vec3(.62,.72,.7),vec3(.95,1.02,.82),v); }
@@ -84,14 +85,14 @@ void main(){
   uv=vec2(k==1||k==4||k==5?1.:-1., k==2||k==3||k==5?1.:0.);
   float a=float(v/6)*1.0471976+J.x;
   tipo=mod(J.y,10.); vicino=floor(J.y/10.); tinta=J.z; limite=J.x;
-  float largo=I.w*(tipo<.5?.75:(tipo<1.5?.45:(tipo<2.5?.25:(tipo<3.5?.6:.42))));
+  float largo=I.w*(tipo<.5?.75:(tipo<1.5?.6:(tipo<2.5?.25:(tipo<3.5?.6:.42))));
   w=I.xyz+vec3(cos(a)*uv.x*largo, uv.y*I.w, sin(a)*uv.x*largo);
   gl_Position=proietta(w);
 }`, `
 in float vicino; in vec3 w; in vec2 uv; in float tipo; in float tinta; in float limite; out vec4 o;
 void main(){
   float t=length(w.xz-eye.xz), caso=nz(gl_FragCoord.xy*.73);
-  if(caso >= smoothstep(vicino-8.,vicino+8.,t) || caso < smoothstep(650.,800.,t)) discard;
+  if(caso >= smoothstep(vicino-8.,vicino+8.,t) || caso < smoothstep(1150.,1400.,t)) discard;
   if(tipo>3.5){
     vec2 p=vec2(uv.x,(uv.y-.76)*1.7); float ang=atan(p.y,p.x), raggi=.55+.45*pow(abs(sin(ang*5.+limite*7.)),.5);
     bool fusto=abs(uv.x)<.07 && uv.y<.75;
@@ -155,23 +156,21 @@ void main(){
   const riempi = (m, a) => { m.n = a.length / 7; gl.bindBuffer(gl.ARRAY_BUFFER, m.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.DYNAMIC_DRAW); };
 
   const caso = (i, j, k) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k, 2147483647 - 18); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  const VICINO = { quercia: 60, olivo: 120, pino: 80, cespuglio: 45, acacia: 110, palma: 180 }, TIPO = { quercia: 0, olivo: 1, pino: 2, palma: 4, acacia: 3, cespuglio: 3 };
-  const famiglia = n => n.replace(/[0-9]+$/, '').replace('ulivol', 'olivo');
-  function popola(ex, ez, arido) {
-    const vicini = Object.fromEntries(Object.keys(idx).map(n => [n, []])), far = [];
-    const metti = (nome, x, z, alt, largo, tinta, rot) => {
-      const d = Math.hypot(x - ex, z - ez), y = suolo(x, z) - .1, R = VICINO[nome];
-      let modello = nome;                  // ulivi e palme hanno piu' esemplari diversi; gli ulivi anche una versione leggera
-      const n = Math.floor(rot * 53) % 4;
-      if (nome === 'olivo') modello = (d < 45 ? 'olivo' : 'ulivol') + n; else if (nome === 'palma') modello = 'palma' + (n % 2);
-      if (d < R + 16) vicini[modello].push(x, y, z, alt, rot, largo, tinta);
-      if (d > R - 16 && (nome !== 'cespuglio' || d < 220)) far.push(x, y, z, alt, rot, TIPO[nome] + 10 * R, tinta);
-    };
+  const VICINO = { quercia: 90, olivo: 260, pino: 110, cespuglio: 80, acacia: 140, palma: 260 }, TIPO = { quercia: 0, olivo: 1, pino: 2, palma: 4, acacia: 3, cespuglio: 3 };
+  const famiglia = n => n.replace(/[0-9]+$/, '').replace(/ulivo[lf]/, 'olivo');
+  /* da quale a quale distanza si vede ogni modello */
+  const fascia = n => n.startsWith('olivo') ? [-100, 52] : n.startsWith('ulivol') ? [52, 150] : n.startsWith('ulivof') ? [150, 260] : [-100, VICINO[famiglia(n)] || 1e5];
+  const VEG = 1400, P = 9, LATO = 16 * P, blocchi = new Map(), TRONCO = { olivo: .17, quercia: .05, pino: .035, acacia: .045, palma: .04 };
+  let tronchi = [], mancano = 0;
+  /* le piante si calcolano una volta per blocco di terreno e poi restano dove sono: niente comparse o sparizioni camminando */
+  function blocco(bi, bj) {
+    const piante = [];
+    const metti = (nome, x, z, alt, largo, tinta, rot) => piante.push([nome, x, suolo(x, z) - .1, z, alt, rot, largo, tinta]);
+    const [qlat, qlon] = geo((bi + .5) * LATO, (bj + .5) * LATO);
+    const arido = Math.min(.92, Math.max(.12, (32.9 - qlat) / 2.2 + (qlon > 35.4 && qlat < 32.5 ? .2 : 0)));
     /* vegetazione: una possibile pianta ogni 9 metri */
-    const P = 9;
-    for (let i = Math.floor((ex - 800) / P); i <= (ex + 800) / P; i++) for (let j = Math.floor((ez - 800) / P); j <= (ez + 800) / P; j++) {
-      const x = (i + caso(i, j, 1) * .8) * P, z = (j + caso(i, j, 2) * .8) * P, d = Math.hypot(x - ex, z - ez);
-      if (d > 800 || d < 8) continue;
+    for (let i = bi * 16; i < bi * 16 + 16; i++) for (let j = bj * 16; j < bj * 16 + 16; j++) {
+      const x = (i + caso(i, j, 1) * .8) * P, z = (j + caso(i, j, 2) * .8) * P;
       const r = caso(i, j, 3), s = caso(i, j, 4), rot = caso(i, j, 5) * 6.28;
       const bosco = fb(x / 140, z / 140) + (fb(x / 31, z / 31) - .5) * .35;
       const uliveto = arido < .6 && fb(x / 260 + 9, z / 260) > .64;
@@ -212,6 +211,30 @@ void main(){
         else metti('olivo', x, z, 3.2 + caso(i, j, 6) * 2.4, 1, 1, rot);
       }
     }
+    return piante;
+  }
+  function popola(ex, ez) {
+    const vicini = Object.fromEntries(Object.keys(idx).map(n => [n, []])), far = [];
+    tronchi = []; mancano = 0;
+    let nuovi = blocchi.size ? 4 : 1e9;                       // i blocchi lontani si aggiungono pochi per volta
+    for (let bi = Math.floor((ex - VEG) / LATO); bi <= (ex + VEG) / LATO; bi++) for (let bj = Math.floor((ez - VEG) / LATO); bj <= (ez + VEG) / LATO; bj++) {
+      const lontano = Math.hypot((bi + .5) * LATO - ex, (bj + .5) * LATO - ez);
+      if (lontano > VEG + LATO) continue;
+      const k = bi + '_' + bj; let piante = blocchi.get(k);
+      if (!piante) { if (lontano > 700 && nuovi <= 0) { mancano++; continue; } nuovi--; blocchi.set(k, piante = blocco(bi, bj)); }
+      for (const [nome, x, y, z, alt, rot, largo, tinta] of piante) {
+        const d = Math.hypot(x - ex, z - ez), R = VICINO[nome];
+        if (d > VEG) continue;
+        if (d < 30 && TRONCO[nome]) tronchi.push(x, z, alt * TRONCO[nome] + .3);
+        if (d < R + 18) {
+          const n = Math.floor(rot * 53) % 4;
+          if (nome === 'olivo') { for (const p of ['olivo', 'ulivol', 'ulivof']) { const [a, b] = fascia(p + n); if (d > a - 18 && d < b + 18) vicini[p + n].push(x, y, z, alt, rot, largo, tinta); } }
+          else vicini[nome === 'palma' ? 'palma' + n % 2 : nome].push(x, y, z, alt, rot, largo, tinta);
+        }
+        if (d > R - 18 && (nome !== 'cespuglio' || d < 620)) far.push(x, y, z, alt, rot, TIPO[nome] + 10 * R, tinta);
+      }
+    }
+    if (blocchi.size > 1500) for (const k of blocchi.keys()) { const [i, j] = k.split('_'); if (Math.hypot(i * LATO - ex, j * LATO - ez) > 2600) blocchi.delete(k); }
     for (const n in M) riempi(M[n], vicini[n]);
     riempi(lontani, far);
   }
@@ -316,13 +339,18 @@ void main(){
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, mappa, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   return {
     programmi: [modelli, sagome, ombre, uccelli, bestie],
+    /* non si attraversano i tronchi: chi cammina ci gira attorno */
+    urta(pos) {
+      for (let i = 0; i < tronchi.length; i += 3) { const dx = pos[0] - tronchi[i], dz = pos[1] - tronchi[i + 1], d = Math.hypot(dx, dz), r = tronchi[i + 2];
+        if (d < r) { pos[0] = tronchi[i] + (d ? dx / d : 1) * r; pos[1] = tronchi[i + 1] + (d ? dz / d : 0) * r; } }
+    },
     ombra(pos, arido, zona) {
-      if (!ultimo || chiave !== zona || Math.hypot(pos[0] - ultimo[0], pos[1] - ultimo[1]) > 12) { popola(pos[0], pos[1], arido); ultimo = [...pos]; chiave = zona; }
+      if (!ultimo || mancano || Math.hypot(pos[0] - ultimo[0], pos[1] - ultimo[1]) > 8) { popola(pos[0], pos[1]); ultimo = [...pos]; }
       muovi(pos, arido);
       gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, vuota);   // non leggere la mappa mentre si scrive
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, 2048, 2048); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.useProgram(modelli); gl.uniform1i(gl.getUniformLocation(modelli, 'Fg'), 3); gl.uniform1i(gl.getUniformLocation(modelli, 'Co'), 6); gl.uniform1f(gl.getUniformLocation(modelli, 'ombrando'), 1);
-      for (const [n, m] of Object.entries(M)) { if (!m.n) continue; gl.uniform1f(gl.getUniformLocation(modelli, 'limite'), VICINO[famiglia(n)] || 1e5); gl.bindVertexArray(m.vao); gl.drawArraysInstanced(gl.TRIANGLES, idx[n][0], idx[n][1], m.n); }
+      for (const [n, m] of Object.entries(M)) { if (!m.n || n.startsWith('ulivof')) continue; gl.bindVertexArray(m.vao); gl.drawArraysInstanced(gl.TRIANGLES, idx[n][0], idx[n][1], m.n); }
       gl.uniform1f(gl.getUniformLocation(modelli, 'ombrando'), 0);
       disegnaBestie(1);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, mappa);
@@ -334,7 +362,7 @@ void main(){
       if (piedi.n) { gl.uniform1f(loc(ombre, 'raggio'), .65); gl.bindVertexArray(piedi.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 216, piedi.n); }
       gl.disable(gl.BLEND); gl.depthMask(true);
       gl.useProgram(modelli); gl.uniform1i(loc(modelli, 'Fg'), 3); gl.uniform1i(loc(modelli, 'Co'), 6);
-      for (const [n, m] of Object.entries(M)) { if (!m.n) continue; gl.uniform1f(loc(modelli, 'limite'), VICINO[famiglia(n)] || 1e5); gl.uniform1f(loc(modelli, 'legno'), ({ quercia: 1, pino: 1, acacia: 1, cespuglio: 1 })[n] || 0); gl.bindVertexArray(m.vao); gl.drawArraysInstanced(gl.TRIANGLES, idx[n][0], idx[n][1], m.n); }
+      for (const [n, m] of Object.entries(M)) { if (!m.n) continue; gl.uniform1f(loc(modelli, 'da'), fascia(n)[0]); gl.uniform1f(loc(modelli, 'limite'), fascia(n)[1]); gl.uniform1f(loc(modelli, 'legno'), ({ quercia: 1, pino: 1, acacia: 1, cespuglio: 1 })[n] || 0); gl.bindVertexArray(m.vao); gl.drawArraysInstanced(gl.TRIANGLES, idx[n][0], idx[n][1], m.n); }
       disegnaBestie(0);
       gl.useProgram(sagome); gl.bindVertexArray(lontani.vao);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 18, lontani.n);

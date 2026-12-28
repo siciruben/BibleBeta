@@ -13,9 +13,9 @@ p{position:fixed;left:12px;right:12px;text-align:center;text-shadow:0 1px 3px #0
 <button id="dl" type="button" style="position:fixed;z-index:2;right:12px;top:calc(12px + env(safe-area-inset-top,0px));border:0;border-radius:22px;padding:11px 16px;font-weight:600">Scarica Israele (circa 100 MB)</button>
 <p id="msg">Carico il terreno…</p>
 <p id="note">Frecce per camminare (Maiusc: corri), trascina per guardare. Scena illustrativa sul rilievo di oggi. Quote: Terrain Tiles.</p>
-<script src="flora.js?v=1"></script>
+<script src="flora.js?v=2"></script>
 <script src="fauna.js?v=1"></script>
-<script src="vita.js?v=10"></script>
+<script src="vita.js?v=11"></script>
 <script src="post.js?v=1"></script>
 <script>
 'use strict';
@@ -255,15 +255,16 @@ out vec3 w; out float h; out float caso; out float fiore;
 void main(){
   float id=float(gl_InstanceID), c=floor(id/16.);
   vec2 r=vec2(nz(vec2(mod(c,251.),floor(c/251.)+40.)), nz(vec2(floor(c/251.)+90.,mod(c,251.))));
-  float fascia=mod(c,8.), lato=fascia<4.?22.:(fascia<6.?60.:(fascia<7.?130.:300.));
+  float fascia=mod(c,8.), lato=fascia<4.?36.:(fascia<6.?100.:(fascia<7.?220.:460.));
   vec2 k=vec2(mod(id,253.),floor(id/253.)), sp=vec2(nz(k),nz(k+101.));
   vec2 p=eye.xz+mod(r*lato-eye.xz,lato)-lato*.5+(sp-.5)*.85;
   float t=length(p-eye.xz);
-  if(dot(p-eye.xz,F.xz)<-3.-t*.3 && F.y>-.6){ gl_Position=vec4(2.,2.,2.,1.); return; }
+  if(F.y>-.6){ vec2 rel=p-eye.xz; float av=dot(rel,normalize(F.xz)), di=abs(dot(rel,Rg.xz));       // fuori dall'inquadratura: non si calcola
+    if(av<-3. || di*f.x>av*1.25+6.){ gl_Position=vec4(2.,2.,2.,1.); return; } }
   vec4 d=dati(p);
   float via=step(d.y,.47)*step(d.y,mix(.47,.04,step(alto(p,d),-450.)))*(1.-step(1.-folto*.4,nz(p/3.7+19.)*1.4-.2))*step((arido-.3)*1.1,nz(vec2(mod(c,241.),7.)));
   int v=gl_VertexID; h=floor(float(v)/2.)/4.; caso=sp.x; fiore=0.;
-  float lung=(.11+.30*nz(p/4.)+.16*sp.y*sp.y)*via*(1.-smoothstep(lato*.3,lato*.5,t))*(fascia>6.5?1.5:1.);
+  float lung=(.11+.30*nz(p/4.)+.16*sp.y*sp.y)*via*(1.-smoothstep(lato*(.12+.2*sp.x),lato*.5,t))*(fascia>6.5?1.5:1.);
   float a=sp.x*6.2831853, lx=float(v%2)-.5, largo=lx*.014*(1.-h*h*.92)*(1.+t*.11)*via;
   float vento=sin(ora*1.7+p.x*.35+p.y*.27)+.5*sin(ora*3.1+p.x*1.3);
   vec2 piega=(vec2(cos(a),sin(a))*(.25+.55*sp.y)+vec2(.16,.07)*vento)*lung*h*h;
@@ -291,15 +292,15 @@ void main(){
 }`);
 /* vegetazione lontana: macchia (90-1300 m) e gruppi di alberi (800-3300 m), calcolati dalla scheda grafica */
 const selva = prog(`
-uniform vec4 zz[16]; out vec3 w; out vec2 uv; out float caso; out float ombraN;
+uniform vec4 zz[16]; out vec3 w; out vec2 uv; out float caso; out float ombraN; out float inizio;
 void main(){
-  int i=gl_InstanceID; bool lontano=i>=57600; int k=i%57600;
+  int i=gl_InstanceID; bool lontano=i>=57600; int k=i%57600; inizio=lontano?780.:450.;
   float S=lontano?28.:11.;
   vec2 cella=floor(eye.xz/S)+vec2(k%240,k/240)-120.;
   vec2 r=vec2(nz(cella+vec2(3.,71.)), nz(cella.yx+vec2(131.,17.)));
   vec2 p=(cella+r)*S; float t=length(p-eye.xz);
   gl_Position=vec4(2.,2.,2.,1.);
-  if(t<(lontano?780.:90.) || t>(lontano?3300.:1300.) || (dot(p-eye.xz,F.xz)<0. && F.y>-.6)) return;
+  if(t<(lontano?780.:450.) || t>(lontano?3300.:1300.) || (dot(p-eye.xz,F.xz)<0. && F.y>-.6)) return;
   vec4 d=dati(p); if(d.y>.06) return;
   float z=0.; for(int j=0;j<16;j++) z=max(z, zz[j].w*clamp((1.3-length(p-zz[j].xy)/max(zz[j].z,1.))/.6,0.,1.));
   float conca=(dati(p+vec2(220.)).x+dati(p-vec2(220.)).x+dati(p+vec2(220.,-220.)).x+dati(p+vec2(-220.,220.)).x)*.25-d.x;
@@ -313,8 +314,10 @@ void main(){
   w=vec3(p.x+lato.x*uv.x*largo, alto(p,d)-.3+uv.y*alt, p.y+lato.y*uv.x*largo);
   ombraN=smoothstep(.45,.68,fb(p/650.+vec2(ora*.012,0.)));
   gl_Position=proietta(w);
-}`, `in vec3 w; in vec2 uv; in float caso; in float ombraN; out vec4 o;
+}`, `in vec3 w; in vec2 uv; in float caso; in float ombraN; in float inizio; out vec4 o;
 void main(){
+  float t=length(w.xz-eye.xz);
+  if(nz(gl_FragCoord.xy*.73) >= smoothstep(inizio,inizio+170.,t)) discard;
   float n=fb(uv*vec2(5.,4.)+caso*90.);
   if(length(vec2(uv.x,(uv.y-.55)*2.))+(n-.5)*1.3>.9) discard;
   vec3 c=mix(vec3(.045,.085,.025), caso>.75?vec3(.20,.24,.15):vec3(.11,.16,.04), caso)*(.6+n*.8);
@@ -340,7 +343,7 @@ void main(){
   float sassolino=step(2500.,id);                       // oltre ai massi, pietre piccole sparse
   if(sassolino<.5 && caso > (gruppo-.6)*4.+pendio*.35) return;
   if(sassolino>.5 && (t>45. || caso>.5)) return;
-  float grande=mix(.12+pow(nz(vec2(mod(id,229.),31.)),3.)*1.1, .04+.11*nz(vec2(mod(id,227.),57.)), sassolino);
+  float grande=mix(.12+pow(nz(vec2(mod(id,229.),31.)),3.)*1.1, (.04+.11*nz(vec2(mod(id,227.),57.)))*(1.-smoothstep(28.,45.,t)), sassolino);
   svanisci=smoothstep(90.,128.,t);
   int v=gl_VertexID, q=v/6, k=v%6;
   vec2 g=vec2(q%12,q/12)+vec2(k==1||k==4||k==5?1.:0., k==2||k==3||k==5?1.:0.);
@@ -375,7 +378,7 @@ const U = programmi.map(p => Object.fromEntries(nomi.map(n => [n, gl.getUniformL
 
 /* ---- cammino ---- */
 let post = null; try { post = creaPost(gl); } catch (e) { console.warn(e); }
-const folla = matchMedia('(pointer: coarse)').matches ? 150000 : 260000;      // meno fili d'erba sui telefoni
+const folla = matchMedia('(pointer: coarse)').matches ? 190000 : 440000;      // meno fili d'erba sui telefoni
 let fondo = null, fondoDi = null;
 const pos = [0, 0], tasti = new Set(); let yaw = az + .62, pitch = -.06, carico = false, prima = 0, dito = null, riprova = 0;
 async function aggiorna() {
@@ -402,6 +405,7 @@ function giro(t) {
   if ((av || de) && t - salvato > 500) { salvato = t;
     const qui = `${((u0 + pos[0] / M) * 360 - 180).toFixed(5)}_${latDi(v0 + pos[1] / M).toFixed(5)}_${dist}`;
     history.replaceState(null, '', '#' + qui); $('back').href = '3d.html#' + qui; }
+  vita.urta(pos);
   const r = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const eye = [pos[0], suolo(...pos) + 1.8, pos[1]], cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
