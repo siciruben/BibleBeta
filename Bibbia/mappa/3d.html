@@ -419,7 +419,6 @@ function upload(t, o, piano) {
   gl.uniform3f(cuoci.u.tile, t.x * s, t.y * s, s); gl.uniform2f(cuoci.u.ph, (t.x * s * M) % 2048, (t.y * s * M) % 2048);
   gl.uniform1f(cuoci.u.rilievo, clamp(2.0 * Math.pow(1.2, 12 - t.z), 1.7, 7)); gl.uniform1f(cuoci.u.passo, s * M / 256 * .8);
   for (let q = 0; q < 4; q++) gl.drawElements(gl.TRIANGLES, GRIGLIA, gl.UNSIGNED_SHORT, q * QUARTO * 2);
-  t.px = new Uint8Array(262144); gl.readPixels(0, 0, 256, 256, gl.RGBA, gl.UNSIGNED_BYTE, t.px); t.terra = o.mask; versione++;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null);
   gl.bindTexture(gl.TEXTURE_2D, t.cotto); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
@@ -489,68 +488,6 @@ if (hashPos.length === 3 && hashPos.every(isFinite)) { cam.u = clamp(mu(hashPos[
 let queued = false, moving = false, still = 0;
 const mosso = () => { moving = true; clearTimeout(still); still = setTimeout(() => { moving = false; draw(); }, 220); draw(); };
 const draw = () => { if (!queued) { queued = true; requestAnimationFrame(render); } };
-/* ---- alberi con volume attorno al punto guardato (illustrativi): dove il terreno cotto e' verde, mai in acqua ---- */
-var versione = 0;
-const bosco = programma(`#version 300 es
-layout(location=0) in vec3 p; layout(location=1) in vec4 a; layout(location=2) in vec2 b;
-uniform mat4 P; uniform vec2 off; uniform float ex, raggio; out vec3 n; out vec3 pos; out float tinta, alto;
-void main(){
-  float r=a.w*(1.-smoothstep(.7,1.,length(a.xz)/raggio)), h=b.y;
-  float k=1.+.28*sin(dot(p,vec3(12.9,7.3,5.1))+b.x*40.);      // chioma irregolare
-  pos=vec3(a.x+off.x, a.y*ex, a.z+off.y)+vec3(p.x,p.y*h+h*.75,p.z)*r*k;
-  n=normalize(vec3(p.x,p.y/h,p.z)); tinta=b.x; alto=p.y; gl_Position=P*vec4(pos,1.);
-}`, `#version 300 es
-precision highp float; in vec3 n; in vec3 pos; in float tinta, alto; uniform vec3 eye; uniform float far; out vec4 o;
-void main(){
-  vec3 c=mix(vec3(.11,.20,.08),vec3(.36,.40,.22),tinta);
-  float s=max(dot(normalize(n),vec3(${L.map(x => x.toFixed(4)).join()})),0.);
-  c*=(vec3(.50,.55,.72)+vec3(1.36,1.09,.77)*s)*(.8+.2*alto);
-  c=mix(c,${f3(T.foschia.colore)},smoothstep(far*.4,far*1.6,length(pos-eye))*.85);
-  o=vec4(c,1.);
-}`, ['P', 'off', 'ex', 'raggio', 'eye', 'far']);
-const chioma = (() => {
-  const g = 1.618, v = [[-1,g,0],[1,g,0],[-1,-g,0],[1,-g,0],[0,-1,g],[0,1,g],[0,-1,-g],[0,1,-g],[g,0,-1],[g,0,1],[-g,0,-1],[-g,0,1]].map(p => p.map(x => x / Math.hypot(1, g)));
-  const fc = [0,11,5,0,5,1,0,1,7,0,7,10,0,10,11,1,5,9,5,11,4,11,10,2,10,7,6,7,1,8,3,9,4,3,4,2,3,2,6,3,6,8,3,8,9,4,9,5,2,4,11,6,2,10,8,6,7,9,8,1];
-  const vao = gl.createVertexArray(), ist = gl.createBuffer(); gl.bindVertexArray(vao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(fc.flatMap(i => v[i])), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-  gl.bindBuffer(gl.ARRAY_BUFFER, ist);
-  for (const [l, n, o] of [[1, 4, 0], [2, 2, 16]]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 24, o); gl.vertexAttribDivisor(l, 1); }
-  gl.bindVertexArray(null);
-  return { vao, ist, n: 0, chiave: '', u: 0, v: 0, raggio: 1, quando: 0 };
-})();
-const sorte = (i, j, k) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k, 1274126177); h = Math.imul(h ^ h >>> 13, 1103515245); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
-function pianta(s) {
-  const R = 90, ci = Math.round(cam.u * M / s / 8) * 8, cj = Math.round(cam.v * M / s / 8) * 8, dati = [];
-  chioma.u = ci * s / M; chioma.v = cj * s / M; chioma.raggio = R * s;
-  for (let j = -R; j < R; j++) for (let i = -R; i < R; i++) {
-    if (i * i + j * j > R * R) continue;
-    const gi = ci + i, gj = cj + j, u = (gi + sorte(gi, gj, 1)) * s / M, v = (gj + sorte(gi, gj, 2)) * s / M;
-    let t; for (let z = 13; z >= RADICI; z--) { const n = 2 ** z, q = tiles.get(z + '/' + Math.floor(u * n) + '/' + Math.floor(v * n)); if (q && q.ok && q.px) { t = q; break; } }
-    if (!t) continue;
-    const n = 2 ** t.z, k = Math.floor((v * n % 1) * 256) * 256 + Math.floor((u * n % 1) * 256), m = 4 * k;
-    if (t.terra[m] < 200 || t.terra[m + 1] > 60 || t.terra[m + 2] > 200) continue;      // mare, laghi, fiumi, spiaggia
-    const r = t.px[m], g = t.px[m + 1], verde = clamp((g / (r + 1) - .82) * 4, 0, 1);
-    const macchia = sorte(gi >> 3, gj >> 3, 3);
-    if (sorte(gi, gj, 4) > .015 + verde * (.45 + .55 * macchia)) continue;
-    const pino = macchia > .55 && verde > .4, y = t.h[k] / 1000 * Math.cos(33 * Math.PI / 180) / Math.cos(latOf(v));
-    dati.push((u - chioma.u) * M, y, (v - chioma.v) * M, s * (.46 + .32 * sorte(gi, gj, 5)),
-      pino ? .25 * sorte(gi, gj, 6) : .55 + .45 * sorte(gi, gj, 6), pino ? 1.6 : .85);
-  }
-  chioma.n = dati.length / 6;
-  gl.bindBuffer(gl.ARRAY_BUFFER, chioma.ist); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dati), gl.DYNAMIC_DRAW);
-}
-function alberi(P, eye, ex, dist) {
-  if (dist > 30) return;
-  const s = .05 * 1.41 ** Math.round(Math.log(Math.max(1, dist / 6)) / Math.log(1.41));
-  const chiave = [s, Math.round(cam.u * M / s / 8), Math.round(cam.v * M / s / 8), versione].join();
-  const ora = performance.now();
-  if (chiave !== chioma.chiave && ora - chioma.quando > 250) { pianta(s); chioma.chiave = chiave; chioma.quando = ora; }
-  gl.useProgram(bosco.p); const U = bosco.u;
-  gl.uniformMatrix4fv(U.P, false, P); gl.uniform3fv(U.eye, eye); gl.uniform1f(U.ex, ex); gl.uniform1f(U.far, dist * 2 + 30);
-  gl.uniform1f(U.raggio, chioma.raggio); gl.uniform2f(U.off, (chioma.u - cam.u) * M, (chioma.v - cam.v) * M);
-  gl.bindVertexArray(chioma.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 60, chioma.n); gl.bindVertexArray(null);
-}
 function ground(u, v) {
   for (let z = 13; z >= RADICI; z--) { const n = 2 ** z, t = tiles.get(z + '/' + Math.floor(u * n) + '/' + Math.floor(v * n));
     if (t && t.ok) return t.h[(Math.floor((v * n % 1) * 256)) * 256 + Math.floor((u * n % 1) * 256)] / 1000; }
@@ -743,7 +680,6 @@ function render() {
     else gl.drawElements(gl.TRIANGLES, QUARTO, gl.UNSIGNED_SHORT, quarto * QUARTO * 2);
   }
   gl.bindVertexArray(null);
-  alberi(P, eye, ex, dist);
   if (list.length) msg.hidden = true;
   const hy = clamp(50 - 50 * fy * Math.tan(pitch), 0, 60);
   // cielo di tardo pomeriggio: il chiarore sta dalla parte del sole (illustrativo)
