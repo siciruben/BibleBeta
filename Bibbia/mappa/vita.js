@@ -121,7 +121,8 @@ void main(){
   gl_Position=proietta(vec3(p.x, alto(p,dati(p))+.06, p.y));
 }`, `in vec2 q; in vec2 suo; out vec4 o; void main(){
   float n=nz(suo*5.);       // lettiera di foglie secche e terra sotto le chiome
-  o=vec4(mix(vec3(.05,.035,.02),vec3(.22,.14,.06),n),.62*(1.-smoothstep(.35,1.,length(q)+(n-.5)*.5))); }`);
+  float r=length(q)+(n-.5)*.5, piede=1.-smoothstep(.08,.42,r);       // piu' scuro stretto attorno al tronco
+  o=vec4(mix(mix(vec3(.05,.035,.02),vec3(.22,.14,.06),n),vec3(.015,.012,.01),piede),max(.62*(1.-smoothstep(.35,1.,r)),.86*piede)); }`);
   const uccelli = prog(`
 out vec3 w;
 void main(){
@@ -179,6 +180,7 @@ void main(){
       dens = Math.max(dens, Z.q * (.6 + Math.min(1, Math.max(0, (bosco - .3) * 2.5))));
       if (r > Math.max(dens, uliveto ? 1 : 0, .6, Z.p, Z.c, Z.o)) continue;
       if (acqua(x, z) > .25) continue;
+      if (distanzaSentiero(x, z) < 2.6) continue;       // niente tronchi in mezzo al sentiero
       const riva = [[30, 0], [-30, 0], [0, 30], [0, -30]].some(([a, b]) => acqua(x + a, z + b) > .5);
       const y = suolo(x, z), pendio = Math.abs(suolo(x + 5, z) - y) + Math.abs(suolo(x, z + 5) - y);
       if (pendio > 7) continue;

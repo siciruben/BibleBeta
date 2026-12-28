@@ -35,7 +35,7 @@ function creaPost(gl) {
     c+=vec3(.9,.45,.15)*davanti*smoothstep(.055,.045,length(g))*.035*step(0.,S.x)*step(S.x,1.);
     c*=1.04; c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.); c=pow(c,vec3(1.04));
     float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.06);
-    c*=mix(vec3(.90,.97,1.04),vec3(1.07,1.,.88),smoothstep(.05,.6,l));              // ombre fresche, luci dorate
+    c*=mix(vec3(.86,.96,1.10),vec3(1.06,1.,.90),smoothstep(.05,.6,l));              // ombre fresche, luci dorate
     c*=1.-.34*smoothstep(.35,1.05,length((q-.5)*vec2(1.15,1.)));
     c+=(fract(sin(dot(gl_FragCoord.xy+ora,vec2(12.9898,78.233)))*43758.55)-.5)*.014;
     o=vec4(c,1.); }`);
