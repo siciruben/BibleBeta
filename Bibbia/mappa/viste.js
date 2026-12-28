@@ -20,6 +20,13 @@ window.creaViste = function (M) {
   }
   document.getElementById('app').append(barra);
 
+  const stile = document.createElement('style');
+  stile.textContent = `.vframe{transition:opacity .35s ease}
+#vsw button.carica{animation:vcarica .9s ease-in-out infinite alternate}
+@keyframes vcarica{to{opacity:.55}}`;
+  document.head.append(stile);
+
+
   const riquadro = (src, titolo) => { const f = document.createElement('iframe'); f.className = 'vframe'; f.title = titolo; f.src = src;
     document.getElementById('map').after(f); return f; };
   /* quando la vista nel riquadro e' pronta */
@@ -55,9 +62,45 @@ window.creaViste = function (M) {
 
   function apriTre(u, v, d) {
     if (!tre) {
-      tre = riquadro(`3d.html?dentro=44#${lon(u).toFixed(4)}_${lat(v).toFixed(4)}_${Math.round(d)}`, 'Mappa in 3D');
+      tre = riquadro(`3d.html?dentro=45#${lon(u).toFixed(4)}_${lat(v).toFixed(4)}_${Math.round(d)}`, 'Mappa in 3D');
     } else tre.hidden = false;
-    pronta(tre, '__tre', w => { w.__tre.mostra = mostra; w.__tre.scegli = scegli; margini(); w.__tre.vai(u, v, d, centro(), 0); partenza = null; w.focus(); });
+    const f = tre;
+    f.style.opacity = '0'; f.style.pointerEvents = 'none';          // sotto resta la mappa finche' il 3D non e' completo
+    barra.querySelector('[data-v="tre"]').classList.add('carica');
+    pronta(f, '__tre', w => {
+      w.__tre.mostra = mostra; w.__tre.scegli = scegli; margini();
+      const T3 = w.__tre, arrivo = T3.posa();                       // inclinazione e direzione a cui tornare
+      partenza = null;
+      /* finito quando tutto e' coperto e il dettaglio e' arrivato, o dopo un tempo massimo */
+      const quando = (max, poi) => { const inizio = Date.now(); let coperto = 0; clearInterval(attesa);
+        attesa = setInterval(() => {
+          const n = w.__pronta3d, ora = Date.now();
+          if (n && !coperto) coperto = ora;
+          if (n !== 2 && !(coperto && ora - coperto > 2000) && ora - inizio < max) return;
+          clearInterval(attesa); poi();
+        }, 100); };
+      T3.vai(u, v, d, centro(), 0);                                 // prima si scarica cio' che si vedra' alla fine
+      quando(9000, () => {
+        const alto = { u: S.u, v: S.v, d: T3.scala() * 40075 * .8387 / (256 * 2 ** S.z) };     // stessa inquadratura della mappa piana
+        T3.posa({ pitch: 1.5, yaw: 0 }); T3.vai(alto.u, alto.v, alto.d, { x: S.W / 2, y: S.H / 2 }, 0);
+        quando(4000, () => {
+          f.style.opacity = ''; barra.querySelector('[data-v="tre"]').classList.remove('carica');
+          attesa = setTimeout(() => {                                // finita la dissolvenza
+            f.style.pointerEvents = ''; f.dataset.pronta = '1'; aspetto('tre'); w.focus();
+            T3.inclina(u, v, d, centro(), arrivo, 1600);
+          }, 380);
+        });
+      });
+    });
+  }
+  /* classi e pulsanti della vista: per il 3D cambiano solo quando si vede davvero */
+  function aspetto(k) {
+    document.body.classList.toggle('vista', k !== 'mappa');
+    document.body.classList.toggle('vista-tre', k === 'tre');
+    document.body.classList.toggle('vista-piedi', k === 'piedi');
+    bussola.hidden = k === 'mappa';          // la mappa piana ha sempre il nord in alto
+    piega.hidden = k !== 'tre';
+    if (k !== 'mappa') requestAnimationFrame(ago);
   }
   function apriPiedi(u, v) {
     const src = `360.html?dentro=37&n=${Date.now()}#${lon(u).toFixed(5)}_${lat(v).toFixed(5)}_45`;
@@ -90,9 +133,8 @@ window.creaViste = function (M) {
     if (tre) { if (k === 'piedi') { tre.remove(); tre = null; } else tre.hidden = true; }
     const qua = dove || qui();
     vista = k;
-    document.body.classList.toggle('vista', k !== 'mappa');
-    document.body.classList.toggle('vista-tre', k === 'tre');
-    document.body.classList.toggle('vista-piedi', k === 'piedi');
+    barra.querySelector('[data-v="tre"]').classList.remove('carica');
+    aspetto(k === 'tre' ? 'mappa' : k);
     for (const b of barra.children) b.setAttribute('aria-pressed', b.dataset.v === k);
     document.getElementById('layers').hidden = true; document.getElementById('lbtn').setAttribute('aria-expanded', false); document.getElementById('lbtn').setAttribute('aria-pressed', false);
     if (k === 'tre') apriTre(qua.u, qua.v, qua.d);
@@ -104,21 +146,20 @@ window.creaViste = function (M) {
       const s = vicino ? { u: S.sel.x, v: S.sel.y } : qua;
       apriPiedi(s.u, s.v);
     }
-    bussola.hidden = k === 'mappa';          // la mappa piana ha sempre il nord in alto
-    piega.hidden = k !== 'tre';
-    if (k !== 'mappa') requestAnimationFrame(ago);
     if (k === 'mappa') M.draw();
   }
 
   /* bussola: l'ago rosso segna il nord; premendola ci si gira verso nord */
   const bussola = document.getElementById('bussola'), lancetta = document.getElementById('ago');
   const aperta = () => vista === 'tre' ? tre.contentWindow.__tre : vista === 'piedi' ? piedi.contentWindow.__piedi : null;
+  let giro = 0;
   function ago() {
+    cancelAnimationFrame(giro);
     if (vista === 'mappa') return;
     const a = aperta(); if (a && a.rotta) lancetta.setAttribute('transform', `rotate(${(-a.rotta() * 180 / Math.PI).toFixed(1)} 12 12)`);
     if (a && a.dallAlto) { const testo = a.dallAlto() ? '3D' : '2D';
       if (piega.textContent !== testo) { piega.textContent = testo; piega.title = testo === '3D' ? 'Inclina la vista' : 'Guarda dall’alto'; piega.setAttribute('aria-label', piega.title); } }
-    requestAnimationFrame(ago);
+    giro = requestAnimationFrame(ago);
   }
   /* 2D / 3D: la scritta dice cosa si ottiene premendo (2D = dall'alto, 3D = inclinata), anche se si inclina con le dita */
   const piega = document.getElementById('piega');

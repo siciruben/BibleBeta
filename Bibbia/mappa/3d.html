@@ -51,7 +51,7 @@ const dentro = new URLSearchParams(location.search).has('dentro');
 if (dentro) document.documentElement.classList.add('dentro');
 (async () => {
 const T = window.STILE.tre, msg = document.getElementById('msg'), cv = document.getElementById('c'), sky = document.getElementById('sky');
-const fail = t => { msg.hidden = false; msg.textContent = t; };
+const fail = t => { msg.hidden = false; msg.textContent = t; window.__pronta3d = 2; };   // l'errore si deve vedere
 const gl = cv.getContext('webgl2', { antialias: true });
 if (!gl) return fail('Questo dispositivo non riesce a mostrare la vista 3D. La mappa normale funziona come sempre.');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -876,6 +876,8 @@ function render() {
   }
   gl.bindVertexArray(null);
   if (list.length) msg.hidden = true;
+  // per index.html: 0 buchi ancora aperti, 1 tutto coperto, 2 anche il dettaglio e' arrivato
+  window.__pronta3d = list.length && naturaPronta && radici.every(t => t.used !== frameNo || t.ok) ? (manca ? 1 : 2) : 0;
   if (conPost) {      // dove cade il sole sullo schermo: da li' partono i raggi
     const scal = a => L[0] * a[0] + L[1] * a[1] + L[2] * a[2], w = -scal(Z);
     const sx = w > 0 ? .5 + .5 * scal(X) * fx / w : .5, sy = w > 0 ? .5 + .5 * scal(Y) * fy / w : .5;
@@ -1140,7 +1142,7 @@ let volo = 0, toccata = false;
 cv.addEventListener('pointerdown', () => { toccata = true; cancelAnimationFrame(volo); }); cv.addEventListener('wheel', () => { toccata = true; cancelAnimationFrame(volo); }, { passive: true });
 addEventListener('keydown', () => { toccata = true; cancelAnimationFrame(volo); });
 function vai(u, v, dist, c, ms = 900) {
-  cancelAnimationFrame(volo); cinema(false); slancio = vola = meta = null; toccata = false;
+  cancelAnimationFrame(volo); cinema(false); slancio = vola = meta = null; toccata = false; window.__pronta3d = 0;
   const da = { u: cam.u, v: cam.v, d: cam.dist };
   cam.u = u; cam.v = v; cam.dist = clamp(dist, VICINO, LONTANO); cam.h = ground(u, v) || null;
   if (c) inchioda({ u, v, h: ground(u, v) }, c.x, c.y);
@@ -1153,7 +1155,24 @@ function vai(u, v, dist, c, ms = 900) {
     if (t < 1) volo = requestAnimationFrame(passo); };
   volo = requestAnimationFrame(passo);
 }
-window.__tre = { cinema, dallAlto: () => vista().pitch > 1.2, piega: () => cinema(false) || gira({ pitch: vista().pitch > 1.2 ? .45 : 1.5 }), aSchermo: id => scritte.some(s => s.id === id), vai, rotta: () => -cam.yaw, nord: () => { cinema(false); toccata = true; gira({ yaw: 0 }); }, mossa: () => toccata, zoom: f => { cinema(false); toccata = true; zoomVerso(cv.clientWidth / 2, cv.clientHeight / 2, f, 180); }, cam, sotto, vista, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };
+/* apertura dalla mappa piana (index.html) */
+function posa(n) {           // senza argomenti: l'inclinazione a cui arrivare; con argomenti: la imposta
+  if (n) { cam.pitch = n.pitch; cam.yaw = n.yaw; return mosso(); }
+  return { pitch: cam.pitch > 1.2 ? .45 : cam.pitch, yaw: cam.yaw };
+}
+const scala = () => { const w = vista(); return w.fy * w.H / 2; };        // pixel per chilometro, a un chilometro di distanza
+function inclina(u, v, dist, c, fine, ms) {
+  cancelAnimationFrame(volo); slancio = vola = meta = null;
+  const leggi = () => ({ u: cam.u, v: cam.v, d: cam.dist, p: cam.pitch, y: cam.yaw }), da = leggi();
+  posa(fine); vai(u, v, dist, c, 0);
+  const a = leggi(), giro = Math.atan2(Math.sin(a.y - da.y), Math.cos(a.y - da.y)), t0 = performance.now();
+  const metti = e => { cam.u = da.u + (a.u - da.u) * e; cam.v = da.v + (a.v - da.v) * e; cam.dist = da.d * (a.d / da.d) ** e;
+    cam.pitch = da.p + (a.p - da.p) * e; cam.yaw = da.y + giro * e; cam.h = ground(cam.u, cam.v) || null; mosso(); };
+  metti(0);
+  const passo = ora => { const t = clamp((ora - t0) / ms, 0, 1); metti(t * t * (3 - 2 * t)); if (t < 1) volo = requestAnimationFrame(passo); };
+  volo = requestAnimationFrame(passo);
+}
+window.__tre = { posa, scala, inclina, cinema, dallAlto: () => vista().pitch > 1.2, piega: () => cinema(false) || gira({ pitch: vista().pitch > 1.2 ? .45 : 1.5 }), aSchermo: id => scritte.some(s => s.id === id), vai, rotta: () => -cam.yaw, nord: () => { cinema(false); toccata = true; gira({ yaw: 0 }); }, mossa: () => toccata, zoom: f => { cinema(false); toccata = true; zoomVerso(cv.clientWidth / 2, cv.clientHeight / 2, f, 180); }, cam, sotto, vista, draw, tiles, workers: () => workers.length, pending: () => loading + ready.length };
 draw();
 })().catch(e => { console.error(e); const m = document.getElementById('msg'); m.hidden = false; m.textContent = 'La vista 3D non è partita. La mappa normale funziona come sempre.'; });
 </script>

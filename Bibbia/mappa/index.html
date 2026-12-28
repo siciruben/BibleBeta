@@ -377,7 +377,11 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
 #vsw button{border:0;background:none;color:var(--ink2);font:600 14px Inter,system-ui,sans-serif;padding:8px 14px;border-radius:20px;cursor:pointer;touch-action:manipulation}
 #vsw button[aria-pressed="true"]{background:var(--accent);color:#fff}
 @media(min-width:820px){#vsw{left:calc(50% + 179px)}#vsw button{padding:8px 20px}body.phidden #vsw{left:50%}}
-#app #eraflag{top:calc(env(safe-area-inset-top) + 68px + var(--topx,0px))}
+/* epoche: sul telefono in seconda riga, a filo del pulsante indietro. Su PC si vedono solo a pannello chiuso:
+   sulla stessa riga del pulsante che lo riapre, o subito sotto se la finestra e' stretta */
+#app #eraflag{top:calc(env(safe-area-inset-top) + 68px + var(--topx,0px));left:12px}
+@media(min-width:820px){#app #eraflag{left:23px;max-width:calc(100% - 100px)}}
+@media(min-width:1000px){#app #eraflag{box-sizing:border-box;top:calc(env(safe-area-inset-top) + 23px + var(--topx,0px));height:42px;left:73px;max-width:calc(50% - 208px)}}
 .vframe{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;background:#222a33}
 .vframe[hidden]{display:none}
 #ctl #bussola[hidden],#ctl #piega[hidden]{display:none}
@@ -468,7 +472,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 </div>
 
 <script src="stile.js?v=5"></script>
-<script src="viste.js?v=6"></script>
+<script src="viste.js?v=7"></script>
 <script>
 'use strict';
 (() => {
