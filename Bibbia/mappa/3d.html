@@ -326,12 +326,14 @@ void main(){
   nat=mix(nat,texture(NL,tL).rgb,smoothstep(0.,.08,min(bl.x,bl.y)));
   // il colore vero resta sotto le ombre del rilievo: senza, da lontano sembrava plastica
   float verde=clamp((nat.g-nat.r*.82)*5.,0.,1.);
-  nat=mix(nat,nat*vec3(.78,.93,.62),verde);
+  nat=mix(nat,nat*vec3(.98,.98,.86),verde);
   float grana=det(w,.035)*.10+det(w,.11)*.10+det(w,.37)*.09+det(w,1.2)*.07;
-  nat*=1.+grana*(1.+verde*1.3);
-  nat=mix(nat,nat*vec3(.62,.72,.55),verde*smoothstep(.05,.45,det(w,.19)+det(w,.55)*.7)*.8);     // macchie di bosco
+  nat*=1.+grana*.6*(1.+verde*.4);
+  nat=mix(nat,nat*vec3(.62,.72,.55),verde*smoothstep(.05,.45,det(w,.19)+det(w,.55)*.7)*.3);     // macchie di bosco
   float ombra=pow(max(lumeQui*2.,.05),1.12); ombra=ombra<1.?max(ombra,.38):1.+(1.-exp(-(ombra-1.)*1.6))*.45;      // le luci forti non bruciano
-  nat*=ombra;
+  // stessi toni della vista da vicino: verde salvia e sabbia, contrasto morbido
+  nat=mix(vec3(dot(nat,vec3(.3,.6,.1)))*vec3(1.07,1.,.86),nat,.66)*.93+vec3(.045,.038,.028);
+  nat*=mix(ombra,1.,.35);
   col=mix(col,nat,lontano);
   // ombre di nuvole che passano sul paesaggio
   vec2 vento=vec2(.9,.35)*tempo;
@@ -348,7 +350,7 @@ void main(){
   float morto=1.-smoothstep(.8,1.15,length((geo-vec2(35.49,31.45))/vec2(.22,.52)));
   float riva0=textureLod(W,vt,2.5).b;
   float sale=morto*terra*smoothstep(.12,.55,riva0+det(w,2.3)*.12+det(w,9.)*.07);
-  col=mix(col,vec3(.84,.79,.68)*(.93+.09*det(w,5.)),sale*.8);
+  col=mix(col,vec3(.84,.79,.68)*(.93+.09*det(w,5.)),sale*.8*(1.-smoothstep(.25,.9,px)));   // dall'alto la riva di sale sembrava un alone
   float acqua=1.-terra, fiume=smoothstep(.25,.6,m.g)*(1.-clamp(finta*2.5,0.,1.));      // sui dati grossi il fiume sembrerebbe un lago
   float riva=textureLod(W,vt,2.5).b;
   col*=1.-.07*smoothstep(.3,.6,riva)*(1.-acqua);                             // terra bagnata
@@ -386,9 +388,9 @@ void main(){
     mare=mix(mare,cielo,max(fr,.06+.42*pow(1.-clamp(v.y,0.,1.),3.))*(1.-.75*smoothstep(.45,.95,v.y)))+vec3(1.,.84,.55)*(pow(sp,260.)*2.4*calma+pow(sp,30.)*.16)*(1.-nube*.8);
     mare+=smoothstep(.62,.9,riva)*smoothstep(.0,.6,det(w,11.)+det(w,4.))*.06;     // schiuma leggera
     vec3 fondale=texture(NM,tT).rgb;
-    fondale*=vec3(.62,.80,.90);
+    fondale*=vec3(.74,.86,.90);
     fondale*=1.+det(w,.012)*.10+det(w,.06)*.07+det(w,.3)*.05;
-    fondale=mix(vec3(dot(fondale,vec3(.3,.6,.1))),fondale,.75);
+    fondale=mix(vec3(dot(fondale,vec3(.3,.6,.1))),fondale,.64);
     fondale=mix(fondale,vec3(.14,.39,.45),smoothstep(.62,1.05,riva)*.55);
     fondale=mix(fondale,vec3(.19,.39,.41),morto);       // una fascia chiara lungo le coste
     fondale+=vec3(1.,.87,.62)*pow(sp,30.)*.05;
@@ -402,11 +404,12 @@ void main(){
   // foschia azzurra: il lontano si dissolve nell'orizzonte e il bordo del mondo non si vede
   float a=max(1.-exp(-max(dist-far*.7,0.)/(far*1.4)), smoothstep(far*1.8,far*4.2,dist));
   vec2 om=min(vp.xz-orlo.xy,orlo.zw-vp.xz);
-  a=max(a,1.-smoothstep(0.,clamp(far*.6,40.,400.),min(om.x,om.y)));            // il mondo finisce nella foschia, senza taglio netto
+  float fine=1.-smoothstep(0.,clamp(far*1.1,40.,1100.),min(om.x,om.y));            // il mondo finisce nella foschia, senza taglio netto
   a=max(a,.22*(1.-.7*lontano)*(1.-exp(-max(dist-6.,0.)/110.))*(1.-smoothstep(.45,.9,v.y)));
   col=clamp((col-.45)*1.03+.45,0.,1.)*vec3(1.015,1.,.98);
   vec3 raggio=-v;
   vec3 c=mix(col,mix(${f3(T.foschia.vicina)},orizzonte(raggio),smoothstep(0.,.8,a)),a);
+  c=mix(c,orizzonte(raggio),max(fine,.07*lontano));     // velo chiaro sul lontano, e il mondo finisce nell'orizzonte
   // luce diffusa nell'aria guardando verso il sole
   float controluce=pow(max(dot(raggio,${sole3}),0.),6.);
   c+=vec3(1.,.66,.34)*controluce*smoothstep(far*.15,far*1.2,dist)*(1.-a)*.20;
