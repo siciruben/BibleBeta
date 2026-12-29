@@ -1966,6 +1966,37 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
   #nbov .nbtbw>.nbbar:not(.nbpop)>.sep{display:none}
 }
 </style>
+<style id="notes-isole">
+/* ===== Note: barra e isole come nella pagina Bibbia ===== */
+#nbov,#nbov .nbed,#nbov .nbmeta{background:var(--card)!important}
+#nbov .nbtop{background:transparent!important;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;padding-left:20px;padding-right:14px;padding-bottom:12px}
+#nbov .nbtop h2{font-size:22px;font-weight:700;letter-spacing:-.01em;padding-left:6px}
+#nbov .nbpill,#nbov .nbtop>.ibtn{background:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.07);border-radius:999px}
+#nbov .nbpill{display:flex;align-items:center;gap:2px;padding:2px 6px}
+#nbov .nbtop>.ibtn{width:42px;height:42px;flex:none}
+#nbov .nbed{padding-top:0!important}
+#nbov .nbmeta{border:0;padding:4px 20px 6px}
+@media(min-width:761px){
+  #nbov .nbbody>.nbside,#nbov .nbbody .nbbp{position:absolute;top:0;bottom:12px;margin:0;border:0;border-radius:28px;background:var(--card)!important;box-shadow:0 0 0 1px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.07)}
+  #nbov .nbbody>.nbside{left:12px;width:288px}
+  #nbov .nbbody>.nbside.nbside{transition:opacity .2s,transform .28s cubic-bezier(.2,.7,.2,1)}
+  #nbov .nbbody.nosd>.nbside{box-shadow:none;transform:translateX(-24px)}
+  #nbov .nbbody .nbbp{right:12px;width:min(400px,88%)}
+  #nbov .nbside .nbback{background:var(--bg);border:0;border-radius:999px}
+  #nbov .nbside .nbday{font-size:15px;margin:16px 10px 6px}
+  #nbov .nbside .nbitem{background:transparent;border:0;box-shadow:none;border-radius:14px}
+  #nbov .nbside .nbitem:hover{background:var(--bg)}
+  #nbov .nbside .nbitem.on{background:var(--accent)!important}
+  #nbov .nbside .nbitem.on b,#nbov .nbside .nbitem.on small{color:var(--accent-ink)!important}
+}
+@media(min-width:761px){#nbov .nbbody .nbbp{width:min(372px,calc(50% - 252px));min-width:0}}
+/* finestre strette: entrambe le isole si fermano sopra la barra, così restano uguali */
+@media(min-width:761px) and (max-width:1100px){#nbov .nbbody>.nbside,#nbov .nbbody .nbbp{bottom:78px}#nbov .nbbody .nbbp{width:min(340px,88%)}}
+@media(max-width:760px){#nbov .nbtop{padding-left:8px;padding-right:8px;gap:4px}#nbov .nbtop h2{font-size:18px}#nbov .nbpill{padding:1px 2px;gap:0}}
+#nbov .nbtop .nbpill .ibtn{box-shadow:none!important;border:0!important}
+#nbov .nbtop .nbpill .ibtn:not(.on):not([aria-expanded="true"]):not(:hover){background:transparent!important}
+#nbov .nbbpv,#nbov .nbbpv .vv,#nbov .nbbpv .sec{-webkit-user-select:text!important;user-select:text!important;cursor:text}
+</style>
 </head>
 <body>
 <style>@media (max-width:760px){#insp:not(.open){visibility:hidden;transition:transform .5s cubic-bezier(.32,.72,0,1),height .4s cubic-bezier(.32,.72,0,1),visibility 0s .5s}}</style>
@@ -4383,7 +4414,7 @@ bSet.setAttribute('aria-haspopup','menu');bSet.setAttribute('aria-expanded','fal
 const gw=h('span',{class:'nbgw'},bSet,menu);
 document.addEventListener('click',e=>{if(!gw.contains(e.target))closeMenu();});
 const ov=h('div',{id:'nbov',role:'dialog','aria-label':'Blocco note'},
-  h('div',{class:'nbtop'},bSide,h('h2',{text:'Note'}),h('span',{class:'nbbeta',text:'beta'}),st,h('span',{class:'sp'}),bBib,bNew,bDel,gw,bX),body);
+  h('div',{class:'nbtop'},bSide,h('h2',{text:'Note'}),h('span',{class:'nbbeta',text:'beta'}),st,h('span',{class:'sp'}),h('div',{class:'nbpill'},bBib,bNew,bDel,gw),bX),body);
 ov.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){if(menu.classList.contains('on')){closeMenu();bSet.focus();}else close();}});
 body.addEventListener('click',e=>{if(body.classList.contains('drawer')&&!side.contains(e.target))body.classList.remove('drawer');});
 document.body.append(ov);
@@ -4555,18 +4586,15 @@ async function fetchP(r,ver){const d=await getVer(ver,B[r.bi].id),vs=d.c[r.c-1]|
   const rs=r.v1?(r.runs||[[r.v1,r.v2]]):[[1,vs.length]];
   rs.forEach(([a,z])=>{for(let v=a;v<=z;v++)if(vs[v-1]!=null)o.push({v,t:plain(vs[v-1])});});return o;}
 function pHtml(r,ver,vs,tail){const multi=vs.length>1;
-  return '<blockquote><p>'+vs.map(x=>(multi?'<sup>'+x.v+'</sup>':'')+esc(x.t)).join(' ')+'</p><p><b>'+esc(lbl(r))+'</b> · '+esc(VERSIONS[ver].abbr)+'</p></blockquote>'+(tail?'<p><br></p>':'');}
+  return esc(vs.map(x=>(multi?x.v+' ':'')+x.t).join(' '))+(tail?'':' ');}
 /* inserimento nel punto in cui si trovava il cursore della nota */
 let curEa=null,lastR=null;
 document.addEventListener('selectionchange',()=>{const x=getSelection();if(curEa&&x.rangeCount&&curEa.contains(x.anchorNode))lastR=x.getRangeAt(0).cloneRange();});
 function insertAt(html){const ea=curEa;if(!ea||!ea.isConnected)return;ea.focus();const x=getSelection();x.removeAllRanges();
   if(lastR&&ea.contains(lastR.startContainer))x.addRange(lastR);else{const r=document.createRange();r.selectNodeContents(ea);r.collapse(false);x.addRange(r);}
-  /* Mantieni il font e la dimensione scelti nel punto d'inserimento, anche nel blocco evidenziato. */
-  const a=x.anchorNode&&(x.anchorNode.nodeType===1?x.anchorNode:x.anchorNode.parentElement);
-  if(a&&ea.contains(a)){const cs=getComputedStyle(a),ff=cs.fontFamily,fs=cs.fontSize;
-    if(ff||fs){const t=document.createElement('div');t.innerHTML=html;const p=t.querySelector('blockquote > p');
-      if(p){if(ff)p.style.fontFamily=ff;if(fs)p.style.fontSize=fs;html=t.innerHTML;}}}
-  document.execCommand('insertHTML',false,html);}
+  /* solo testo: prende carattere, grandezza e stile del punto in cui si inserisce */
+  const t=document.createElement('div');t.innerHTML=html;const prima=x.anchorNode&&x.anchorNode.nodeType===3?x.anchorNode.textContent.charAt(x.anchorOffset-1):'';
+  document.execCommand('insertText',false,(prima&&!/\s/.test(prima)?' ':'')+t.textContent);if(x.rangeCount)lastR=x.getRangeAt(0).cloneRange();}
 function rangeAt(x,y){if(document.caretRangeFromPoint)return document.caretRangeFromPoint(x,y);
   if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(p){const r=document.createRange();r.setStart(p.offsetNode,p.offset);return r;}}return null;}
 async function openStudy(r){hideCard(true);await close();S.word=null;S.tab='int';
@@ -4626,8 +4654,8 @@ async function bpLoad(){const t=++bp.tok,{bi,c}=bp.r,ver=VK(),id=B[bi].id;bp.nam
   vs.forEach((tx,i)=>{const v=i+1,poem=!want&&tx.includes('\n');
     const hv=hd[v],o=hv==null?'':plain(typeof hv==='object'?(hv.t||''):String(hv));
     if(o){kids.push(h('div',{class:'sec',text:o,'data-o':want?o:null}));para=null;}
-    const sp=h(poem?'div':'span',{class:'vv'+(poem?' poem':'')+(bp.sel.has(v)?' on':''),'data-v':v,draggable:'true',title:'Clic per selezionare · Maiusc+clic per un intervallo · trascina nella nota',
-      on:{click:e=>bpClick(v,e),dragstart:e=>bpDrag(v,e)}});
+    const sp=h(poem?'div':'span',{class:'vv'+(poem?' poem':'')+(bp.sel.has(v)?' on':''),'data-v':v,title:'Clic per selezionare · Maiusc+clic per un intervallo · trascina sul testo per copiarlo',
+      on:{click:e=>{if(getSelection().isCollapsed)bpClick(v,e);}}});
     const vn=h('sup',{class:'vn',text:String(v)});
     if(poem){tx.split('\n').forEach((ln,k)=>{const l=h('span',{class:'ln'});if(k===0)l.append(vn);richInto(l,ln);sp.append(l);});}
     else if(want){sp.append(vn,h('span',{class:'tx',text:have?have[i]:plain(tx)}));}
@@ -4652,13 +4680,6 @@ function bpClick(v,e){if(e.shiftKey&&bp.anchor){const a=Math.min(bp.anchor,v),z=
 function bpRuns(){const a=[...bp.sel].sort((x,y)=>x-y),o=[];a.forEach(v=>{const l=o[o.length-1];if(l&&v===l.v2+1)l.v2=v;else o.push({bi:bp.r.bi,c:bp.r.c,v1:v,v2:v});});return o;}
 function bpHtml(){const ver=VK(),rs=bpRuns();return rs.map((r,i)=>pHtml(r,ver,bp.vs.slice(r.v1-1,r.v2).map((t,k)=>({v:r.v1+k,t:bpT(r.v1-1+k)})),i===rs.length-1,!!bp.tx)).join('');}
 function bpInsert(){if(!bp.sel.size)return;insertAt(bpHtml());bp.sel.clear();bpPaint();if(matchMedia('(max-width:760px)').matches)toggleBP(false);}
-function bpDrag(v,e){if(!bp.sel.has(v)){bp.sel.clear();bp.sel.add(v);bp.anchor=v;bpPaint();}
-  const html=bpHtml(),runs=bpRuns(),txt=runs.map(r=>bp.vs.slice(r.v1-1,r.v2).map(plain).join(' ')+' ('+lbl(r)+')').join('\n');
-  e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData('application/x-nbp',html);e.dataTransfer.setData('text/plain',txt);
-  const preview=h('div',{class:'nbdrag-preview'},h('div',{class:'nbdrag-text',text:runs.map(r=>bp.vs.slice(r.v1-1,r.v2).map(plain).join(' ')).join(' … ')}),h('small',{text:runs.map(r=>lbl(r)).join(' · ')}));
-  preview.style.left=(e.clientX+14)+'px';preview.style.top=(e.clientY+14)+'px';document.body.append(preview);try{e.dataTransfer.setDragImage(preview,18,18);}catch(_){}
-  setTimeout(()=>preview.remove(),80);}
-
 /* -- riferimenti vivi: "Gv 3:16" sottolineato, scheda al passaggio del mouse -- */
 const REFRE=/(?<![\p{L}\d])(?:([1-3])\s?)?(\p{Lu}\p{Ll}{1,14}\.?)\s?(\d{1,3})\s?[:,]\s?(\d{1,3})(?:\s?[-–]\s?(\d{1,3}))?(?!\d)/gu;
 let refs=[],scanT=null,keepFn=null;
@@ -5223,6 +5244,10 @@ const proxy=(mi,id)=>{const el=g(mi);if(el)el.addEventListener('click',()=>{cons
 proxy('mi-tr','trbtn');proxy('mi-ink','inkbtn');
 /* Selezione libera: copia con numeri dei versetti a dimensione normale */
 (function(){
+  /* pannello dei versi nelle Note: il testo selezionato si trascina nella nota come testo semplice */
+  document.addEventListener('dragstart',e=>{const sel=getSelection(),n=e.target.nodeType===1?e.target:e.target.parentElement;
+    if(!n||!n.closest('.nbbpv')||sel.isCollapsed)return;const t=fragText(sel.getRangeAt(0).cloneContents()).replace(/\n/g,' ');
+    const d=document.createElement('div');d.textContent=t;e.dataTransfer.setData('application/x-nbp',d.innerHTML);e.dataTransfer.setData('text/plain',t);});
   function fragText(frag){
     frag.querySelectorAll('[hidden],[aria-hidden="true"],.mark').forEach(e=>e.remove());
     frag.querySelectorAll('sup.vn').forEach(e=>e.replaceWith(document.createTextNode(e.textContent.trim()+' ')));
@@ -5240,8 +5265,8 @@ proxy('mi-tr','trbtn');proxy('mi-ink','inkbtn');
   }
   document.addEventListener('copy',e=>{
     const sel=getSelection();if(!sel||sel.isCollapsed||!sel.rangeCount)return;
-    const ch=document.getElementById('chapter');
-    if(!ch||!ch.contains(sel.anchorNode)||!ch.contains(sel.focusNode))return;
+    const an=sel.anchorNode,ch=document.getElementById('chapter'),box=ch&&ch.contains(an)?ch:(an.nodeType===1?an:an.parentElement).closest('.nbbpv');
+    if(!box||!box.contains(sel.focusNode))return;
     const t=fragText(sel.getRangeAt(0).cloneContents());
     if(!t)return;
     e.clipboardData.setData('text/plain',t);e.preventDefault();
