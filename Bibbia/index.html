@@ -2083,7 +2083,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 /* ===== Note: simboli "di sistema" e finestrelle della barra, tutte con lo stesso stile ===== */
 #nbov#nbov .nbtbw>.nbbar:not(.nbpop) .tb,#nbov#nbov .nbtbw .nbopen{color:var(--ink)}
 #nbov#nbov .nbtbw>.nbbar:not(.nbpop) .tb.on{color:var(--accent-ink)}
-#nbov#nbov .nbtbw>.nbbar:not(.nbpop) .tb.tbp:has(svg){color:var(--ink)}
+#nbov#nbov .nbtbw>.nbbar:not(.nbpop) .tb.tbp:not(.on):hover{color:var(--accent)}
 #nbov#nbov .nbtbw>.nbbar:not(.nbpop) svg{stroke-width:1.6}
 #nbov#nbov .nbtbw .nbopen{font:500 17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;min-width:57px}
 #nbov#nbov .nbpal,#nbov#nbov .nbpop,#nbov#nbov .nbqp{background:var(--card);border:0;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 10px 34px rgba(0,0,0,.16);margin-bottom:6px}
@@ -2098,6 +2098,8 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 #nbov#nbov .nbpop-tx>button[title="Intestazione"]{font-size:18px}
 #nbov#nbov .nbpop-tx>button[title="Sottotitolo"]{font-size:15px}
 #nbov#nbov .nbpop-tx>button.nbnorm{font-size:15px;font-weight:400}
+#nbov#nbov .nbrt,#nbov#nbov .nbrt :is(h1,h2,h3){font-family:var(--nbfont)}
+#nbov#nbov .nbrt :is(p,div,h1,h2,h3,ul,ol,li):not(.nbvref):not(blockquote *){margin-top:0;margin-bottom:0}
 #nbov .nblhseg{flex:0 0 100%;box-sizing:border-box;padding:8px 6px 4px;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 #nbov .nblhseg>span{display:block;margin:0 8px 6px;font-size:12px;color:var(--ink2)}
 #nbov .nblhseg>div{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--bg)}
@@ -2105,6 +2107,37 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 #nbov#nbov .nblhseg button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.14);font-weight:600}
 #nbov#nbov#nbov .nbpop-tx>button.on,#nbov#nbov#nbov .nbpop-tx>button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 11%,transparent)!important;color:var(--accent)!important}
 #nbov .nbpop-tx .nbhr{flex:0 0 100%;height:1px;margin:6px 0 4px;background:var(--line)}
+</style>
+<style id="notes-griglia">
+/* ===== Note: pagina con tutte le note (computer e iPad), simmetrica ===== */
+@media(min-width:761px){
+  #nbov#nbov .nbbody:has(.nblib)>.nbside{display:none}
+  #nbov#nbov .nbbody:has(.nblib)>.nbed{margin:0!important;border-radius:0;box-shadow:none;padding:0!important;overflow:auto}
+  #nbov#nbov:has(.nblib) .nbtop>.ibtn:first-child,#nbov#nbov:has(.nblib) .nbpill>.ibtn:first-child,#nbov#nbov:has(.nblib) .nbpill>.nbdel{display:none}
+  #nbov#nbov .nblib{width:100%;max-width:1180px;margin:0 auto;box-sizing:border-box;padding:10px 20px 40px}
+  /* barra in alto: "Nuova nota" a sinistra, ricerca al centro, impostazioni e chiudi a destra */
+  #nbov#nbov .nblib-bar{display:contents}
+  #nbov#nbov .nblib-new{position:fixed;z-index:20;top:calc(env(safe-area-inset-top) + 16px);left:calc(env(safe-area-inset-left) + 14px);height:40px;margin:0;padding:0 18px;border-radius:999px}
+  #nbov#nbov .nblib-search{position:fixed;z-index:20;top:calc(env(safe-area-inset-top) + 16px);left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 340px));height:40px;margin:0;box-sizing:border-box;border:0;border-radius:999px;background:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.05),0 2px 12px rgba(0,0,0,.11)}
+  #nbov#nbov .nblib-search small{display:none}
+  #nbov#nbov .nblib-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;width:fit-content;max-width:100%;margin:0 auto 18px;padding:4px;border-radius:999px;background:var(--bg)}
+  #nbov#nbov .nblib-chips .nblcat{height:36px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:600 13.5px var(--ui)}
+  #nbov#nbov .nblib-chips .nblcat.on{background:var(--card);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+  /* conteggio a sinistra e ordine a destra, allineati ai bordi delle schede */
+  #nbov#nbov .nblib{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:center;column-gap:12px}
+  #nbov#nbov .nblib-chips{grid-column:1/-1;grid-row:1;justify-self:center}
+  #nbov#nbov .nblib-count{grid-column:1;grid-row:2;margin:0}
+  #nbov#nbov .nblib-sort{grid-column:2;grid-row:2;height:36px;border:0;border-radius:999px;background-color:transparent}
+  #nbov#nbov .nbgrid{grid-column:1/-1;grid-row:3;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:4px 0 0;padding:0;width:100%;max-width:none}
+  #nbov#nbov .nbgrid>*{min-width:0}
+  #nbov#nbov .nbcard{width:100%;height:220px;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;overflow:hidden;padding:20px;border:0;border-radius:24px;background:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.05),0 2px 20px rgba(0,0,0,.11)}
+  #nbov#nbov .nbcard-top span:first-child{color:var(--accent)}
+  #nbov#nbov .nbcard h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:none}
+  #nbov#nbov .nbcard p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:none}
+  #nbov#nbov .nbcard .nbchips,#nbov#nbov .nbcard .nbcard-hl{margin-top:auto;flex:none}
+}
+@media(min-width:761px) and (max-width:1100px){#nbov#nbov .nbgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:761px) and (max-width:860px){#nbov#nbov .nbgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -4630,6 +4663,9 @@ const DROP=['script','style','iframe','object','embed','link','meta','svg','math
 const FONTS={'San Francisco':'-apple-system,BlinkMacSystemFont,"SF Pro Text","InterApp","SF Pro","Helvetica Neue",Arial,sans-serif',Arial:'Arial,Helvetica,sans-serif',Literata:'Literata,Georgia,serif',Lora:'Lora,Georgia,serif',Merriweather:'Merriweather,Georgia,serif','EB Garamond':'"EB Garamond",Garamond,Georgia,serif','Playfair Display':'"Playfair Display",Georgia,serif',Georgia:'Georgia,serif',Inter:'Inter,-apple-system,"Segoe UI",Arial,sans-serif','Open Sans':'"Open Sans",Arial,sans-serif',Caveat:'Caveat,"Comic Sans MS",cursive','Courier New':'"Courier New",Courier,monospace'};
 const GF=new URL('fonts/web.css',location.href).href;
 let fl=0;function loadFonts(){if(fl)return;fl=1;document.head.append(h('link',{rel:'stylesheet',href:GF}));}
+const noteFont=()=>{let f=null;try{f=localStorage.getItem('nb:font')}catch(e){}return FONTS[f]?f:'San Francisco';};
+const useNoteFont=()=>document.documentElement.style.setProperty('--nbfont',FONTS[noteFont()]);
+useNoteFont();
 const fkey=f=>FONTS[f]?f:Object.keys(FONTS).find(k=>FONTS[k].split(',')[0].replace(/["']/g,'').trim()===f);
 const colRe=/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]+)$/i;
 function clean(root,ns){[...root.childNodes].forEach(n=>{
@@ -4840,8 +4876,11 @@ function toolbar(ea,ch){
   const sep=()=>h('span',{class:'sep'});
   const wr=h('div',{class:'nbtbw'}),bar=h('div',{class:'nbbar',role:'toolbar','aria-label':'Formattazione'});wr.append(bar);
   bar.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){bar.scrollLeft+=e.deltaY;e.preventDefault();}},{passive:false});
-  const sel=h('select',{'aria-label':'Carattere',title:'Carattere',on:{change:()=>ex('fontName',FONTS[sel.value])}});
-  Object.keys(FONTS).forEach(k=>{const o=h('option',{value:k,text:k});o.style.fontFamily=FONTS[k];sel.append(o);});sel.value='Literata';
+  const sel=h('select',{'aria-label':'Carattere',title:'Carattere',on:{change:()=>{L.s('font',sel.value);useNoteFont();
+    /* le righe scelte perdono i caratteri messi a mano, così seguono quello nuovo */
+    const bs=blocks();bs.forEach(b=>[b,...b.querySelectorAll('[style],font[face]')].forEach(y=>{y.style.removeProperty('font-family');y.removeAttribute('face');if(!y.getAttribute('style'))y.removeAttribute('style');}));
+    if(bs.length)ch();syncFn&&syncFn();}}});
+  Object.keys(FONTS).forEach(k=>{const o=h('option',{value:k,text:k});o.style.fontFamily=FONTS[k];sel.append(o);});sel.value=noteFont();
   const DEF=18,SIZES=[12,14,16,18,20,22,24,28,32,40,48];let pend=null;
   const fixSize=()=>{let c=false;ea.querySelectorAll('span[style*="xxx-large"],font[size="7"]').forEach(x=>{const px=pend||DEF;let t=x;
     if(x.tagName==='FONT'){t=document.createElement('span');t.append(...x.childNodes);x.replaceWith(t);}
@@ -4949,13 +4988,32 @@ function toolbar(ea,ch){
   syncFn=()=>{fitAll();if(document.activeElement!==ea)return;sts.forEach(a=>{let on=false;try{on=a[1]();}catch(e){}a[0].classList.toggle('on',!!on);});
     try{const z=parseFloat(styleAt('fontSize'))||DEF;sz.value=SIZES.reduce((a,b)=>Math.abs(b-z)<Math.abs(a-z)?b:a,DEF);}catch(e){}
     try{const v=parseFloat(lhAt())||1.8;lh.value=LH.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a,LHD);}catch(e){}
-    try{const f=(document.queryCommandValue('fontName')||'').replace(/["']/g,'').split(',')[0].trim();sel.value=fkey(f)||'Literata';}catch(e){}};
+    try{const f=(document.queryCommandValue('fontName')||'').replace(/["']/g,'').split(',')[0].trim();sel.value=fkey(f)||noteFont();}catch(e){}};
   return wr;}
+/* Solo su computer: tenendo premuta una lettera si ripete, senza la finestrella delle alternative.
+   Se il sistema non manda le ripetizioni, le genera un timer finché il tasto non viene lasciato. */
+function holdRepeat(ea){
+  if(navigator.maxTouchPoints>0||!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+  let code=null,wait=0,tick=0;
+  const put=c=>document.execCommand('insertText',false,c);
+  const timers=()=>{clearTimeout(wait);clearInterval(tick);};
+  const stop=()=>{timers();code=null;removeEventListener('keyup',up,true);removeEventListener('blur',stop);document.removeEventListener('mousedown',stop,true);};
+  const up=e=>{if(e.code===code||e.key==='Meta')stop();};
+  ea.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||!/^\p{L}$/u.test(e.key)){if(e.key!=='Shift')stop();return;}
+    e.preventDefault();
+    if(e.repeat){if(e.code===code){timers();put(e.key);}return;}
+    stop();code=e.code;const c=e.key;put(c);
+    addEventListener('keyup',up,true);addEventListener('blur',stop);document.addEventListener('mousedown',stop,true);
+    wait=setTimeout(()=>{let n=0;tick=setInterval(()=>{if(!ea.isConnected||document.activeElement!==ea||++n>300)stop();else put(c);},45);},500);
+  });
+}
 function editor(n,raw){
   const ea=h('div',{class:'nbrt',contenteditable:'true',spellcheck:'true',role:'textbox','aria-multiline':'true','aria-label':'Testo della nota'});
   ea.innerHTML=toHtml(raw);n.text=ea.innerHTML;n.pv=pvOf(n.text);
   const ch=()=>{n.title=titleOf(ea);n.text=ea.innerHTML;n.pv=pvOf(n.text);dirty=true;status('Modifiche non salvate');clearTimeout(timer);timer=setTimeout(flush,900);};
   ea.addEventListener('input',e=>{if(e.inputType==='insertParagraph'){const s=getSelection(),x=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement),li=x&&x.closest('li');if(li&&li.parentNode.classList&&li.parentNode.classList.contains('cl'))li.removeAttribute('data-c');}ch();});
+  holdRepeat(ea);
   ea.addEventListener('click',e=>{const li=e.target;if(li.tagName==='LI'&&li.parentNode.classList&&li.parentNode.classList.contains('cl')&&e.offsetX<26){li.getAttribute('data-c')==='1'?li.removeAttribute('data-c'):li.setAttribute('data-c','1');ch();}});
   ea.addEventListener('paste',e=>{e.preventDefault();const cd=e.clipboardData,hx=cd.getData('text/html'),tx=cd.getData('text/plain');
     let html=hx?toHtml(hx,true):plainHtml(tx);const t=document.createElement('div');t.innerHTML=html;
@@ -5106,6 +5164,8 @@ function fillGrid(){if(!lib.grid||!lib.grid.isConnected)return;
   const q=libQ.trim(),pq=q?parseP(q):null;
   if(q){const f=fold(q);rows=rows.filter(i=>(pq&&hit(i.r,pq))||fold([i.title,i.pv,i.tags.join(' '),CATLABEL[i.cat]||i.cat].join(' ')).includes(f));}
   rows.sort(libSort==='title'?(a,b)=>a.title.localeCompare(b.title,'it'):libSort==='old'?(a,b)=>a.t-b.t:(a,b)=>b.t-a.t);
+  /* su computer le note ancora vuote non occupano spazio nella griglia (restano nell'elenco accanto al foglio) */
+  if(wide())rows=rows.filter(i=>i.kind!=='note'||(i.title&&i.title!=='Senza titolo')||(i.pv||'').trim()||(i.r||[]).length||i.tags.length);
   const tail=indexing?' · leggo i passi citati…':'';
   if(pq){const nh=rows.filter(i=>hit(i.r,pq)).length;lib.count.replaceChildren(nh+(nh===1?' nota cita ':' note citano '),h('b',{text:lbl(pq)}),tail);}
   else lib.count.textContent=rows.length+(rows.length===1?' nota':' note')+tail;
