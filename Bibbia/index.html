@@ -2039,6 +2039,26 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 #nbov .nbqo b{font-size:13px}
 #nbov .nbqp .btn{width:100%;height:44px;border-radius:12px;font-size:16px;text-align:center;justify-content:center}
 </style>
+<style id="notes-elenco-foglio">
+/* ===== Note: elenco a sinistra e foglio a destra; pulsanti come in Bibbia (40px, 16 dall'alto, 14 dai lati) ===== */
+#nbov#nbov .nbtop{padding-left:calc(env(safe-area-inset-left) + 14px);padding-right:calc(env(safe-area-inset-right) + 14px);padding-bottom:16px;gap:8px}
+#nbov#nbov .nbtop>.ibtn{width:40px;height:40px}
+#nbov#nbov .nbpill{height:40px;box-sizing:border-box;padding:0 4px;gap:0}
+#nbov#nbov .nbpill .ibtn{width:40px;height:40px}
+#nbov#nbov .nbslot .nbcatselect,#nbov#nbov .nbslot .nbmetatag,#nbov#nbov .nbslot .nbmetatags input{height:40px}
+#nbov .nbq{display:none}
+@media(min-width:761px){
+  #nbov#nbov,#nbov#nbov .nbmeta{background:var(--bg)!important}
+  #nbov#nbov .nbbody>.nbside{left:14px;bottom:14px;width:336px}
+  #nbov#nbov .nbbody>.nbed{background:var(--card)!important;border-radius:28px;overflow:hidden;margin:0 14px 14px 14px;padding-left:0!important;min-height:0;transition:margin-left .28s cubic-bezier(.2,.7,.2,1)}
+  #nbov#nbov .nbbody:not(.nosd)>.nbed{margin-left:362px;padding-left:0!important}
+  #nbov .nbq{display:block;flex:none;box-sizing:border-box;width:100%;height:40px;margin-bottom:8px;padding:0 16px;border:0;border-radius:999px;background:var(--bg);color:var(--ink);font:14px var(--ui)}
+}
+@media(min-width:761px) and (max-width:1100px){
+  #nbov#nbov .nbbody:not(.nosd) .nbtbw>.nbbar:not(.nbpop){flex-wrap:wrap;justify-content:center;row-gap:2px;border-radius:22px!important;padding:6px 10px!important;overflow:visible;mask-image:none!important;-webkit-mask-image:none!important}
+}
+@media(prefers-reduced-motion:reduce){#nbov#nbov .nbbody>.nbed{transition:none}}
+</style>
 </head>
 <body>
 <style>@media (max-width:760px){#insp:not(.open){visibility:hidden;transition:transform .5s cubic-bezier(.32,.72,0,1),height .4s cubic-bezier(.32,.72,0,1),visibility 0s .5s}}</style>
@@ -4443,6 +4463,9 @@ const bBib=ibtn('Pannello Bibbia','<path d="M3 5.5A1.5 1.5 0 0 1 4.5 4H9a3 3 0 0
 bBib.setAttribute('aria-pressed','false');
 /* pulsante per aprire/chiudere l'elenco delle note (si ricorda la scelta) */
 let sideOn=false;
+const wide=()=>matchMedia('(min-width:761px)').matches;
+let sideQ='';
+const sinp=h('input',{type:'search',class:'nbq',placeholder:'Cerca o scrivi un passo','aria-label':'Cerca nelle note',on:{input:()=>{sideQ=sinp.value;renderList();}}});
 const bSide=ibtn('Elenco note','<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/>',()=>{if(matchMedia('(max-width:760px)').matches)body.classList.toggle('drawer');else toggleSide(!sideOn);});
 function toggleSide(on){sideOn=on;L.s('side',on?'1':'0');body.classList.toggle('nosd',!on);bSide.setAttribute('aria-expanded',String(on));
   const t=on?'Chiudi l\u2019elenco delle note':'Apri l\u2019elenco delle note';bSide.title=t;bSide.setAttribute('aria-label',t);}
@@ -4457,7 +4480,7 @@ bSet.setAttribute('aria-haspopup','menu');bSet.setAttribute('aria-expanded','fal
 const gw=h('span',{class:'nbgw'},bSet,menu);
 document.addEventListener('click',e=>{if(!gw.contains(e.target))closeMenu();});
 const ov=h('div',{id:'nbov',role:'dialog','aria-label':'Blocco note'},
-  h('div',{class:'nbtop'},bSide,slot,st,h('span',{class:'sp'}),h('div',{class:'nbpill'},bNew,bDel,gw),bX),body);
+  h('div',{class:'nbtop'},bSide,h('h2',{text:'Note'}),slot,st,h('span',{class:'sp'}),h('div',{class:'nbpill'},bNew,bDel,gw),bX),body);
 ov.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){if(menu.classList.contains('on')){closeMenu();bSet.focus();}else close();}});
 body.addEventListener('click',e=>{if(body.classList.contains('drawer')&&!side.contains(e.target))body.classList.remove('drawer');});
 document.body.append(ov);
@@ -4515,17 +4538,20 @@ const ago=t=>new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short'
 function pvOf(html){try{const d=new DOMParser().parseFromString(String(html||'').replace(/<\/(p|div|h[1-6]|li|blockquote|pre|tr)>|<br\s*\/?>/gi,'\n'),'text/html');
   return d.body.textContent.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).slice(1).join(' ').slice(0,160);}catch(e){return '';}}
 let listQuery='',listCategory='Tutte';
-function renderList(){tools(true);const sy=side.scrollTop;side.replaceChildren();
+function renderList(){tools(true);const sy=side.scrollTop,typing=document.activeElement===sinp;side.replaceChildren();
   if(!cur){side.append(...navNodes());return;}
   const back=h('button',{type:'button',class:'nbback',on:{click:toLibrary}});back.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';back.append(h('span',{text:'Tutte le note'}),h('span',{class:'nbback-n',text:String(libItems().length)}));
-  side.append(back);
+  side.append(sinp,back);if(typing)sinp.focus();
+  const q=sideQ.trim(),pq=q?parseP(q):null,f=fold(q);
+  const found=q?notes.filter(n=>(pq&&hit(n.r,pq))||fold([n.title,n.pv,(n.tags||[]).join(' '),n.category||'Studio'].join(' ')).includes(f)):notes;
+  if(q&&!found.length)side.append(h('div',{class:'nbemptylist',text:'Nessuna nota trovata.'}));
   /* passi citati: raggruppati per capitolo, in ordine biblico */
   const live=curEa&&curEa.isConnected?refs.filter(x=>x.rg.startContainer.isConnected):[];
   const u=[...new Map(live.map(x=>[x.k,x])).values()].sort((x,y)=>x.r.bi-y.r.bi||x.r.c-y.r.c||x.r.v1-y.r.v1);
   const sec=(t,n)=>h('div',{class:'nbsec'},h('span',{text:t}),n!=null?h('span',{class:'nbsec-n',text:String(n)}):null);
   /* tutte le note, raggruppate per data */
   let gr='';const day0=new Date().setHours(0,0,0,0);
-  [...notes].sort((x,y)=>(y.t||0)-(x.t||0)).forEach(n=>{const t=n.t||0,g=t>=day0?'Oggi':t>=day0-6*864e5?'Ultimi 7 giorni':'Meno recenti';
+  [...found].sort((x,y)=>(y.t||0)-(x.t||0)).forEach(n=>{const t=n.t||0,g=t>=day0?'Oggi':t>=day0-6*864e5?'Ultimi 7 giorni':'Meno recenti';
     if(g!==gr){gr=g;side.append(h('div',{class:'nbday',text:g}));}
     const when=!t?'':g==='Oggi'?new Date(t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short'});
     side.append(swipable(h('button',{class:'nbitem sm'+(cur&&cur.id===n.id?' on':''),type:'button','aria-current':cur&&cur.id===n.id?'true':null,on:{click:()=>pick(n)}},h('b',{text:n.title||'Senza titolo'}),h('small',{text:[when,n.category||'Studio'].filter(Boolean).join('  ')})),()=>delItem({kind:'note',n,title:n.title||'Senza titolo'})));});
@@ -4911,7 +4937,7 @@ function editor(n,raw){
   document.addEventListener('selectionchange',onSel);
   renderList();ea.addEventListener('input',()=>{clearTimeout(ctxT);ctxT=setTimeout(renderList,450);});sw.addEventListener('scroll',()=>hideCard(true),{passive:true});return ea;}
 
-async function pick(n){body.classList.remove('drawer');toggleSide(false);hideCard(true);await flush();cur=n;renderList();status('');if(n.text==null)ed.replaceChildren(sk('nbskbar'),h('div',{class:'nbsheetw'},skelSheet()));try{editor(n,n.text!=null?n.text:await be().get(n));status('');}catch(e){status('Impossibile aprire la nota');}}
+async function pick(n){body.classList.remove('drawer');if(!wide())toggleSide(false);hideCard(true);await flush();cur=n;renderList();status('');if(n.text==null)ed.replaceChildren(sk('nbskbar'),h('div',{class:'nbsheetw'},skelSheet()));try{const tx=n.text!=null?n.text:await be().get(n);if(cur!==n)return;editor(n,tx);status('');}catch(e){status('Impossibile aprire la nota');}}
 async function flush(){if(!dirty||!cur)return;clearTimeout(timer);const n=cur;dirty=false;status('Salvo…');
   try{await be().save(n,n.text);n.t=Date.now();n.r=rawRefs(n.text);libSave();status('Salvato');renderList();}catch(e){dirty=true;status('Non salvato: riprovo appena torna la connessione');}}
 window.addEventListener('online',()=>flush());
@@ -4920,7 +4946,7 @@ async function del(){if(!cur)return;await delItem({kind:'note',n:cur,title:cur.t
 function out(){if(!confirm('Scollegare Google Drive da questo browser? Le note restano nel tuo Drive.'))return;
   try{if(token&&window.google)google.accounts.oauth2.revoke(token);}catch(e){}token=null;L.d('mode');L.d('folder');L.d('tok');L.d('hint');L.d('lib');mode=null;folder=null;notes=[];cur=null;ready=false;intro();}
 async function load(){status('Carico le note…');skelLoad();ready=false;
-  try{await be().init();if(mode==='drive'&&!L.g('hint'))api('drive/v3/about?fields=user(emailAddress)').then(r=>{if(r&&r.user)L.s('hint',r.user.emailAddress);}).catch(()=>{});notes=await be().list();mergeIdx();status('');ready=true;cur=null;mount();
+  try{await be().init();if(mode==='drive'&&!L.g('hint'))api('drive/v3/about?fields=user(emailAddress)').then(r=>{if(r&&r.user)L.s('hint',r.user.emailAddress);}).catch(()=>{});notes=await be().list();mergeIdx();status('');ready=true;cur=null;if(wide())toggleSide(true);mount();
     showLibrary();libSave();runPending();indexMissing();
   }catch(e){status('');msg('Collegamento non riuscito',String(e.message||e),h('button',{class:'btn',type:'button',text:'Riprova',on:{click:load}}));}}
 function intro(){tools(false);status('');
@@ -5040,8 +5066,8 @@ function fillGrid(){if(!lib.grid||!lib.grid.isConnected)return;
     else if(rs.length){const ch=h('div',{class:'nbchips'});rs.slice(0,3).forEach(x=>ch.append(h('span',{class:'nbchip',text:refLbl(x)})));if(rs.length>3)ch.append(h('span',{class:'nbchip more',text:'+'+(rs.length-3)}));card.append(ch);}
     lib.grid.append(swipable(card,()=>delItem(i)));});}
 function paintLib(){body.classList.remove('drawer');if(!cur)renderList();fillGrid();}
-function showLibrary(){hideCard(true);cur=null;curEa=null;status('');ed.replaceChildren(buildLib());renderList();fillGrid();}
-async function toLibrary(){hideCard(true);await flush();showLibrary();}
+function showLibrary(all){if(!all&&wide()&&notes.length){pick([...notes].sort((a,b)=>(b.t||0)-(a.t||0))[0]);return;}hideCard(true);cur=null;curEa=null;status('');ed.replaceChildren(buildLib());renderList();fillGrid();}
+async function toLibrary(){hideCard(true);await flush();showLibrary(true);}
 async function openVerse(bi,c,v){hideCard(true);await close();S.word=null;S.tab='note';
   $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t==='note')));await go(bi,c,v,{open:true});}
 /* ponte con il pannello Note del versetto */
