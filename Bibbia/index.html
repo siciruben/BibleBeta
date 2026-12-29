@@ -2059,6 +2059,24 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 }
 @media(prefers-reduced-motion:reduce){#nbov#nbov .nbbody>.nbed{transition:none}}
 </style>
+<style id="notes-pulito">
+/* ===== Note pulite (computer e iPad): un solo fondo, una sola linea ===== */
+@media(min-width:761px){
+  #nbov#nbov,#nbov#nbov .nbmeta{background:var(--card)!important}
+  #nbov#nbov .nbbody>.nbside{left:0;top:0;bottom:0;width:336px;margin:0;box-sizing:border-box;padding:4px 14px 14px;border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--card)}
+  #nbov#nbov .nbbody>.nbed{margin:0;border-radius:0}
+  #nbov#nbov .nbbody:not(.nosd)>.nbed{margin-left:336px}
+  #nbov .nbq{margin-bottom:4px;border-radius:12px}
+  #nbov#nbov .nbside .nbback{background:transparent;padding:0 8px;margin-bottom:0}
+  #nbov#nbov .nbside .nbitem.on{background:color-mix(in srgb,var(--accent) 11%,transparent)!important;box-shadow:none;border-color:transparent}
+  #nbov#nbov .nbside .nbitem.on b{color:var(--ink)!important}
+  #nbov#nbov .nbside .nbitem.on small{color:var(--accent)!important}
+  /* categoria e tag: solo testo, senza pillole */
+  #nbov#nbov .nbslot .nbcatselect,#nbov#nbov .nbslot .nbmetatags input{box-shadow:none;background-color:transparent;font-weight:500;color:var(--ink2)}
+  #nbov#nbov .nbslot .nbmetatag{box-shadow:none;background-color:var(--bg)}
+  #nbov#nbov .nbtbw .nbbar:not(.nbpop){box-shadow:0 4px 14px rgba(0,0,0,.06)}
+}
+</style>
 </head>
 <body>
 <style>@media (max-width:760px){#insp:not(.open){visibility:hidden;transition:transform .5s cubic-bezier(.32,.72,0,1),height .4s cubic-bezier(.32,.72,0,1),visibility 0s .5s}}</style>
