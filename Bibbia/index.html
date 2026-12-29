@@ -2001,8 +2001,8 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 #nbov .nbslot[hidden]{display:none}
 #nbov .nbslot .nbmeta{padding:0!important;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:-6px 0;padding:6px 4px!important;background:transparent!important}
 #nbov .nbslot .nbcatselect,#nbov .nbslot .nbmetatag,#nbov .nbslot .nbmetatags input{box-sizing:border-box;height:42px;flex:none;border:0;border-radius:999px;background-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.07);font:600 14px var(--ui)}
-#nbov .nbslot .nbcatselect{padding:0 36px 0 18px}
-#nbov .nbslot .nbmetatags input{width:140px;padding:0 18px}
+#nbov .nbslot .nbcatselect{padding:0 34px 0 16px;background-position:right 16px center}
+#nbov .nbslot .nbmetatags input{width:122px;padding:0 16px;text-align:center}
 #nbov .nbslot .nbmetatag{display:inline-flex;align-items:center;gap:4px;padding:0 10px 0 16px}
 @media(min-width:761px){
   #nbov .nbbody>.nbside{width:324px;overflow-x:hidden!important;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
@@ -2010,7 +2010,6 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
   #nbov .nbbody>.nbside.nbside{transform:none;transition:opacity .2s}
 }
 @media(max-width:760px){#nbov .nbtop{flex-wrap:wrap;row-gap:8px}#nbov .nbtop .nbslot{order:9;flex:1 0 100%}}
-@media(max-width:760px){#nbov .nbslot .nbcatselect{width:128px!important}}
 /* con la lista aperta il foglio si sposta a destra, accanto all'isola */
 @media(min-width:761px){
   #nbov .nbbody>.nbed{box-sizing:border-box;transition:padding-left .28s cubic-bezier(.2,.7,.2,1)}
@@ -2060,22 +2059,52 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
 @media(prefers-reduced-motion:reduce){#nbov#nbov .nbbody>.nbed{transition:none}}
 </style>
 <style id="notes-pulito">
-/* ===== Note pulite (computer e iPad): un solo fondo, una sola linea ===== */
+#nbov#nbov .nbdate{padding-top:18px}
+/* ===== Note pulite (computer e iPad): fondo bianco ===== */
 @media(min-width:761px){
-  #nbov#nbov,#nbov#nbov .nbmeta{background:var(--card)!important}
-  #nbov#nbov .nbbody>.nbside{left:0;top:0;bottom:0;width:336px;margin:0;box-sizing:border-box;padding:4px 14px 14px;border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--card)}
-  #nbov#nbov .nbbody>.nbed{margin:0;border-radius:0}
-  #nbov#nbov .nbbody:not(.nosd)>.nbed{margin-left:336px}
+  #nbov#nbov{background:var(--card)!important}
+  #nbov#nbov .nbmeta{background:transparent!important;box-shadow:none}
+  /* due schede su fondo bianco, con l'ombra sui bordi; lo spazio sopra e ai lati evita che l'ombra venga tagliata */
+  #nbov#nbov .nbtop{padding-bottom:2px}
+  #nbov#nbov .nbbody>.nbside{left:14px;top:14px;bottom:14px;width:336px;margin:0;box-sizing:border-box;padding:14px;border:0;border-radius:28px;background:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.05),0 2px 24px rgba(0,0,0,.13)}
+  #nbov#nbov .nbbody>.nbed{margin:14px 14px 14px 14px;border-radius:28px;box-shadow:0 0 0 1px rgba(0,0,0,.05),0 2px 24px rgba(0,0,0,.13)}
+  #nbov#nbov .nbbody:not(.nosd)>.nbed{margin-left:364px}
   #nbov .nbq{margin-bottom:4px;border-radius:12px}
   #nbov#nbov .nbside .nbback{background:transparent;padding:0 8px;margin-bottom:0}
   #nbov#nbov .nbside .nbitem.on{background:color-mix(in srgb,var(--accent) 11%,transparent)!important;box-shadow:none;border-color:transparent}
   #nbov#nbov .nbside .nbitem.on b{color:var(--ink)!important}
   #nbov#nbov .nbside .nbitem.on small{color:var(--accent)!important}
-  /* categoria e tag: solo testo, senza pillole */
-  #nbov#nbov .nbslot .nbcatselect,#nbov#nbov .nbslot .nbmetatags input{box-shadow:none;background-color:transparent;font-weight:500;color:var(--ink2)}
-  #nbov#nbov .nbslot .nbmetatag{box-shadow:none;background-color:var(--bg)}
+  /* categoria e tag: pillole corte, con l'ombra come le schede */
+  #nbov#nbov .nbslot .nbcatselect,#nbov#nbov .nbslot .nbmetatag,#nbov#nbov .nbslot .nbmetatags input{box-shadow:0 0 0 1px rgba(0,0,0,.05),0 2px 12px rgba(0,0,0,.11)}
   #nbov#nbov .nbtbw .nbbar:not(.nbpop){box-shadow:0 4px 14px rgba(0,0,0,.06)}
 }
+</style>
+<style id="notes-menu">
+/* ===== Note: simboli "di sistema" e finestrelle della barra, tutte con lo stesso stile ===== */
+#nbov#nbov .nbtbw>.nbbar:not(.nbpop) .tb,#nbov#nbov .nbtbw .nbopen{color:var(--ink)}
+#nbov#nbov .nbtbw>.nbbar:not(.nbpop) .tb.on{color:var(--accent-ink)}
+#nbov#nbov .nbtbw>.nbbar:not(.nbpop) .tb.tbp:has(svg){color:var(--ink)}
+#nbov#nbov .nbtbw>.nbbar:not(.nbpop) svg{stroke-width:1.6}
+#nbov#nbov .nbtbw .nbopen{font:500 17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;min-width:57px}
+#nbov#nbov .nbpal,#nbov#nbov .nbpop,#nbov#nbov .nbqp{background:var(--card);border:0;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 10px 34px rgba(0,0,0,.16);margin-bottom:6px}
+#nbov#nbov .nbpop,#nbov#nbov .nbqp{border-radius:22px!important}
+#nbov#nbov .nbpal{gap:10px;padding:10px 14px;border-radius:999px}
+#nbov#nbov .nbpal button{width:30px;height:30px;border:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+#nbov#nbov .nbpop-tx{width:286px;gap:2px;align-items:center}
+#nbov#nbov .nbpop-tx>button{width:100%;height:42px;justify-content:flex-start;padding:0 14px;border-radius:12px;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+#nbov#nbov .nbpop-tx>button:hover{background:var(--bg)}
+#nbov#nbov .nbpop-tx>button b{font-weight:700}
+#nbov#nbov .nbpop-tx>button[title="Titolo"]{font-size:22px}
+#nbov#nbov .nbpop-tx>button[title="Intestazione"]{font-size:18px}
+#nbov#nbov .nbpop-tx>button[title="Sottotitolo"]{font-size:15px}
+#nbov#nbov .nbpop-tx>button.nbnorm{font-size:15px;font-weight:400}
+#nbov .nblhseg{flex:0 0 100%;box-sizing:border-box;padding:8px 6px 4px;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+#nbov .nblhseg>span{display:block;margin:0 8px 6px;font-size:12px;color:var(--ink2)}
+#nbov .nblhseg>div{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--bg)}
+#nbov#nbov .nblhseg button{flex:1;height:32px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:500 13.5px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
+#nbov#nbov .nblhseg button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.14);font-weight:600}
+#nbov#nbov#nbov .nbpop-tx>button.on,#nbov#nbov#nbov .nbpop-tx>button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 11%,transparent)!important;color:var(--accent)!important}
+#nbov .nbpop-tx .nbhr{flex:0 0 100%;height:1px;margin:6px 0 4px;background:var(--line)}
 </style>
 </head>
 <body>
@@ -4498,7 +4527,7 @@ bSet.setAttribute('aria-haspopup','menu');bSet.setAttribute('aria-expanded','fal
 const gw=h('span',{class:'nbgw'},bSet,menu);
 document.addEventListener('click',e=>{if(!gw.contains(e.target))closeMenu();});
 const ov=h('div',{id:'nbov',role:'dialog','aria-label':'Blocco note'},
-  h('div',{class:'nbtop'},bSide,h('h2',{text:'Note'}),slot,st,h('span',{class:'sp'}),h('div',{class:'nbpill'},bNew,bDel,gw),bX),body);
+  h('div',{class:'nbtop'},bSide,slot,st,h('span',{class:'sp'}),h('div',{class:'nbpill'},bNew,bDel,gw),bX),body);
 ov.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){if(menu.classList.contains('on')){closeMenu();bSet.focus();}else close();}});
 body.addEventListener('click',e=>{if(body.classList.contains('drawer')&&!side.contains(e.target))body.classList.remove('drawer');});
 document.body.append(ov);
@@ -4835,6 +4864,10 @@ function toolbar(ea,ch){
     ch();syncFn&&syncFn();}}});
   LH.forEach(v=>lh.append(h('option',{value:v,text:v.replace('.',',')})));lh.value=LHD;
   const lhw=h('span',{class:'nblhw',title:'Interlinea'});lhw.innerHTML=ic('lh');lhw.append(lh);
+  /* nel menu Aa: tre scelte con il loro nome al posto del numero */
+  const lhOpts=[['1.5','Stretta'],['1.8','Normale'],['2.5','Ampia']].map(([v,t])=>h('button',{type:'button','data-lh':v,text:t,on:{mousedown:e=>e.preventDefault(),click:()=>{lh.value=v;lh.dispatchEvent(new Event('change'));lhSync(v);}}}));
+  const lhSync=v=>lhOpts.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.lh)===Number(v))));
+  const lhSeg=h('div',{class:'nblhseg',role:'group','aria-label':'Interlinea'},h('span',{text:'Interlinea'}),h('div',null,lhOpts));
   const setBlk=t=>{ea.focus();const sel0=getSelection();if(!sel0.rangeCount||!ea.contains(sel0.anchorNode))return;
     /* le righe separate da un a capo semplice diventano paragrafi, così il titolo vale solo per la riga scelta */
     const mark=sel0.getRangeAt(0),a0=[mark.startContainer,mark.startOffset,mark.endContainer,mark.endOffset];
@@ -4896,11 +4929,12 @@ function toolbar(ea,ch){
   /* dock: comandi principali in vista, il resto in due menu */
   const q=t=>bar.querySelector('[title="'+t+'"]');
   const pop=(cls,names)=>h('div',{class:'nbbar nbpop '+cls},names);
-  const tx=pop('nbpop-tx',[['Titolo','Titolo'],['Intestazione','Intestazione'],['Sottotitolo','Sottotitolo']].map(([t,l])=>{const b=q(t);b.innerHTML='<b>'+l+'</b>';b.addEventListener('click',()=>closePops());return b;}).concat(h('button',{type:'button',class:'tb nbnorm',title:'Testo normale',text:'Testo',on:{mousedown:e=>e.preventDefault(),click:()=>{setBlk('p');closePops();}}}),sel,sz,lhw));
-    const opener=(label,title,p)=>h('button',{type:'button',class:'tbp nbopen',title,'aria-label':title,'aria-expanded':'false',text:label,on:{mousedown:e=>e.preventDefault(),click:e=>{const on=!p.classList.contains('on');closePops();p.classList.toggle('on',on);e.currentTarget.setAttribute('aria-expanded',on);}}});
+  const tx=pop('nbpop-tx',[['Titolo','Titolo'],['Intestazione','Intestazione'],['Sottotitolo','Sottotitolo']].map(([t,l])=>{const b=q(t);b.innerHTML='<b>'+l+'</b>';b.addEventListener('click',()=>closePops());return b;}).concat(h('button',{type:'button',class:'tb nbnorm',title:'Testo normale',text:'Testo',on:{mousedown:e=>e.preventDefault(),click:()=>{setBlk('p');closePops();}}}),h('span',{class:'nbhr'}),sel,sz,lhSeg));
+    const opener=(label,title,p)=>h('button',{type:'button',class:'tbp nbopen',title,'aria-label':title,'aria-expanded':'false',text:label,on:{mousedown:e=>e.preventDefault(),click:e=>{const on=!p.classList.contains('on');closePops();p.classList.toggle('on',on);e.currentTarget.setAttribute('aria-expanded',on);
+      if(on){lhSync(lhAt());const r=p.offsetParent.getBoundingClientRect(),b=e.currentTarget.getBoundingClientRect();p.style.left=Math.max(8,Math.min(b.left-r.left-8,r.width-p.offsetWidth-8))+'px';}}}});
   const closePops=()=>{[tx].forEach(p=>p.classList.remove('on'));wr.querySelectorAll('.nbopen').forEach(b=>b.setAttribute('aria-expanded','false'));};
   [['Grassetto','B'],['Corsivo','I'],['Sottolineato','U'],['Barrato','S']].forEach(([t,g])=>{q(t).innerHTML='<span class="nbg nbg-'+g+'">'+g+'</span>';});
-  bar.replaceChildren(opener('Testo','Stile del testo',tx),sep(),q('Grassetto'),q('Corsivo'),q('Sottolineato'),q('Barrato'),sep(),q('Evidenziatore'),q('Colore del testo'),qbtn,sep(),q('Elenco puntato'),q('Elenco numerato'),q('Elenco di controllo'),q('Riduci rientro'),q('Aumenta rientro'),sep(),q('Centra'),q('Allinea a destra'),q('Linea di separazione'),sep(),q('Annulla'),q('Ripeti'));
+  bar.replaceChildren(opener('Aa','Stile del testo',tx),sep(),q('Grassetto'),q('Corsivo'),q('Sottolineato'),q('Barrato'),sep(),q('Evidenziatore'),q('Colore del testo'),qbtn,sep(),q('Elenco puntato'),q('Elenco numerato'),q('Elenco di controllo'),q('Riduci rientro'),q('Aumenta rientro'),sep(),q('Centra'),q('Allinea a destra'),q('Linea di separazione'),sep(),q('Annulla'),q('Ripeti'));
   bar.addEventListener('scroll',()=>{document.querySelectorAll('.nbpal.on').forEach(x=>x.classList.remove('on'));});
   wr.append(tx);
   ea.addEventListener('pointerdown',closePops);
@@ -4936,6 +4970,8 @@ function editor(n,raw){
   const cats=['Studio','Predica','Diario','Appunto sul versetto'];
   const metaBar=h('div',{class:'nbmeta'}),cat=h('select',{class:'nbcatselect','aria-label':'Categoria della nota'});
   cats.forEach(c=>cat.append(h('option',{value:c,text:c})));cat.value=cats.includes(n.category)?n.category:'Studio';
+  const fitCat=()=>{const x=document.createElement('canvas').getContext('2d');x.font='600 14px '+(getComputedStyle(document.documentElement).getPropertyValue('--ui').trim()||'sans-serif');cat.style.width=Math.ceil(x.measureText(cat.value).width)+50+'px';};
+  fitCat();cat.addEventListener('change',fitCat);document.fonts&&document.fonts.ready.then(fitCat);
   const tagValues=[...(n.tags||[])],tagWrap=h('div',{class:'nbmetatags'}),tagInput=h('input',{type:'text',placeholder:'Aggiungi tag','aria-label':'Aggiungi tag'});
   const paintTags=()=>{tagWrap.replaceChildren();tagValues.forEach((t,i)=>tagWrap.append(h('span',{class:'nbmetatag',text:'#'+t},h('button',{type:'button',text:'×','aria-label':'Rimuovi '+t,on:{click:()=>{tagValues.splice(i,1);paintTags();metaChanged();}}}))));tagWrap.append(tagInput);};
   const metaChanged=()=>{n.category=cat.value;n.tags=[...tagValues];n.collection=n.collection||'Tutte';dirty=true;status('Modifiche non salvate');clearTimeout(timer);timer=setTimeout(flush,900);renderList();};
