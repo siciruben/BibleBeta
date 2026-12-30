@@ -17,13 +17,14 @@ window.STILE = {
     pergamena: { riva: ['#cfe2cc', .60], largo: ['#557f82', .35], sabbia: '#ead7a6', schiuma: '#fbf5e3', onda: '#fbf5e3', linea: '#8a7650' },
     dark:      { riva: ['#3f8188', .60], largo: ['#0d2230', .25], sabbia: '#6d6448', schiuma: '#6f969d', onda: '#8fc0ca', linea: '#8fb0a8' },
   },
-  tre: {   // vista 3D (3d.html): disegno che imita il paesaggio; solo le quote vengono dai dati, il resto e' illustrativo
-    accento: 1.3,                       // quanto si alzano i rilievi da vicino (1 = proporzioni vere)
-    sole: { direzione: 255, altezza: 16 },
-    terra: { suolo: [152, 126, 78], sabbia: [216, 180, 126], ocra: [172, 130, 70], verde: [92, 104, 52], bosco: [40, 62, 34],
-             roccia: [138, 116, 98], rocciaScura: [82, 66, 62], ghiaia: [224, 210, 182], neve: [242, 245, 250], riva: [212, 196, 158] },
-    luce: { ombra: [.36, .43, .64], sole: [1.62, 1.22, .76] },
-    foschia: { vicina: [132, 150, 182], colore: [206, 206, 216], zenit: [92, 132, 186] },
-    acqua: { fondo: [12, 32, 62], medio: [22, 54, 94], riva: [42, 104, 126] },
+  tre: {   // vista 3D: stile ispirato al modello del Tempio di OpenBible.info; proporzioni vere
+    accento: 1,                         // 1 = proporzioni vere
+    sole: { direzione: 230, altezza: 34 },
+    // colori del terreno e della vegetazione da OpenBible.info 3D-Temple-Mount (MIT, vedi LICENZA-openbible.txt)
+    terra: { suolo: [147, 134, 112], sabbia: [193, 176, 150], ocra: [166, 152, 129], verde: [114, 109, 84], bosco: [74, 79, 52],
+             roccia: [190, 181, 161], rocciaScura: [146, 140, 126], ghiaia: [210, 200, 178], neve: [242, 244, 246], riva: [204, 188, 162] },
+    luce: { ombra: [.42, .48, .62], sole: [1.45, 1.28, 1.0] },
+    foschia: { vicina: [160, 180, 204], colore: [196, 208, 222], zenit: [86, 128, 184] },
+    acqua: { fondo: [16, 44, 70], medio: [30, 70, 100], riva: [66, 124, 128] },
   },
 };
