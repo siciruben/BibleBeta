@@ -1305,6 +1305,8 @@ body.ink-on #inktb{display:flex}
 <style id="notes-v4">
 /* ===== Blocco note v4: telefono a schermo intero che segue la tastiera, barra strumenti in basso, tablet, bersagli tocco ===== */
 html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
+html.nb-open,html.nb-open body{background:var(--card)!important}
+html.nb-open #sbscrim{background-color:var(--card)!important}
 /* interlinea: l'icona fa parte del menu (non è più un elemento a sé che sembra cliccabile) */
 .nblhw{position:relative;padding-left:0;color:var(--ink2);cursor:pointer}
 .nblhw:hover{color:inherit}
@@ -1927,8 +1929,8 @@ body.home-on #navpill{visibility:hidden}
 #insp .ihead .rf,#insp .ihead .sb,#insp .placeholder,#insp .hint,#insp .tv-note,#chapter .tv-note{font-family:var(--ui)!important;font-style:normal}
 </style>
 <script>/* colore della barra della finestra: segue subito il tema, e viene rimesso quando si torna su una pagina rimasta in memoria */
-(()=>{const agg=()=>{const m=document.getElementById('tc'),c=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();if(!m||!c)return;m.content=c;m.remove();document.head.append(m);};
-agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventListener('focus',agg);document.addEventListener('visibilitychange',()=>{if(!document.hidden)agg();});})();</script>
+(()=>{const agg=()=>{const m=document.getElementById('tc'),c=getComputedStyle(document.documentElement).getPropertyValue(document.documentElement.classList.contains('nb-open')?'--card':'--bg').trim();if(!m||!c||m.content===c&&m===document.head.lastElementChild)return;m.content=c;m.remove();document.head.append(m);};
+agg();addEventListener('nbtema',agg);addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventListener('focus',agg);document.addEventListener('visibilitychange',()=>{if(!document.hidden)agg();});})();</script>
 <script src="scorri.js?v=193"></script>
 <style id="notes-foglio">
 /* ===== Note: foglio intero, dock in basso, Bibbia sopra il foglio ===== */
@@ -2078,6 +2080,7 @@ agg();addEventListener('pageshow',()=>{agg();setTimeout(agg,300);});addEventList
   #nbov#nbov .nbslot .nbcatselect,#nbov#nbov .nbslot .nbmetatag,#nbov#nbov .nbslot .nbmetatags input{box-shadow:0 0 0 1px rgba(0,0,0,.05),0 2px 12px rgba(0,0,0,.11)}
   #nbov#nbov .nbtbw .nbbar:not(.nbpop){box-shadow:0 4px 14px rgba(0,0,0,.06)}
 }
+@media(max-width:760px){#nbov#nbov .nbtop>.nbbside{display:none}}
 </style>
 <style id="notes-menu">
 /* ===== Note: simboli "di sistema" e finestrelle della barra, tutte con lo stesso stile ===== */
@@ -4202,9 +4205,10 @@ function bindHeal(){
   function heal(){
     if(busy||!tastiera||!stuck())return;const sl=getSelection();if(sl&&!sl.isCollapsed)return;busy=true;
     const app=$('#app'),se=scrEl(),st=se?se.scrollTop:0;
-    veil.style.opacity='1';
+    const dietro=document.documentElement.classList.contains('nb-open'); /* le Note coprono #app: nessun velo */
+    if(!dietro)veil.style.opacity='1';
     setTimeout(()=>{app.style.display='none';void app.offsetHeight;app.style.display='';if(se)se.scrollTop=st;
-      setTimeout(()=>{veil.style.opacity='0';busy=false;tastiera=false;},120);},150);
+      setTimeout(()=>{veil.style.opacity='0';busy=false;tastiera=false;},120);},dietro?0:150);
   }
   const later=ms=>setTimeout(heal,ms);
   document.addEventListener('focusout',()=>later(220));
@@ -4610,6 +4614,7 @@ const wide=()=>matchMedia('(min-width:761px)').matches;
 let sideQ='';
 const sinp=h('input',{type:'search',class:'nbq',placeholder:'Cerca o scrivi un passo','aria-label':'Cerca nelle note',on:{input:()=>{sideQ=sinp.value;renderList();}}});
 const bSide=ibtn('Elenco note','<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/>',()=>{if(matchMedia('(max-width:760px)').matches)body.classList.toggle('drawer');else toggleSide(!sideOn);});
+bSide.classList.add('nbbside');
 function toggleSide(on){sideOn=on;L.s('side',on?'1':'0');body.classList.toggle('nosd',!on);bSide.setAttribute('aria-expanded',String(on));
   const t=on?'Chiudi l\u2019elenco delle note':'Apri l\u2019elenco delle note';bSide.title=t;bSide.setAttribute('aria-label',t);}
 toggleSide(sideOn);
@@ -5133,7 +5138,7 @@ function intro(){tools(false);status('');
   go.style.background='var(--accent)';go.style.color='var(--accent-ink)';
   const lo=h('button',{class:'btn',type:'button',text:'Usa solo su questo dispositivo',on:{click:()=>{mode='local';L.s('mode','local');load();}}});
   msg('Collega il tuo Google Drive','Le note vengono salvate come file di testo in una cartella «'+FOLDER+'» nel tuo Drive. L’app vede solo i file che crea lei, non il resto del Drive.',[go,lo],gready()?'Potrai esportare ogni nota in PDF.':'Il Client ID Google non è ancora configurato: per ora puoi provare il blocco note solo su questo dispositivo.');}
-function open(){loadFonts();ov.classList.add('on');document.documentElement.classList.add('nb-open');if(ready)return;if(mode==='drive'||mode==='local')load();else intro();}
+function open(){loadFonts();ov.classList.add('on');document.documentElement.classList.add('nb-open');dispatchEvent(new Event('nbtema'));if(ready)return;if(mode==='drive'||mode==='local')load();else intro();}
 window.openBibleNotes=open;
 /* ---- Libreria a schede, passi citati e collegamento con gli appunti sui versetti ---- */
 const CATS=['Studio','Predica','Diario','Appunto sul versetto'],CATLABEL={'Appunto sul versetto':'Appunti sui versetti'};
@@ -5273,7 +5278,7 @@ window.BibleNotesAPI={
     catch(e){status('Impossibile creare la nota');}})
 };
 
-async function close(){pending=null;hideCard(true);await flush();ov.classList.remove('on');document.documentElement.classList.remove('nb-open');closeMenu();}
+async function close(){pending=null;hideCard(true);await flush();ov.classList.remove('on');document.documentElement.classList.remove('nb-open');dispatchEvent(new Event('nbtema'));closeMenu();}
 
 /* ---- PDF (stampa del browser: mantiene la formattazione) ---- */
 const PRINT='@page{size:A4;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}html,body{margin:0;padding:0}body{font:11pt/1.65 Literata,Georgia,serif;color:#1c1b1a;-webkit-hyphens:auto;hyphens:auto}table.pg{width:100%;border-collapse:collapse}.sp{height:22mm}.doc{margin:0;padding:0 24mm}.doc div,.doc p{margin:0 0 .6em;orphans:3;widows:3}.doc h1,.doc h2,.doc h3{font-family:Inter,Arial,sans-serif;line-height:1.3;break-after:avoid;page-break-after:avoid}.doc h1{font-size:19pt;font-weight:650;margin:1.3em 0 .4em}.doc h2{font-size:14.5pt;font-weight:650;margin:1.2em 0 .35em}.doc h3{font-size:12pt;font-weight:600;margin:1em 0 .3em}.doc h1.t{font:700 27pt/1.2 Literata,Georgia,serif;letter-spacing:-.015em;margin:0 0 .25em}.doc .meta{font:9.5pt Inter,Arial,sans-serif;color:#8a867d;margin:0 0 1.2em;padding-bottom:1em;border-bottom:.6pt solid #d8d4ca}ul,ol{margin:0 0 .7em;padding-left:1.5em}li{margin:.12em 0}li>p,li>div{margin:0}blockquote{margin:.9em 0;padding:.1em 0 .1em 1em;border-left:2pt solid #c9c4b8;color:#4a4742;font-style:italic;break-inside:avoid}pre{font:9.5pt/1.55 Menlo,Consolas,monospace;background:#f4f2ee;border-radius:5pt;padding:9pt 11pt;white-space:pre-wrap;break-inside:avoid;margin:.8em 0}table:not(.pg){border-collapse:collapse;margin:.9em 0;break-inside:avoid}table:not(.pg) td,table:not(.pg) th{border:.5pt solid #bdb8ac;padding:5pt 9pt;vertical-align:top}hr{border:0;border-top:.6pt solid #cfcabe;margin:1.4em 0}a{color:#1d4f9f;text-decoration:underline;text-underline-offset:2pt}ul.cl{list-style:none;padding-left:2pt}ul.cl li{position:relative;padding-left:20pt}ul.cl li::before{content:"";position:absolute;left:0;top:.38em;width:9pt;height:9pt;border:1.2pt solid #8a867d;border-radius:50%}ul.cl li[data-c="1"]::before{background:#8a867d;box-shadow:inset 0 0 0 1.6pt #fff}ul.cl li[data-c="1"]{color:#8a867d;text-decoration:line-through}span[style*="background"]{border-radius:4pt;padding:.5pt 2.5pt;-webkit-box-decoration-break:clone;box-decoration-break:clone}';
