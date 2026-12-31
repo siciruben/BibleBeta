@@ -4417,7 +4417,27 @@ function somma(c,fase_,peso,ciclica=true){
     const v=[0,1,2,3].map(q=>(d[p+q]*(1-a)+d[r+q]*segno*a)/32767),o=j*4,g=QP[o]*v[0]+QP[o+1]*v[1]+QP[o+2]*v[2]+QP[o+3]*v[3]<0?-peso:peso;
     for(let q=0;q<4;q++)QP[o+q]+=g*v[q]}
 }
+/* ---- tutte le pose seguono gli assi di piegamento del saluto (tasto B): dita e ginocchia si piegano solo sulla loro cerniera ---- */
+const qm=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]],qc=q=>[-q[0],-q[1],-q[2],q[3]];
+function qRest(k){const m=(r,c)=>REST[k*12+r*4+c],w=Math.sqrt(Math.max(0,1+m(0,0)+m(1,1)+m(2,2)))/2;return[(m(2,1)-m(1,2))/(4*w),(m(0,2)-m(2,0))/(4*w),(m(1,0)-m(0,1))/(4*w),w]}
+const CERNIERE=(()=>{const L=[],posa0=k=>{const o=3+(k-1)*4;return qm(qc(qRest(k)),[0,1,2,3].map(q=>CLIP.saluto.d[o+q]/32767))},G=Math.PI/180;
+  for(let dito=0;dito<2;dito++){const spec=dito?-1:1,off=dito?24:0;
+    for(const k of[15,16,17,19,20,21,23,24,25,27,28,29]){const q=posa0(k),l=Math.hypot(q[0],q[1],q[2])||1;L.push({k:k+off,h:[q[0]/l,spec*q[1]/l,spec*q[2]/l],min:0,max:95*G,resto:0})}
+    for(const k of[11,12,13]){const q=posa0(k);L.push({k:k+off,fisso:[q[0],spec*q[1],spec*q[2],q[3]]})}
+    L.push({k:dito?33:9,h:[0,0,spec],min:-5*G,max:145*G,resto:20*G});
+    L.push({k:dito?61:56,h:[-1,0,0],min:-3*G,max:150*G,resto:8*G})}
+  for(const c of L)c.base=qRest(c.k);return L})();
+function raddrizza(){
+  for(const c of CERNIERE){const o=(c.k-1)*4,l=Math.hypot(QP[o],QP[o+1],QP[o+2],QP[o+3])||1;let d=c.fisso;
+    if(!d){d=qm(qc(c.base),[0,1,2,3].map(q=>QP[o+q]/l));if(d[3]<0)d=d.map(v=>-v);
+      const p=d[0]*c.h[0]+d[1]*c.h[1]+d[2]*c.h[2],a=2*Math.atan2(p,d[3]),n=Math.hypot(p,d[3])||1,t=[c.h[0]*p/n,c.h[1]*p/n,c.h[2]*p/n,d[3]/n];
+      let r=qm(d,qc(t));if(r[3]<0)r=r.map(v=>-v);const b=2*Math.acos(Math.min(1,r[3])),f=b>c.resto?Math.sin(c.resto/2)/(Math.sin(b/2)||1):1;
+      r=[r[0]*f,r[1]*f,r[2]*f,Math.cos(Math.min(b,c.resto)/2)];
+      const e=Math.min(c.max,Math.max(c.min,a))/2,se=Math.sin(e);d=qm(r,[c.h[0]*se,c.h[1]*se,c.h[2]*se,Math.cos(e)])}
+    const q=qm(c.base,d);for(let i=0;i<4;i++)QP[o+i]=q[i]}
+}
 function componi(bacino){
+  if(chiave!=='saluto')raddrizza();
   LOC.set(REST);
   for(let j=0;j<64;j++){const o=j*4,l=Math.hypot(QP[o],QP[o+1],QP[o+2],QP[o+3])||1,X=QP[o]/l,Y=QP[o+1]/l,Z=QP[o+2]/l,W_=QP[o+3]/l,k=(j+1)*12;
     LOC[k]=1-2*(Y*Y+Z*Z);LOC[k+1]=2*(X*Y-Z*W_);LOC[k+2]=2*(X*Z+Y*W_);
