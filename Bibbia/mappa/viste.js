@@ -264,9 +264,9 @@ window.creaViste = function (M) {
 
   /* W A S D e frecce valgono anche dopo aver usato il pannello o i pulsanti (non mentre si scrive) */
   for (const tipo of ['keydown', 'keyup']) addEventListener(tipo, e => {
-    if (vista === 'mappa' || e.ctrlKey || e.metaKey || e.altKey || !/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Key[CVFEB])$/.test(e.code)) return;
+    if (vista === 'mappa' || e.ctrlKey || e.metaKey || e.altKey || !/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Key[CVFEBNM])$/.test(e.code)) return;
     if (tipo === 'keydown' && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-    if (!inCitta && /^(Space|Key[CVFEB])$/.test(e.code)) return;
+    if (!inCitta && /^(Space|Key[CVFEBNM])$/.test(e.code)) return;
     const w = tre.contentWindow;
     if (!e.code.startsWith('Shift')) { e.preventDefault(); e.stopPropagation(); }
     w.dispatchEvent(new w.KeyboardEvent(tipo, { code: e.code, key: e.key, shiftKey: e.shiftKey, bubbles: true, cancelable: true }));
