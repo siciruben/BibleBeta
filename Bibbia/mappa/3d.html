@@ -783,7 +783,7 @@ const api=window.__tre={cam:{get dist(){return C.d/1000}},draw,sotto,
   vai(u,v,km,centro,ms=900){vola({u,v,d:km*1000},ms)},
   inclina(u,v,km,centro,fine,ms){vola({u,v,d:km*1000,...fine},ms)},
   posa(n){if(!n)return{pitch:C.pitch<1.4?C.pitch:.55,yaw:C.yaw};Object.assign(C,n);Object.assign(G,n);draw()},
-  scala:()=>innerHeight/(2*T),zoom:f=>zoom(1/f),mossa:()=>mossa,
+  scala:()=>innerHeight/(2*T),zoom:f=>zoom(f),mossa:()=>mossa,
   nomi:()=>!document.documentElement.classList.toggle('senzanomi'),
   cinema(on){on&&omino&&omino.attivo()&&omino.esci();cine=on;document.documentElement.classList.toggle('cine',on);api.suCinema&&api.suCinema(on);draw()},
   registra,
@@ -4670,6 +4670,8 @@ return{passo,cam:()=>modo==='libera'?null:cam,attivo:()=>modo!=='libera',
   esci:()=>scegli('libera'),mostra(v){barra.hidden=!v;if(!v&&modo!=='libera'){const R0=R;modo='libera';cam=null;leva.hidden=tasto.hidden=true;document.documentElement.classList.remove('conomino');scritta();C.d=G.d=clamp(C.d,200,900);C.pitch=G.pitch=.5;R0&&R0.touch(true)}},
   stato:()=>({modo,x,y,z,yaw,clip})};
 })();
+/* mini mappa (la disegna viste.js): dove si guarda */
+api.dove=()=>{const s=omino.stato();return s.modo!=='libera'?{x:s.x,z:s.z,yaw:s.yaw}:{x:(C.u-mu(35.23705))*W+280,z:(C.v-mv(31.77615))*W+485,yaw:C.yaw}};
 draw();
 })().catch(e=>{console.error(e);document.body.textContent='La vista 3D non è partita: '+e.message});
 </script><style>
@@ -4701,6 +4703,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .dentro #guida{left:var(--sx,12px)!important;right:auto!important;font-family:Inter,system-ui,sans-serif!important}
 .dentro #entraJerusalem,.dentro #porta,.dentro #arr,.dentro #salta{background:var(--accent,#b8532f)!important;color:var(--accent-ink,#fffaf5)!important;border:0!important;font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif!important;font-weight:600}
 .dentro #entraJerusalem{left:50%!important;right:auto!important;top:auto!important;bottom:calc(var(--giu,0px) + 24px)!important;transform:translateX(-50%)!important}
-@media(min-width:820px){.dentro #entraJerusalem{left:calc(50% + 204px)!important}}
+@media(min-width:820px){.dentro #entraJerusalem{left:max(50%,calc(var(--sx,12px) + 110px))!important}}
+.dentro #arr{right:250px!important}
+@media(max-width:819px){.dentro #arr{right:150px!important;bottom:calc(var(--giu,0px) + 90px)!important}.dentro #salta{right:150px!important;bottom:calc(var(--giu,0px) + 20px)!important}}
 .dentro #leva i{background:var(--accent,#b8532f)!important}
 </style></body></html>
