@@ -770,8 +770,8 @@ let reg=null;
 function registra() {
   const q = document.createElement('canvas'), vert = cv.clientHeight > cv.clientWidth;
   q.width = vert ? 1080 : 1920; q.height = vert ? 1920 : 1080;
-  const g = q.getContext('2d'), tipo = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
-  const flusso = q.captureStream(30), mr = new MediaRecorder(flusso, { mimeType: tipo, videoBitsPerSecond: 14e6 }), pezzi = [];
+  const g = q.getContext('2d'), tipo = ['video/mp4;codecs=avc1.64002a', 'video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+  const flusso = q.captureStream(60), mr = new MediaRecorder(flusso, { mimeType: tipo, videoBitsPerSecond: 24e6 }), pezzi = [];
   mr.ondataavailable = e => e.data.size && pezzi.push(e.data);
   const finito = new Promise(ok => mr.onstop = () => ok(new Blob(pezzi, { type: tipo.split(';')[0] })));
   reg = { copia() { const k = Math.max(q.width / cv.width, q.height / cv.height), w = cv.width * k, h = cv.height * k; g.drawImage(cv, (q.width - w) / 2, (q.height - h) / 2, w, h); } };
