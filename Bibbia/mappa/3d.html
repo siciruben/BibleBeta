@@ -4363,7 +4363,8 @@ let cy=null,rialzo=0;
 function inquadra(){
   if(cy===null||Math.abs(yv-cy)>6)cy=yv;else cy+=(yv-cy)*.12;
   if(Math.abs(yv-cy)>.004)sporco=true;else cy=yv;
-  const cp=Math.cos(pitch),sp=Math.sin(pitch),sa=Math.sin(yaw),ca=Math.cos(yaw),dietro=[cp*sa,sp,cp*ca];let tx=x,ty=(cy+1.52)*(1-pacqua)+(wy+.5)*pacqua,tz=z,d=dist;
+  /* volando in avanti la telecamera sta un po' piu' in alto e si vede la schiena; la rotta resta quella di «pitch» */
+  const pv=Math.min(1.4,pitch+.24*inVolo*slancio),cp=Math.cos(pv),sp=Math.sin(pv),sa=Math.sin(yaw),ca=Math.cos(yaw),dietro=[cp*sa,sp,cp*ca];let tx=x,ty=(cy+1.52)*(1-pacqua)+(wy+.5)*pacqua,tz=z,d=dist;
   /* in volo si punta al centro del corpo, cosi' resta in mezzo allo schermo */
   const volando=stato==='volo'&&modo==='terza'?1:0;inVolo+=(volando-inVolo)*.1;if(Math.abs(volando-inVolo)>.005)sporco=true;else inVolo=volando;
   ty+=(yv+BACINO*D.h-ty)*inVolo;
@@ -4740,6 +4741,24 @@ document.head.append(stileA);document.body.append(ba,sc);
 const inp=sc.querySelector('input'),out_=sc.querySelector('output'),kmh=()=>out_.textContent=Math.round(corsa*3.6)+' km/h';inp.value=corsa;kmh();
 inp.oninput=()=>{corsa=+inp.value;kmh();try{localStorage.setItem('corsa',corsa)}catch(e){}};
 for(const n of['keydown','pointerdown','pointermove','wheel'])sc.addEventListener(n,e=>e.stopPropagation());
+/* col personaggio: gli slider di corsa e ora si chiudono cliccando altrove o muovendosi */
+let corsaAperta=true;
+const bc=document.createElement('button');bc.type='button';bc.dataset.cmd='corsa';bc.hidden=true;bc.title='Velocità di corsa';bc.setAttribute('aria-label','Velocità di corsa');
+bc.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-4"/></svg>';
+document.querySelector('#comandiJerusalem .riga-comandi [data-cmd=uscita]').before(bc);
+const stileC=document.createElement('style');stileC.textContent='#comandiJerusalem button[data-cmd=corsa][hidden]{display:none!important}';document.head.append(stileC);
+bc.onclick=()=>{corsaAperta=!corsaAperta;sc.hidden=!corsaAperta;bc.blur()};
+function chiudiSlider(corsa_,ora_){
+  if(modo==='libera')return;
+  if(corsa_&&corsaAperta){corsaAperta=false;sc.hidden=true;if(sc.contains(document.activeElement))document.activeElement.blur()}
+  const b=document.getElementById('oraBox');
+  if(ora_&&!b.hidden){b.hidden=true;document.getElementById('oraBtn').setAttribute('aria-expanded','false');if(b.contains(document.activeElement))document.activeElement.blur()}
+}
+addEventListener('pointerdown',e=>{const t=e.target;if(t.closest)chiudiSlider(!t.closest('#corsa,[data-cmd=corsa]'),!t.closest('#orario'))},true);
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toLowerCase(),freccia=k.startsWith('arrow');
+  if(freccia&&e.target.tagName==='INPUT')return; /* le frecce regolano lo slider */
+  if(freccia||['w','a','s','d',' ','l','shift'].includes(k))chiudiSlider(true,true)},true);
 function azione(){
   if(modo==='libera'||(atterra&&atterra.t<atterra.blocco))return;
   if(stato==='parete'){lascia()}
@@ -4750,7 +4769,7 @@ ba.onpointerdown=e=>{e.preventDefault();azione()};
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
   if(k==='n'&&stato==='terra')azione();else if(k==='m'&&stato==='parete')azione()});
 let visto='';
-setInterval(()=>{const terza=modo!=='libera';sc.hidden=!terza;
+setInterval(()=>{const terza=modo!=='libera';sc.hidden=!(terza&&corsaAperta);bc.hidden=!terza;
   let t='';if(terza&&R&&G3){if(stato==='parete')t='Lasciati (M)';else if(stato==='terra'&&vel<2){
     const qui=[x,y,z,faccia].map(v=>v.toFixed(2)).join();if(qui!==visto){visto=qui;offerta=parete()?'Arrampica':bordo()?'Calati':''}t=offerta?offerta+' (N)':''}}
   ba.hidden=!t;if(t)ba.textContent=t},250);
