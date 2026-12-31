@@ -576,7 +576,7 @@ function seminaErba(ex,ez,fade=1){
 /* camera: orbita con inerzia, voli ad arco, mai sotto il terreno */
 const h0=location.hash.slice(1).split('_').map(Number),ok=h0.length===3&&h0.every(Number.isFinite);
 const G={u:mu(ok?h0[0]:35.4),v:mv(ok?h0[1]:31.8),d:ok?h0[2]*1000:90000,yaw:0,pitch:.55},C={...G};
-let volo=null,mossa=false,prima=0,attesa=false,cine=false,eye=[0,0,0],PV,ty=0;
+let rilievo=1,volo=null,mossa=false,prima=0,attesa=false,cine=false,eye=[0,0,0],PV,ty=0;
 let ingressoGerusalemme=false,caricamentoGerusalemme=false,uscitaInCorso=false,oraGiorno=12;
 const limita=()=>{G.d=clamp(G.d,15,3e6);G.pitch=clamp(G.pitch,.04,1.5);G.u=clamp(G.u,.46,.7);G.v=clamp(G.v,.34,.49)};
 const mul=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)o[i*4+j]+=a[k*4+j]*b[i*4+k];return o};
@@ -591,6 +591,7 @@ function vista(){
   const P=new Float32Array([1/T/as,0,0,0,0,1/T,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0]);
   const dot=v=>v[0]*eye[0]+v[1]*eye[1]+v[2]*eye[2];
   PV=mul(P,[r[0],s[0],-f[0],0,r[1],s[1],-f[1],0,r[2],s[2],-f[2],0,-dot(r),-dot(s),dot(f),1]);
+  if(rilievo<1&&!om)for(let i=4;i<8;i++)PV[i]*=rilievo;      // nel passaggio con la mappa il terreno e' quasi piatto, cosi' i punti coincidono
   /* inversa delle sole direzioni, per il cielo */
   const t=T*as;return new Float32Array([r[0]*t,r[1]*t,r[2]*t,0,s[0]*T,s[1]*T,s[2]*T,0,0,0,0,0,f[0],f[1],f[2],1]);
 }
@@ -643,17 +644,17 @@ function schermo(u,v){const p=[(u-C.u)*W,quota(u,v)-ty,(v-C.v)*W],c=[0,1,3].map(
   return c[2]>0?{x:(c[0]/c[2]+1)/2*innerWidth,y:(1-c[1]/c[2])/2*innerHeight}:null}
 
 let semina=null,ciuffi=null;
-function draw(){if(!attesa){attesa=true;requestAnimationFrame(render)}}
+function draw(){if(!attesa&&!window.__pausa){attesa=true;requestAnimationFrame(render)}}
 function render(ora){
   attesa=false;frame++;const dt=Math.min(50,ora-prima||16);prima=ora;
   let attivo=false;
   if(omino&&omino.attivo()&&!volo){attivo=omino.passo(dt)}else{attivo=tasti(dt);
   if(volo){const k=clamp((ora-volo.t0)/volo.ms,0,1),e=k<.5?4*k**3:1-(-2*k+2)**3/2,{a,b}=volo;
     for(const n of['u','v','yaw','pitch'])C[n]=G[n]=a[n]+(b[n]-a[n])*e;
-    C.d=G.d=a.d*(b.d/a.d)**e+Math.sin(k*PI)*volo.alza;if(k===1)volo=null;else attivo=true}
+    C.d=G.d=a.d*(b.d/a.d)**e+Math.sin(k*PI)*volo.alza;if(volo.r)rilievo=volo.r[0]+(volo.r[1]-volo.r[0])*e;if(k===1)volo=null;else attivo=true}
   else{if(cine){G.yaw+=dt*.00006;attivo=true}const s=1-Math.exp(-dt/80);
     for(const n of['u','v','yaw','pitch','d']){const d=G[n]-C[n];C[n]+=d*s;if(Math.abs(d)>(n==='d'?C.d*1e-4:n==='u'||n==='v'?C.d*1e-4/W:1e-4))attivo=true}}}
-  const dpr=Math.min(devicePixelRatio,1.5),w=innerWidth*dpr|0,h=innerHeight*dpr|0;
+  const dpr=Math.min(devicePixelRatio,window.__regMax?3:1.5),w=innerWidth*dpr|0,h=innerHeight*dpr|0;
   const inv=vista();
   /* Keep the same geographic label layer alive on both renderers; only its
      projected positions change, so names do not vanish at the engine hand-off. */
@@ -703,7 +704,7 @@ function render(ora){
   gl.bindVertexArray(null);
   cieloOrario(inv);
   window.__conta={alberi:verde?figAlb.copie+MODELLI.slice(0,5).reduce((s,m)=>s+m.vic.copie+m.med.copie,0):0,cespugli:bassi?figCes.copie:0,erba:prato?erba.copie:0};
-  nomi();pulisci();if(lista.length)st.textContent='';window.__pronta3d=lista.length?(inCorso||coda.length?1:2):0;
+  nomi();pulisci();if(lista.length)st.textContent='';window.__buchi=coda.some(c=>c[1].z===5);      // manca ancora un pezzo di terreno di basewindow.__pronta3d=lista.length?(inCorso||coda.length?1:2):0;
   if(reg)reg.copia();
   if(attivo||reg)draw();
 }
@@ -767,16 +768,18 @@ function tasti(dt){if(!giu.size)return false;const h=n=>giu.has(n)?1:0,s=dt*(giu
   sposta((h('a')-h('d'))*s,(h('w')-h('s'))*s);G.yaw+=(h('arrowleft')-h('arrowright'))*dt*.0015;G.pitch+=(h('arrowup')-h('arrowdown'))*dt*.001;limita();return true}
 
 let reg=null;
-function registra() {
+function registra(massima) {
+  window.__regMax = !!massima;                 // «Massima»: la scena si disegna alla risoluzione piena dello schermo
+  const lungo = massima ? Math.round(Math.min(3840, Math.max(1920, Math.max(innerWidth, innerHeight) * devicePixelRatio)) / 32) * 32 : 1920, corto = lungo * 9 / 16;
   const q = document.createElement('canvas'), vert = cv.clientHeight > cv.clientWidth;
-  q.width = vert ? 1080 : 1920; q.height = vert ? 1920 : 1080;
-  const g = q.getContext('2d'), tipo = ['video/mp4;codecs=avc1.64002a', 'video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
-  const flusso = q.captureStream(60), mr = new MediaRecorder(flusso, { mimeType: tipo, videoBitsPerSecond: 24e6 }), pezzi = [];
+  q.width = vert ? corto : lungo; q.height = vert ? lungo : corto;
+  const g = q.getContext('2d'), tipo = [...(massima ? ['video/mp4;codecs=avc1.640034'] : []), 'video/mp4;codecs=avc1.64002a', 'video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+  const flusso = (massima ? q.captureStream() : q.captureStream(60)), mr = new MediaRecorder(flusso, { mimeType: tipo, videoBitsPerSecond: massima ? 60e6 : 24e6 }), pezzi = [];
   mr.ondataavailable = e => e.data.size && pezzi.push(e.data);
   const finito = new Promise(ok => mr.onstop = () => ok(new Blob(pezzi, { type: tipo.split(';')[0] })));
   reg = { copia() { const k = Math.max(q.width / cv.width, q.height / cv.height), w = cv.width * k, h = cv.height * k; g.drawImage(cv, (q.width - w) / 2, (q.height - h) / 2, w, h); } };
   mr.start(1000); draw();
-  return { est: tipo.includes('mp4') ? 'mp4' : 'webm', tipo: tipo.split(';')[0], ferma() { reg = null; mr.stop(); flusso.getTracks().forEach(t => t.stop()); draw(); return finito; } };
+  return { est: tipo.includes('mp4') ? 'mp4' : 'webm', tipo: tipo.split(';')[0], ferma() { reg = null; window.__regMax = false; mr.stop(); flusso.getTracks().forEach(t => t.stop()); draw(); return finito; } };
 }
 /* stesso collegamento di prima verso viste.js (distanze in km) */
 const api=window.__tre={cam:{get dist(){return C.d/1000}},draw,sotto,
@@ -787,6 +790,12 @@ const api=window.__tre={cam:{get dist(){return C.d/1000}},draw,sotto,
   nomi:()=>!document.documentElement.classList.toggle('senzanomi'),
   cinema(on){on&&omino&&omino.attivo()&&omino.esci();cine=on;document.documentElement.classList.toggle('cine',on);api.suCinema&&api.suCinema(on);draw()},
   registra,
+  /* passaggio con la mappa piana: stessa proiezione (dall'alto, nord in su, terreno piatto) e stessa scala */
+  distanza:z=>innerHeight/(2*T)*W/(256*2**z), zeta:d=>Math.log2(innerHeight/(2*T)*W/(256*d)),
+  camera:()=>({u:C.u,v:C.v,d:C.d,yaw:C.yaw,pitch:C.pitch}), vicino:()=>motore.acceso(),
+  piana(u,v,z){volo=null;rilievo=.02;const n={u,v,d:api.distanza(z),yaw:0,pitch:PI/2};Object.assign(C,n);Object.assign(G,n);draw()},
+  transizione(fine,ms,r){api.cinema(false);omino&&omino.attivo()&&omino.esci();mossa=false;
+    const a={...C},b={...a,...fine};volo={a,b,ms,t0:performance.now(),alza:0,r:[rilievo,r]};draw()},
   dallAlto:()=>C.pitch>1.2,
   piega(){api.cinema(false);vola({pitch:C.pitch>1.2?.45:1.5},600)},
   rotta:()=>-C.yaw,

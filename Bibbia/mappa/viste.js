@@ -10,7 +10,11 @@ window.creaViste = function (M) {
   const zeta = d => Math.log2(40075 * .84 * S.W / (256 * d));
   const centro = () => { const p = M.pad(); return { x: (S.W + p.l - p.r) / 2, y: (S.H + p.t - p.b) / 2 }; };      // parte libera dal pannello
 
-  let vista = 'mappa', tre = null, partenza = null, pannelloPrima = false, attesa = 0;
+  let vista = 'mappa', tre = null, attesa = 0;
+  /* passaggio: turno annulla i passi di un cambio interrotto; visto = il 3D e' sullo schermo;
+     rif = da dove e' partito il 3D (per sapere se poi ci si e' spostati); incl = come si era inclinati */
+  let turno = 0, visto = false, rif = null, incl = { pitch: .55, yaw: 0 };
+  const DISSOLVI = 180, INCLINA = 700;
 
   const barra = document.createElement('div');
   barra.id = 'vsw'; barra.setAttribute('role', 'group'); barra.setAttribute('aria-label', 'Vista');
@@ -20,8 +24,9 @@ window.creaViste = function (M) {
   }
   document.getElementById('app').append(barra);
 
+  const cvMappa = document.getElementById('map');
   const stile = document.createElement('style');
-  stile.textContent = `.vframe{transition:opacity .35s ease}
+  stile.textContent = `.vframe{transition:opacity ${DISSOLVI}ms linear}
 #vsw button.carica{animation:vcarica .9s ease-in-out infinite alternate}
 @keyframes vcarica{to{opacity:.55}}`;
   document.head.append(stile);
@@ -29,11 +34,6 @@ window.creaViste = function (M) {
 
   const riquadro = (src, titolo) => { const f = document.createElement('iframe'); f.className = 'vframe'; f.title = titolo; f.src = src;
     document.getElementById('map').after(f); return f; };
-  /* quando la vista nel riquadro e' pronta */
-  const pronta = (f, nome, fai) => { clearInterval(attesa); attesa = setInterval(() => {
-    if (!f.isConnected) return clearInterval(attesa);
-    const w = f.contentWindow; if (w && w[nome]) { clearInterval(attesa); fai(w); } }, 100); };
-
   /* margini lasciati dal pannello e dalla barra in basso, per le scritte dentro il riquadro */
   function margini() {
     const f = tre, d = f && f.contentDocument; if (!d || !d.documentElement) return;
@@ -57,44 +57,121 @@ window.creaViste = function (M) {
     const s = S.sel && S.sel.ll && S.sel.c !== 'r' && Math.abs(S.sel.x - u) < 1e-7 && Math.abs(S.sel.y - v) < 1e-7;
     if (vista === 'tre') {
       const w = tre && tre.contentWindow; if (!w || !w.__tre) return;
-      w.__tre.vai(u, v, s ? 45 : km(z), centro(), ms);
-      partenza = null;
+      const d = s ? 45 : km(z);
+      w.__tre.vai(u, v, d, centro(), ms);
+      rif = { u, v, d: d * 1000 };
     }
   }
 
-  function apriTre(u, v, d) {
-    if (!tre) {
-      tre = riquadro(`3d.html?dentro=45#${lon(u).toFixed(4)}_${lat(v).toFixed(4)}_${Math.round(d)}`, 'Mappa in 3D');
-    } else tre.hidden = false;
-    const f = tre;
-    f.style.opacity = '0'; f.style.pointerEvents = 'none';          // sotto resta la mappa finche' il 3D non e' completo
-    barra.querySelector('[data-v="tre"]').classList.add('carica');
-    pronta(f, '__tre', w => {
-      w.__tre.mostra = mostra; w.__tre.scegli = scegli; margini();
-      const T3 = w.__tre, arrivo = T3.posa();                       // inclinazione e direzione a cui tornare
-      partenza = null;
-      /* finito quando tutto e' coperto e il dettaglio e' arrivato, o dopo un tempo massimo */
-      const quando = (max, poi) => { const inizio = Date.now(); let coperto = 0; clearInterval(attesa);
-        attesa = setInterval(() => {
-          const n = w.__pronta3d, ora = Date.now();
-          if (n && !coperto) coperto = ora;
-          if (n !== 2 && !(coperto && ora - coperto > 2000) && ora - inizio < max) return;
-          clearInterval(attesa); poi();
-        }, 100); };
-      T3.vai(u, v, d, centro(), 0);                                 // prima si scarica cio' che si vedra' alla fine
-      quando(9000, () => {
-        const alto = { u: S.u, v: S.v, d: T3.scala() * 40075 * .8387 / (256 * 2 ** S.z) };     // stessa inquadratura della mappa piana
-        T3.posa({ pitch: 1.5, yaw: 0 }); T3.vai(alto.u, alto.v, alto.d, { x: S.W / 2, y: S.H / 2 }, 0);
-        quando(4000, () => {
-          f.style.opacity = ''; barra.querySelector('[data-v="tre"]').classList.remove('carica');
-          attesa = setTimeout(() => {                                // finita la dissolvenza
-            f.style.pointerEvents = ''; f.dataset.pronta = '1'; aspetto('tre'); w.focus();
-            T3.inclina(u, v, d, centro(), arrivo, 1600);
-          }, 380);
-        });
-      });
-    });
+  const api3 = () => tre && tre.contentWindow && tre.contentWindow.__tre;
+  function crea() {
+    if (tre) return;
+    const d = km(S.z);
+    tre = riquadro(`3d.html?dentro=45#${lon(S.u).toFixed(4)}_${lat(S.v).toFixed(4)}_${Math.round(d)}`, 'Mappa in 3D');
+    tre.style.opacity = '0'; tre.style.pointerEvents = 'none'; tre.tabIndex = -1;
   }
+  /* ferma il disegno del 3D quando non si vede (batteria) senza perdere cio' che ha gia' caricato */
+  function riposo(si) {
+    const w = tre && tre.contentWindow; if (!w) return;
+    w.__pausa = si; tre.style.visibility = si ? 'hidden' : '';
+    if (!si && w.__tre) w.__tre.draw();
+  }
+  /* aspetta che il 3D abbia disegnato tutto il terreno visibile; il dettaglio si attende al massimo mezzo secondo,
+     e in ogni caso dopo 'max' millisecondi si va avanti */
+  function quandoCoperto(mio, max, poi) {
+    const inizio = performance.now(); let coperto = 0, giri = 0;
+    const passo = () => {
+      if (mio !== turno) return;
+      const w = tre.contentWindow, T3 = w.__tre, ora = performance.now();
+      if (T3 && ++giri > 2) {
+        const c = T3.vicino() || (w.__pronta3d > 0 && !w.__buchi);
+        if (c && !coperto) coperto = ora;
+        if ((c && (w.__pronta3d === 2 || ora - coperto > 500)) || ora - inizio > max) return poi(T3);
+      } else if (!T3 && w.__pronta3d === 2) return poi(null);          // 3D non disponibile: si mostra l'avviso
+      requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  }
+  const collega = T3 => { T3.mostra = mostra; T3.scegli = scegli; margini(); };
+
+  /* preparazione in anticipo: a mappa ferma il 3D si carica di nascosto e scarica il terreno di quella zona */
+  let ultimo = '', fermo = 0, scaldato = '';
+  const risparmio = (navigator.connection && navigator.connection.saveData) || (navigator.deviceMemory || 8) <= 2;
+  if (!risparmio) setTimeout(() => setInterval(() => {
+    if (vista !== 'mappa' || visto || document.hidden) return;
+    const ora = [S.u.toFixed(6), S.v.toFixed(6), S.z.toFixed(2), S.W, S.H].join();
+    if (ora !== ultimo) { ultimo = ora; fermo = 0; return; }
+    if (++fermo < 2 || scaldato === ora) return;
+    crea();
+    const w = tre.contentWindow, T3 = w.__tre; if (!T3) return;
+    scaldato = ora; collega(T3);
+    const mio = ++turno;
+    w.__pausa = false; tre.style.visibility = ''; w.__pronta3d = 0;
+    T3.piana(S.u, S.v, S.z);
+    const inizio = performance.now();
+    const fine = () => { if (mio !== turno) return;
+      if (w.__pronta3d !== 2 && performance.now() - inizio < 8000) return setTimeout(fine, 250);
+      riposo(true); };
+    setTimeout(fine, 250);
+  }, 400), 1500);
+
+  function apriTre() {
+    const mio = ++turno, gia = visto;
+    const tasto3 = barra.querySelector('[data-v="tre"]');
+    crea();
+    clearTimeout(attesa);
+    const lampeggia = setTimeout(() => tasto3.classList.add('carica'), 150);
+    const entra = T3 => {
+      clearTimeout(lampeggia); tasto3.classList.remove('carica');
+      tre.style.opacity = '1'; visto = true;
+      attesa = setTimeout(() => {                                    // finita la dissolvenza il 3D si inclina
+        if (mio !== turno) return;
+        tre.style.pointerEvents = ''; tre.dataset.pronta = '1'; cvMappa.style.pointerEvents = '';
+        aspetto('tre'); tre.contentWindow.focus();
+        if (!T3) return;
+        const c = T3.camera();
+        rif = { u: c.u, v: c.v, d: c.d };
+        T3.transizione(incl, INCLINA, 1);
+      }, gia ? 0 : DISSOLVI);
+    };
+    cvMappa.style.pointerEvents = 'none';        // durante il passaggio la mappa resta ferma, per combaciare
+    const prepara = () => {
+      if (mio !== turno) return;
+      const w = tre.contentWindow;
+      if (!w.__tre) {
+        if (w.__pronta3d === 2) return entra(null);
+        return void setTimeout(prepara, 50);
+      }
+      collega(w.__tre); riposo(false);
+      if (gia) return entra(w.__tre);             // si e' tornati indietro a meta': si riparte da dove si e'
+      w.__pronta3d = 0;
+      w.__tre.piana(S.u, S.v, S.z);               // stessa inquadratura della mappa piana
+      quandoCoperto(mio, 2500, entra);
+    };
+    prepara();
+  }
+
+  /* ritorno: il 3D si raddrizza fino a combaciare con la mappa, poi dissolve */
+  function chiudiTre() {
+    const mio = ++turno, T3 = api3();
+    clearTimeout(attesa);
+    const via = () => {
+      tre.style.opacity = '0';
+      attesa = setTimeout(() => { if (mio !== turno) return; visto = false; riposo(true); cvMappa.style.pointerEvents = ''; }, DISSOLVI);
+    };
+    tre.style.pointerEvents = 'none'; delete tre.dataset.pronta;
+    if (!T3 || !visto) { visto = false; cvMappa.style.pointerEvents = ''; tre.style.opacity = '0'; if (T3) riposo(true); return; }
+    const c = T3.camera();
+    if (c.pitch < 1.4) incl = { pitch: c.pitch, yaw: c.yaw };
+    /* la mappa segue solo se nel 3D ci si e' spostati */
+    const mossa = !rif || T3.mossa() || Math.hypot(c.u - rif.u, c.v - rif.v) > 1e-7 || Math.abs(Math.log(c.d / rif.d)) > .02;
+    if (mossa) M.flyTo(c.u, c.v, T3.zeta(c.d), 0, false);
+    M.draw();
+    cvMappa.style.pointerEvents = 'none';
+    T3.transizione({ u: S.u, v: S.v, d: T3.distanza(S.z), pitch: Math.PI / 2, yaw: 2 * Math.PI * Math.round(c.yaw / (2 * Math.PI)) }, INCLINA, .02);
+    attesa = setTimeout(() => { if (mio === turno) via(); }, INCLINA + 60);
+  }
+
   /* classi e pulsanti della vista: per il 3D cambiano solo quando si vede davvero */
   function aspetto(k) {
     document.body.classList.toggle('vista', k !== 'mappa');
@@ -103,12 +180,6 @@ window.creaViste = function (M) {
     piega.hidden = k !== 'tre';
     if (k !== 'mappa') requestAnimationFrame(ago);
   }
-  /* dove si sta guardando nella vista aperta */
-  function qui() {
-    if (vista === 'tre' && tre && tre.contentWindow.__tre) { const c = centro(), p = tre.contentWindow.__tre.sotto(c.x, c.y); return { u: p.u, v: p.v, d: tre.contentWindow.__tre.cam.dist }; }
-    const c = centro(), s = 256 * 2 ** S.z; return { u: S.u + (c.x - S.W / 2) / s, v: S.v + (c.y - S.H / 2) / s, d: km(S.z) };
-  }
-
   /* pulsanti del 3D nella colonna di destra */
   const $id = i => document.getElementById(i), tre3 = () => tre && tre.contentWindow.__tre;
   const acceso = (b, on) => b.setAttribute('aria-pressed', on);
@@ -134,16 +205,28 @@ window.creaViste = function (M) {
   let conta = 0;
   const numero = document.createElement('div'); numero.id = 'conta'; numero.hidden = true; numero.setAttribute('aria-live', 'assertive');
   document.getElementById('app').append(numero);
-  const annulla = () => { clearInterval(conta); conta = 0; numero.hidden = true; };
+  const scelta = document.createElement('div'); scelta.id = 'qual'; scelta.hidden = true; scelta.setAttribute('role', 'group'); scelta.setAttribute('aria-label', 'Qualità del video');
+  document.getElementById('app').append(scelta);
+  const annulla = () => { clearInterval(conta); conta = 0; numero.hidden = true; scelta.hidden = true; };
+  for (const [nome, massima] of [['1080p · 60 fps', false], ['Massima qualità', true]]) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = nome; b.onclick = () => parti(massima); scelta.append(b);
+  }
   $id('rec').onclick = () => {
     if (video) return salva();
-    if (conta) return annulla();
+    if (conta || !scelta.hidden) return annulla();
     if (!tre3()) return;
+    scelta.hidden = false;
+    const r = $id('rec').getBoundingClientRect(), o = document.getElementById('app').getBoundingClientRect();
+    scelta.style.right = o.right - r.left + 8 + 'px';
+    scelta.style.top = Math.min(r.top - o.top, o.height - scelta.offsetHeight - 12) + 'px';
+  };
+  function parti(massima) {
+    scelta.hidden = true;
     let n = 3; numero.textContent = n; numero.hidden = false; tre.contentWindow.focus();
     conta = setInterval(() => {
       if (--n) return numero.textContent = n;
       annulla(); const T = tre3(); if (!T || vista !== 'tre') return;
-      try { video = T.registra(); tasto(true); tre.contentWindow.focus(); } catch (e) { alert('Questo browser non riesce a registrare il video.'); }
+      try { video = T.registra(massima); tasto(true); tre.contentWindow.focus(); } catch (e) { alert('Questo browser non riesce a registrare il video.'); }
     }, 1000);
   };
 
@@ -151,24 +234,15 @@ window.creaViste = function (M) {
     if (k === vista) return;
     annulla();
     if (video) salva();
-    const da = vista, dove = qui();
-    /* in 3D: il nome scelto e' tra quelli sullo schermo? */
-    const inVista = da === 'tre' && !!(S.sel && tre && tre.contentWindow.__tre && tre.contentWindow.__tre.aSchermo(S.sel.id));
-    clearInterval(attesa);
-    if (da === 'tre' && tre && tre.contentWindow.__tre) partenza = { ...dove, mossa: tre.contentWindow.__tre.mossa() };
     M.tool('');
     vista = 'mappa';                        // mentre si cambia, flyTo muove solo la mappa
-    /* la mappa segue solo se nell'altra vista ci si e' spostati */
-    if (dove && da === 'tre' && partenza && partenza.mossa) M.flyTo(dove.u, dove.v, zeta(dove.d), 0);
-    if (tre) tre.hidden = true;
-    const qua = dove || qui();
+    if (k === 'mappa') chiudiTre();
     vista = k;
     barra.querySelector('[data-v="tre"]').classList.remove('carica');
-    aspetto(k === 'tre' ? 'mappa' : k);
+    aspetto(k === 'tre' && !visto ? 'mappa' : k);
     for (const b of barra.children) b.setAttribute('aria-pressed', b.dataset.v === k);
     document.getElementById('layers').hidden = true; document.getElementById('lbtn').setAttribute('aria-expanded', false); document.getElementById('lbtn').setAttribute('aria-pressed', false);
-    if (k === 'tre') apriTre(qua.u, qua.v, qua.d);
-    if (k === 'mappa') M.draw();
+    if (k === 'tre') apriTre();
   }
 
   /* bussola: l'ago rosso segna il nord; premendola ci si gira verso nord */
@@ -269,6 +343,10 @@ body.citta #ctl #jora{order:4}body.citta #ctl #jcorsa{order:5}body.citta #ctl #j
 body.citta.in-cinema #ctl>:not(#cine,#rec){display:none!important}
 #conta{position:absolute;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);width:120px;height:120px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font:700 64px Inter,system-ui,sans-serif;box-shadow:var(--shadow);pointer-events:none}
 #conta[hidden]{display:none}
+#qual{position:absolute;z-index:19;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:21px;background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow)}
+#qual[hidden]{display:none}
+#qual button{border:0;background:none;color:var(--ink);font:600 13px Inter,system-ui,sans-serif;height:36px;padding:0 16px;border-radius:18px;white-space:nowrap;cursor:pointer}
+#qual button:hover,#qual button:focus-visible{background:var(--accent);color:var(--accent-ink)}
 body.citta #eraflag{display:none!important}
 #jpop{position:absolute;z-index:7;box-sizing:border-box;width:min(290px,calc(100vw - 80px));height:42px;display:flex;align-items:center;gap:10px;padding:0 16px;border-radius:21px;background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink);font:600 13px Inter,system-ui,sans-serif;white-space:nowrap}
 #jpop[hidden]{display:none}#jpop input{flex:1;min-width:0;accent-color:var(--accent)}
