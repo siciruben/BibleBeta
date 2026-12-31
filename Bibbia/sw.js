@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_NAME = 'bibbia-shell-v286';
+const CACHE_NAME = 'bibbia-shell-v287';
 const RUNTIME_CACHE = 'bibbia-runtime-v1';
 
 const FILES_TO_CACHE = [
@@ -22,20 +22,6 @@ const FILES_TO_CACHE = [
   './mappa/index.html',
   './mappa/stile.js?v=5',
   './mappa/3d.html',
-  './mappa/360.html',
-  './mappa/vita.js?v=8',
-  './mappa/vita/corteccia.jpg',
-  './mappa/vita/modelli.json',
-  './mappa/vita/modelli.bin',
-  './mappa/vita/f0.png',
-  './mappa/vita/f1.png',
-  './mappa/vita/f2.png',
-  './mappa/vita/f3.png',
-  './mappa/mat/m0.jpg',
-  './mappa/mat/m1.jpg',
-  './mappa/mat/m2.jpg',
-  './mappa/mat/m3.jpg',
-  './mappa/tre-lavoro.js?v=8',
   './segpill.js?v=187',
   './tabbar.js?v=203',
   './scorri.js?v=193',
@@ -124,7 +110,7 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate') {
     // La mappa e' una pagina a se': ha una voce di cache propria,
     // altrimenti sostituirebbe la pagina principale.
-    const key = url.pathname.endsWith('/mappa/360.html') ? './mappa/360.html' : url.pathname.endsWith('/mappa/3d.html') ? './mappa/3d.html' : url.pathname.includes('/mappa/') ? './mappa/index.html' : url.pathname.includes('/storia/') ? './storia/index.html' : './index.html';
+    const key = url.pathname.endsWith('/mappa/3d.html') ? './mappa/3d.html' : url.pathname.includes('/mappa/') ? './mappa/index.html' : url.pathname.includes('/storia/') ? './storia/index.html' : './index.html';
     // Passaggi interni (verso Storia e Mappa, e ritorno): si mostra subito la copia
     // salvata e la si aggiorna in secondo piano. L'avvio dell'app resta "prima la rete".
     if (!key.includes('/3d') && (key !== './index.html' || /\/(storia|mappa)\//.test(request.referrer))) {
